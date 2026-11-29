@@ -30,7 +30,7 @@ export function PolicyScreen({ title, lastUpdated, sections }: PolicyScreenProps
     <SafeAreaView className="flex-1 bg-penn-bg">
       <View className="flex-row items-center px-6 pt-4 pb-2 border-b border-penn-border">
         <TouchableOpacity
-          onPress={() => router.back()}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           className="mr-4"
         >

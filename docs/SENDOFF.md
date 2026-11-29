@@ -156,14 +156,20 @@ Matching needs two accounts with the **same graduation year**. Use a normal wind
 - All launch copy: `docs/assets/` (App Store, Play Store, 6 screenshot overlays, landing page, privacy/terms/guidelines/support/deletion drafts)
 - `docs/release-checklist.md` (native launch) and `docs/qa-testing.md` (12 suites)
 
-**Not done:**
-- Resolve the open web-registration issue (§8)
-- Deploy the two Edge Functions (§6) — account deletion is broken until then
-- EAS: real `projectId` in `app.json`, credentials in `eas.json`, then TestFlight/Play builds
-- Host policy pages at real URLs (store submissions require them; drafts are ready in `docs/assets/support-policy-copy.md`)
-- Password-reset flow (support copy references "Forgot password"; no screen implements it)
-- Fill `[Insert date]` and `[Your State]` placeholders in policy drafts; replace `pennpal.app` / `support@pennpal.app` with real domain and inbox
+**Launch config (done in code, values still needed from the human):**
+- `lib/config.ts` is the single source for support email, site URL, legal entity/state, policy date, bundle IDs (`EXPO_PUBLIC_SUPPORT_EMAIL`, `_SITE_URL`, `_LEGAL_ENTITY`, `_LEGAL_STATE`, `_POLICY_DATE`). Policy screens, banned screen, and chat menu read from it; placeholders log a dev warning. Docs in `docs/assets/` use `{{TOKEN}}` placeholders.
+- Public pages `/privacy`, `/terms`, `/guidelines`, `/support`, `/delete-account` live in `app/(public)/`. They only work logged-out after the small `app/_layout.tsx` guard change in `docs/release-checklist.md` §5e.
+- EAS fields, where to find each value, and permission/version guidance: `docs/release-checklist.md` §5.
+
+**Still requires the human (values, accounts, secrets):**
+- Set the `EXPO_PUBLIC_*` launch values above (real domain, inbox, entity, state, date) in `.env`, Vercel, and EAS; point the domain at the Vercel deployment
+- Apply the `_layout.tsx` public-route guard change (§5e) if not yet merged
+- EAS: real `extra.eas.projectId` (and `owner` if applicable), `submit.production.ios/android` values, Apple/Google accounts and service-account key; register final bundle ID/package
+- Deploy the two Edge Functions (§6) if the native app uses them
+- Resolve the open web-registration issue (§8) and confirm account deletion/password reset workers' changes are merged and migrated
 - Re-enable email confirmation before public launch if it was disabled for testing
+- Legal review of the policy text
+- `app/(app)/settings.tsx` still hardcodes `SUPPORT_EMAIL = 'support@pennpal.app'` (line 23); switch it to `lib/config`
 
 ## 11. Session History (git log tells the story)
 
