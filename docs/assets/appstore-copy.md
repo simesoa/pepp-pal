@@ -133,14 +133,14 @@ Note: Matching requires two accounts with the same graduation year. If testing t
 
 ## Support URL
 
-`https://pennpal.app`
+`{{SITE_URL}}`
 
 ## Marketing URL
 
-`https://pennpal.app`
+`{{SITE_URL}}`
 
 ## Privacy Policy URL
 
-`https://pennpal.app/privacy`
+`{{SITE_URL}}/privacy`
 
 *(Host the content from `app/(app)/policy/privacy.tsx` at this URL before submission.)*

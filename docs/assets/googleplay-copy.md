@@ -102,14 +102,14 @@ IARC questionnaire answers:
 
 ## Privacy Policy URL
 
-`https://pennpal.app/privacy`
+`{{SITE_URL}}/privacy`
 
 ---
 
 ## Contact Details (shown on store listing)
 
-- **Email:** support@pennpal.app
-- **Website:** https://pennpal.app
+- **Email:** {{SUPPORT_EMAIL}}
+- **Website:** {{SITE_URL}}
 
 ---
 
@@ -144,4 +144,4 @@ No names. No profiles. No feed. Just one real connection.
 | Contacts | No | — | — |
 
 **Is data encrypted in transit?** Yes
-**Can users request data deletion?** Yes — via Settings → Delete account (in-app) or by emailing support@pennpal.app
+**Can users request data deletion?** Yes — via Settings → Delete account (in-app) or by emailing {{SUPPORT_EMAIL}}

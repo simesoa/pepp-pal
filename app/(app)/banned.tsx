@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { supabase } from '@/lib/supabase';
 import { track } from '@/lib/analytics';
+import { SUPPORT_MAILTO } from '@/lib/config';
 
 export default function BannedScreen() {
   useEffect(() => {
@@ -39,7 +40,7 @@ export default function BannedScreen() {
             className="bg-penn-accent rounded-2xl py-4 items-center"
             onPress={() =>
               Linking.openURL(
-                'mailto:support@pennpal.app?subject=Account%20Suspension%20Appeal',
+                `${SUPPORT_MAILTO}?subject=Account%20Suspension%20Appeal`,
               )
             }
           >

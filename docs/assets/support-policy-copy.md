@@ -7,7 +7,9 @@ Five documents:
 4. Support Page
 5. Account Deletion Explanation
 
-All copy is written to match the in-app policy screens at `app/(app)/policy/`. Host at `pennpal.app/privacy`, `/terms`, `/guidelines`, `/support`, `/delete-account`.
+**Placeholders:** `{{SITE_URL}}`, `{{SUPPORT_EMAIL}}`, `{{POLICY_EFFECTIVE_DATE}}`, `{{LEGAL_STATE}}` map to the values in `lib/config.ts` (set via `EXPO_PUBLIC_*` env vars). Replace them when copying this text anywhere outside the app. The in-app and public web pages already read from `lib/config.ts`.
+
+All copy is written to match the in-app policy screens at `app/(app)/policy/`. These are served by the app's public web routes (`app/(public)/`) at `{{SITE_URL}}/privacy`, `/terms`, `/guidelines`, `/support`, `/delete-account`.
 
 ---
 
@@ -15,8 +17,8 @@ All copy is written to match the in-app policy screens at `app/(app)/policy/`. H
 
 # 1. Privacy Policy
 
-**Effective date:** [Insert date before publishing]
-**Last updated:** [Insert date before publishing]
+**Effective date:** {{POLICY_EFFECTIVE_DATE}}
+**Last updated:** {{POLICY_EFFECTIVE_DATE}}
 
 ---
 
@@ -87,18 +89,18 @@ Accounts that violate our Community Guidelines may be suspended.
 
 Your account data is retained as long as your account exists. If you delete your account, your login credentials and account record are permanently removed. Your messages are anonymized — they are no longer linked to your account, but they remain in the conversation history so your Penn Pal's chat is preserved.
 
-If you'd like us to remove your anonymized messages as well, email us at support@pennpal.app and we'll do so manually.
+If you'd like us to remove your anonymized messages as well, email us at {{SUPPORT_EMAIL}} and we'll do so manually.
 
 ---
 
 ## Your Rights
 
 You can:
-- Access the information we hold about you by emailing support@pennpal.app
+- Access the information we hold about you by emailing {{SUPPORT_EMAIL}}
 - Request deletion of your account in-app (Settings → Delete account) or by emailing us
 - Request correction of your account email by emailing us
 
-If you are in the European Economic Area or UK, you have additional rights under GDPR. Contact us at support@pennpal.app.
+If you are in the European Economic Area or UK, you have additional rights under GDPR. Contact us at {{SUPPORT_EMAIL}}.
 
 ---
 
@@ -106,13 +108,13 @@ If you are in the European Economic Area or UK, you have additional rights under
 
 We use Supabase for authentication and database storage. Supabase provides encryption at rest and in transit. Row-level security policies ensure users can only read their own data and the data they're permitted to access.
 
-No security measure is perfect. If you believe you've found a security issue, please email support@pennpal.app.
+No security measure is perfect. If you believe you've found a security issue, please email {{SUPPORT_EMAIL}}.
 
 ---
 
 ## Children
 
-Penn Pal requires a .edu email address and is intended for college students (generally 18 and older). We do not knowingly collect data from children under 13. If you believe a child under 13 has created an account, contact us at support@pennpal.app.
+Penn Pal requires a .edu email address and is intended for college students (generally 18 and older). We do not knowingly collect data from children under 13. If you believe a child under 13 has created an account, contact us at {{SUPPORT_EMAIL}}.
 
 ---
 
@@ -124,7 +126,7 @@ We'll notify users of material changes through the app or by email. The "last up
 
 ## Contact
 
-Questions about this policy? Email us at support@pennpal.app.
+Questions about this policy? Email us at {{SUPPORT_EMAIL}}.
 
 ---
 
@@ -132,7 +134,7 @@ Questions about this policy? Email us at support@pennpal.app.
 
 # 2. Terms of Service
 
-**Effective date:** [Insert date before publishing]
+**Effective date:** {{POLICY_EFFECTIVE_DATE}}
 
 ---
 
@@ -167,7 +169,7 @@ Penn Pal automatically filters messages that appear to contain identifying infor
 
 You can report any conversation at any time. We will review reported conversations within 24 hours and may take action including warning or suspending accounts.
 
-Suspended accounts lose access to Penn Pal. Appeals can be submitted to support@pennpal.app.
+Suspended accounts lose access to Penn Pal. Appeals can be submitted to {{SUPPORT_EMAIL}}.
 
 ---
 
@@ -207,7 +209,7 @@ To the extent permitted by law, Penn Pal's liability to you is limited to the am
 
 ## Governing Law
 
-These Terms are governed by the laws of [Your State], United States, without regard to conflict of law principles.
+These Terms are governed by the laws of {{LEGAL_STATE}}, United States, without regard to conflict of law principles.
 
 ---
 
@@ -219,7 +221,7 @@ We'll notify you of material changes through the app. Continued use after change
 
 ## Contact
 
-Questions: support@pennpal.app
+Questions: {{SUPPORT_EMAIL}}
 
 ---
 
@@ -273,7 +275,7 @@ Every report is reviewed by a real person within 24 hours.
 - Repeated boundary-crossing after your Penn Pal has signaled discomfort
 - Using Penn Pal for anything other than honest peer conversation (spam, solicitation, etc.)
 
-Suspended accounts lose access to Penn Pal. You can appeal to support@pennpal.app.
+Suspended accounts lose access to Penn Pal. You can appeal to {{SUPPORT_EMAIL}}.
 
 ---
 
@@ -290,7 +292,7 @@ Penn Pal is peer connection, not a mental health service. But we take the wellbe
 
 ## Questions?
 
-support@pennpal.app
+{{SUPPORT_EMAIL}}
 
 ---
 
@@ -298,7 +300,7 @@ support@pennpal.app
 
 # 4. Support Page
 
-**URL:** `https://pennpal.app/support`
+**URL:** `{{SITE_URL}}/support`
 
 ---
 
@@ -306,7 +308,7 @@ support@pennpal.app
 
 Penn Pal is a small team. If something's not working, or you have a question, or you just want to say something — we read every email.
 
-**support@pennpal.app**
+**{{SUPPORT_EMAIL}}**
 
 We aim to respond within 1–2 business days.
 
@@ -330,10 +332,10 @@ Settings → Delete account. This is permanent. See our account deletion page fo
 On the sign-in screen, tap "Forgot password" and we'll send a reset link to your .edu email.
 
 **I was suspended and I think it was a mistake.**
-Email us at support@pennpal.app with the subject "Account Suspension Appeal." Include the email address on your account. We'll review and respond.
+Email us at {{SUPPORT_EMAIL}} with the subject "Account Suspension Appeal." Include the email address on your account. We'll review and respond.
 
 **I found a bug.**
-We'd love to know. Email support@pennpal.app with a description of what happened and what device you're on.
+We'd love to know. Email {{SUPPORT_EMAIL}} with a description of what happened and what device you're on.
 
 ---
 
@@ -353,7 +355,7 @@ These are also accessible inside the Penn Pal app, one tap from any chat.
 
 # 5. Account Deletion Explanation
 
-**URL:** `https://pennpal.app/delete-account`
+**URL:** `{{SITE_URL}}/delete-account`
 
 ---
 
@@ -388,7 +390,7 @@ Your messages are **anonymized**, not deleted.
 
 This is intentional. Your Penn Pal's conversation history is preserved — the messages are still there, but they're no longer linked to your account or identity. From their perspective, the conversation remains intact but the other participant is now anonymous.
 
-If you'd like your messages removed entirely, email us at support@pennpal.app after deleting your account and we'll remove them manually.
+If you'd like your messages removed entirely, email us at {{SUPPORT_EMAIL}} after deleting your account and we'll remove them manually.
 
 ---
 
@@ -410,10 +412,10 @@ Yes. You can sign up again with the same .edu email address. You'll start fresh 
 
 ## I want to delete but I can't access the app
 
-Email us at support@pennpal.app from the .edu address on your account. We'll process the deletion manually and confirm when it's done.
+Email us at {{SUPPORT_EMAIL}} from the .edu address on your account. We'll process the deletion manually and confirm when it's done.
 
 ---
 
 ## Questions
 
-support@pennpal.app
+{{SUPPORT_EMAIL}}

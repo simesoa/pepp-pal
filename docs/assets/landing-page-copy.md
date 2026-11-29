@@ -1,6 +1,6 @@
 # Landing Page Copy — Penn Pal
 
-URL: `https://pennpal.app`
+URL: `{{SITE_URL}}`
 Tone: calm, warm, direct. No startup jargon. No cringe. Not a dating app.
 
 ---
@@ -128,7 +128,7 @@ Yes, during the pilot. There are no in-app purchases, no subscriptions, no ads.
 **Body:**
 Penn Pal is a small team. If something isn't working, if you have a question, or if you just want to say something — email us.
 
-**support@pennpal.app**
+**{{SUPPORT_EMAIL}}**
 
 We read every message. We might take a day or two to respond, but we will.
 
