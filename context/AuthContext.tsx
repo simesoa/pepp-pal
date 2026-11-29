@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { logSupabaseError } from '@/lib/registration';
 
 interface AuthContextValue {
   session: Session | null;
@@ -27,14 +28,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
 
   async function loadProfile(userId: string) {
-    const { data } = await supabase
-      .from('users')
-      .select('is_banned, is_admin')
-      .eq('id', userId)
-      .single();
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .select('is_banned, is_admin')
+        .eq('id', userId)
+        .maybeSingle();
 
-    setIsBanned(data?.is_banned ?? false);
-    setIsAdmin(data?.is_admin ?? false);
+      // A missing row or query error is NOT fatal here: the status screen
+      // owns recovery/diagnostics. Just log and default to non-banned.
+      if (error) logSupabaseError('select from users (AuthContext.loadProfile)', error);
+
+      setIsBanned(data?.is_banned ?? false);
+      setIsAdmin(data?.is_admin ?? false);
+    } catch (err) {
+      logSupabaseError('AuthContext.loadProfile (thrown)', err);
+    }
   }
 
   async function refreshProfile() {

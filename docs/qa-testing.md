@@ -284,3 +284,27 @@ Before submitting to the App Store / Google Play:
 - [ ] Dark mode renders correctly on both platforms
 - [ ] Keyboard does not obscure input bar on any test device
 - [ ] Landscape orientation is disabled (portrait only)
+
+---
+
+## 13. Registration & Account Recovery
+
+Prereq: migrations 004 and 006 applied. Keep DevTools → Console open; every failure logs `[pennpal] <context> failed — code=… message=…`.
+
+| # | Scenario | Setup | Expected |
+|---|----------|-------|----------|
+| 13A | Happy path, confirmation OFF | Sign up fresh | Lands on waiting (or chat if a same-year partner exists); no error |
+| 13B | Confirmation ON, same browser | Sign up → click email link | `/auth/callback` → status → "Finishing account setup…" → waiting. `public.users` row exists |
+| 13C | Confirmation ON, different browser/device | Sign up in browser A, open link in browser B | Row created from auth metadata (`grad_year`) – no prompt shown |
+| 13D | Legacy account: auth user, no row, no metadata, no saved year | Delete the `public.users` row (keep auth user), clear site storage, sign in | Status screen shows **"One last step"** grad-year picker. Pick year → registered → waiting. No generic connection error |
+| 13E | Stale storage from another account | Sign up as A (don't confirm), sign in as B on same browser | B's grad year is **not** taken from A's saved data (email mismatch) → picker shown |
+| 13F | Real network error | DevTools → Network → Offline, sign in / reload `/status` | "No connection" + Retry. Go online → Retry → proceeds |
+| 13G | Row missing while on waiting screen | Delete own `users` row while on waiting | Within 5s redirected to status → recovery (13D) |
+| 13H | RLS / permission error | Temporarily drop `users_select_own`; reload | "Permission problem" message + Retry/Sign out; console shows code `42501` (or empty result → "profile was saved but couldn't be read back"). Restore policy afterwards |
+| 13I | Migration missing | On a dev project drop `register_and_match`; use 13D | RPC error logged (`PGRST202`/`42883`); app falls back to direct insert and still registers |
+| 13J | Both paths fail | Drop RPC **and** `users_insert_own` | "Permission problem" / "Service not ready" with Retry; never "No connection" unless offline |
+| 13K | Duplicate signup | Sign up with an already-registered email | Alert: "An account with this email already exists. Try signing in." |
+| 13L | Expired confirmation link | Open an old link | Callback shows the Supabase error text, then redirects to login |
+| 13M | Insert policy hardening (006) | In SQL/REST as a user, insert own row with `is_admin=true` | Rejected by RLS |
+
+Debugging tip: `select id, email, raw_user_meta_data from auth.users where id not in (select id from public.users);` lists orphaned auth users. Migration 006 backfills those that have a valid `grad_year` in metadata.

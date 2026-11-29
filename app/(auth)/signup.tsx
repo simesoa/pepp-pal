@@ -12,9 +12,9 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '@/lib/supabase';
 import { track } from '@/lib/analytics';
+import { logSupabaseError, savePendingRegistration } from '@/lib/registration';
 
 const CURRENT_YEAR = new Date().getFullYear();
 const GRAD_YEARS = Array.from({ length: 8 }, (_, i) => CURRENT_YEAR + i);
@@ -56,31 +56,44 @@ export default function SignupScreen() {
 
     setLoading(true);
     try {
-      // 1. Create auth account
+      const cleanEmail = email.trim().toLowerCase();
+      const cleanPrompt = prompt.trim();
+
+      // 1. Create auth account. grad_year/prompt are also stored in auth
+      // user metadata so the status screen can finish registration even if
+      // the user confirms their email in a different browser/device.
       const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: email.trim().toLowerCase(),
+        email: cleanEmail,
         password,
+        options: { data: { grad_year: gradYear, prompt: cleanPrompt || null } },
       });
 
-      if (authError) throw authError;
+      if (authError) {
+        logSupabaseError('auth.signUp', authError);
+        throw authError;
+      }
       if (!authData.user) throw new Error('Signup failed – no user returned');
 
-      // Save grad_year so status screen can complete registration after
-      // email confirmation (signUp returns no session when confirmation required)
-      await AsyncStorage.setItem('@pennpal:pending_grad_year', String(gradYear));
-      await AsyncStorage.setItem('@pennpal:pending_prompt', prompt.trim());
+      // Supabase returns an obfuscated user with no identities when the
+      // email is already registered.
+      if (authData.user.identities && authData.user.identities.length === 0) {
+        throw new Error('An account with this email already exists. Try signing in.');
+      }
 
-      // 2. Create public profile and attempt matching via RPC.
-      // This succeeds immediately if email confirmation is disabled.
-      // If confirmation is required, auth.uid() will be null and it will
-      // fail silently – status screen retries it after the session is live.
-      const { error: rpcError } = await supabase.rpc('register_and_match', {
-        p_grad_year: gradYear,
-        p_prompt: prompt.trim() || null,
-      });
+      // Fallback copy for same-browser recovery (keyed to this email).
+      await savePendingRegistration(cleanEmail, gradYear!, cleanPrompt);
 
-      if (rpcError) {
-        console.warn('register_and_match error (will retry after confirmation):', rpcError.message);
+      // 2. Create public profile and attempt matching. Only possible when a
+      // session exists (email confirmation disabled); otherwise the status
+      // screen completes registration after the user confirms and signs in.
+      if (authData.session) {
+        const { error: rpcError } = await supabase.rpc('register_and_match', {
+          p_grad_year: gradYear,
+          p_prompt: cleanPrompt || null,
+        });
+        if (rpcError) {
+          logSupabaseError('rpc register_and_match (signup; status screen will retry)', rpcError);
+        }
       }
 
       track('signup_completed', { grad_year: gradYear });
