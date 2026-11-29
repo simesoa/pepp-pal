@@ -20,6 +20,7 @@ function RootNavigator() {
     const inAuthGroup  = segments[0] === '(auth)';
     const inBanned     = segments[0] === '(app)' && segments[1] === 'banned';
     const inAdmin      = segments[0] === '(admin)';
+    const inPublic     = segments[0] === '(public)';
     // Password-recovery screen manages its own session handling
     const inReset      = segments[0] === 'auth' && segments[1] === 'reset-password';
     if (inReset) {
@@ -27,14 +28,14 @@ function RootNavigator() {
       return;
     }
 
-    if (!session && !inAuthGroup) {
+    if (!session && !inAuthGroup && !inPublic) {
       router.replace('/(auth)/welcome');
       return;
     }
 
     if (session) {
       // Banned users are locked to the banned screen
-      if (isBanned && !inBanned) {
+      if (isBanned && !inBanned && !inPublic) {
         router.replace('/(app)/banned');
         return;
       }
@@ -59,6 +60,7 @@ function RootNavigator() {
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(app)" />
         <Stack.Screen name="(admin)" />
+        <Stack.Screen name="(public)" />
         <Stack.Screen name="auth/reset-password" />
       </Stack>
     </>
