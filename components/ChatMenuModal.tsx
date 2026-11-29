@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { supabase } from '@/lib/supabase';
 import { track } from '@/lib/analytics';
+import { SUPPORT_EMAIL } from '@/lib/config';
 
 type MenuView = 'menu' | 'report';
 
@@ -61,7 +62,7 @@ export function ChatMenuModal({
     if (error) {
       Alert.alert(
         'Report failed',
-        'We could not submit your report right now. Please try again or contact support@pennpal.app.',
+        `We could not submit your report right now. Please try again or contact ${SUPPORT_EMAIL}.`,
         [{ text: 'OK' }],
       );
       return;

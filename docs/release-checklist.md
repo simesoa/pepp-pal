@@ -1,5 +1,7 @@
 # Penn Pal – Pilot Release Checklist
 
+`{{SITE_URL}}`, `{{SUPPORT_EMAIL}}` etc. below refer to the values in `lib/config.ts` / your `EXPO_PUBLIC_*` env vars.
+
 Work through every section top-to-bottom before submitting to TestFlight or Google Play Internal Testing.
 
 ---
@@ -17,6 +19,16 @@ Fill in both values from the Supabase dashboard → **Settings → API**:
 ```
 EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
 EXPO_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+```
+
+Launch config (read by `lib/config.ts`; set the same names in Vercel and as EAS env/secrets). Until set, they default to `TODO…` placeholders and a dev console warning lists them:
+
+```
+EXPO_PUBLIC_SUPPORT_EMAIL=support@<your-domain>
+EXPO_PUBLIC_SITE_URL=https://<your-domain>
+EXPO_PUBLIC_LEGAL_ENTITY=<legal entity name>
+EXPO_PUBLIC_LEGAL_STATE=<US state for governing law>
+EXPO_PUBLIC_POLICY_DATE=<e.g. January 1, 2027>
 ```
 
 Verify at runtime: the app will throw a descriptive error on launch if either variable is missing.
@@ -111,42 +123,80 @@ supabase db reset   # re-applies schema.sql + all migrations in supabase/migrati
 
 ### 5a. One-time EAS setup
 
+You need a free Expo account (https://expo.dev/signup).
+
 ```bash
 npm install -g eas-cli
 eas login
-eas build:configure   # generates app.json projectId if not set
+eas init            # creates the EAS project and writes extra.eas.projectId into app.json
 ```
 
-Copy the generated `projectId` into `app.json → extra.eas.projectId`.
+If you prefer to do it by hand: create the project at https://expo.dev → Projects → Create, then copy the ID from the project page URL / **Project settings → Project ID** (a UUID).
+
+**`app.json` fields to fill**
+
+| Field | Value | Where to find it |
+|---|---|---|
+| `expo.extra.eas.projectId` | UUID | `eas init` output, or expo.dev → project → Project ID. Currently `YOUR_EAS_PROJECT_ID`. |
+| `expo.owner` | Expo username or org slug | expo.dev → Account/Org settings. Add this field **only** if the project belongs to an organization or a different account than the logged-in user; otherwise omit it (`eas init` handles it). Do not guess it. |
+| `expo.ios.bundleIdentifier` | reverse-DNS ID | Must equal the Identifier registered at developer.apple.com → Certificates, IDs & Profiles → Identifiers. Currently `com.pennpal.app` (placeholder: change if you don't own that domain). |
+| `expo.android.package` | reverse-DNS ID | Chosen by you; becomes permanent once uploaded to Play Console. Currently `com.pennpal.app`. |
+
+If you change the bundle ID / package, also update `IOS_BUNDLE_ID` / `ANDROID_PACKAGE` in `lib/config.ts`.
 
 ### 5b. app.json checklist
 
-- [ ] `version` is correct (e.g. `"1.0.0"`)
-- [ ] `ios.buildNumber` matches the build you're submitting (increment for each TestFlight upload)
-- [ ] `android.versionCode` is incremented for each Play Store upload
-- [ ] `ios.bundleIdentifier` = `com.pennpal.app` (or your registered ID)
-- [ ] `android.package` = `com.pennpal.app`
+- [ ] `version` is correct (e.g. `"1.0.0"`, user-facing)
+- [ ] `ios.buildNumber` / `android.versionCode`: with `eas.json` `build.production.autoIncrement: true` and the default `appVersionSource`, EAS bumps these remotely on each production build; the values in `app.json` are only the starting point. Raise them manually only if you disable `autoIncrement`.
+- [ ] `ios.bundleIdentifier` and `android.package` are your registered IDs (see table above)
+- [ ] `ios.infoPlist` permission strings: Penn Pal requests no camera, photo, mic, location, or contacts access, so none are declared. `ios.infoPlist.ITSAppUsesNonExemptEncryption` is `false` (HTTPS only) so App Store Connect does not ask the export-compliance question each build. If you add a permissioned module (e.g. image picker, notifications), add its `NSxxxUsageDescription` string here and in its Expo plugin config.
+- [ ] `android.permissions`: left at Expo defaults (INTERNET only is needed). Don't add dangerous permissions without a Play Data-safety update.
 - [ ] `extra.eas.projectId` is set to your real project ID
+- [ ] `expo.owner` set only if applicable (see above)
 
-### 5c. eas.json checklist
+### 5c. eas.json: `submit.production`
 
-Fill in the submit section before first store submission:
+Replace the placeholders before first store submission (never commit the service-account JSON; it is gitignored):
 
-```json
-"submit": {
-  "production": {
-    "ios": {
-      "appleId": "you@example.com",
-      "ascAppId": "1234567890",       // App Store Connect app ID
-      "appleTeamId": "ABCDE12345"
-    },
-    "android": {
-      "serviceAccountKeyPath": "./google-service-account.json",
-      "track": "internal"            // start with "internal", promote to "production"
-    }
-  }
-}
+| Field | Value | Where to find it |
+|---|---|---|
+| `submit.production.ios.appleId` | Apple ID email of an App Store Connect user with App Manager/Admin role | Your Apple ID |
+| `submit.production.ios.ascAppId` | Numeric App Store Connect app ID (e.g. `1234567890`) | App Store Connect → My Apps → Penn Pal → App Information → **Apple ID** (also the number in the app's URL). Create the app record first. |
+| `submit.production.ios.appleTeamId` | 10-char Team ID (e.g. `ABCDE12345`) | developer.apple.com → Account → Membership details → **Team ID** |
+| `submit.production.android.serviceAccountKeyPath` | `./google-service-account.json` | Play Console → Setup → API access → create service account; Google Cloud → Keys → JSON. Save it at that path (do not commit). |
+| `submit.production.android.track` | `internal` first, later `production` | Currently `production`: change to `internal` for the first upload. The first Play upload must be done manually in Play Console once before the API can submit. |
+
+Public env vars for native builds: add `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` and the launch-config vars from section 1 with `eas env:create` (or `eas secret:create`) so EAS builds can see them; `.env` is not uploaded.
+
+### 5d. EAS commands
+
+```bash
+eas build --platform ios --profile production
+eas build --platform android --profile production
+eas submit --platform ios --profile production --latest
+eas submit --platform android --profile production --latest
 ```
+
+### 5e. Public pages (policy / support / deletion URLs)
+
+The stores need live URLs. The web build serves these without login at `EXPO_PUBLIC_SITE_URL`:
+`/privacy`, `/terms`, `/guidelines`, `/support`, `/delete-account` (routes under `app/(public)/`).
+
+**Required one-time change in `app/_layout.tsx`** (the auth guard currently redirects logged-out users to `/welcome`):
+
+```diff
+     const inAdmin      = segments[0] === '(admin)';
++    const inPublic     = segments[0] === '(public)';
+
+-    if (!session && !inAuthGroup) {
++    if (!session && !inAuthGroup && !inPublic) {
+```
+and in the `<Stack>`:
+```diff
+         <Stack.Screen name="(admin)" />
++        <Stack.Screen name="(public)" />
+```
+After deploying, open each URL in a private window and confirm it renders without redirecting. Use `/privacy` as the Privacy Policy URL, `/support` as the Support URL, and `/delete-account` as the Account Deletion URL (Play Data safety form).
 
 ---
 
@@ -254,10 +304,10 @@ Penn Pal is for college students who want one quiet, honest connection.
 - Android: **Teen** (social interaction)
 
 ### Privacy Policy URL
-Host the content of `app/(app)/policy/privacy.tsx` at a public URL (e.g. `https://pennpal.app/privacy`) before submitting. Both stores require a live URL.
+Use `{{SITE_URL}}/privacy` (served by `app/(public)/privacy.tsx`, see 5e). Both stores require a live URL. Account deletion URL (Play): `{{SITE_URL}}/delete-account`.
 
 ### Support URL / email
-`https://pennpal.app` (or `mailto:support@pennpal.app`)
+`{{SITE_URL}}/support` (or `mailto:{{SUPPORT_EMAIL}}`)
 
 ### Screenshots required
 - iOS: 6.7" (iPhone 15 Pro Max), 5.5" (iPhone 8 Plus), iPad 12.9" (if tablet enabled — it is not)
