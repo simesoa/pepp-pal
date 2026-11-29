@@ -98,7 +98,7 @@ export default function SettingsScreen() {
   async function handleDeleteAccount() {
     Alert.alert(
       'Delete account',
-      'This permanently removes your account.\n\nYour messages will be anonymised so your Penn Pal\'s conversation history is preserved. This cannot be undone.',
+      'This permanently removes your account.\n\nYour conversation with your current Penn Pal will be deleted, and they will be matched with someone new. This cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete my account', style: 'destructive', onPress: confirmDelete },
@@ -109,8 +109,18 @@ export default function SettingsScreen() {
   async function confirmDelete() {
     setDeletingAccount(true);
     try {
-      const { error } = await supabase.functions.invoke('delete-account');
-      if (error) throw error;
+      // Preferred path: RPC (migration 005). Falls back to the Edge Function
+      // only if the RPC has not been installed (native launch setup).
+      const { error: rpcError } = await supabase.rpc('delete_my_account_full');
+      if (rpcError) {
+        const rpcMissing =
+          rpcError.code === 'PGRST202' ||
+          rpcError.code === '42883' ||
+          /could not find the function|does not exist/i.test(rpcError.message ?? '');
+        if (!rpcMissing) throw new Error(rpcError.message);
+        const { error: fnError } = await supabase.functions.invoke('delete-account');
+        if (fnError) throw fnError;
+      }
       track('account_deleted');
       await supabase.auth.signOut();
       router.replace('/(auth)/welcome');
@@ -150,7 +160,7 @@ export default function SettingsScreen() {
           <SettingsRow label="Sign out" onPress={handleSignOut} />
           <SettingsRow
             label="Delete account"
-            sublabel="Anonymises your data and removes your login permanently"
+            sublabel="Deletes your data and login permanently"
             onPress={handleDeleteAccount}
             destructive
           />

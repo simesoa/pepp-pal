@@ -43,7 +43,7 @@ hooks/           useChat (messages, optimistic send, typing), useMatchStatus (5s
 lib/             supabase client, identityFilter, starterPrompts, analytics
 supabase/
   schema.sql             base schema — run FIRST
-  migrations/001–004     beta, pilot, analytics, web RPC — run IN ORDER
+  migrations/001–005     beta, pilot, analytics, web RPC, delete-account RPC — run IN ORDER
   seed.sql               QA test data (6 scenarios, fixed UUIDs) — never on prod
   functions/             match-user, delete-account Edge Functions (see §6)
 docs/
@@ -62,6 +62,7 @@ Project ref in use during development: `oifcgldvfpyqwxuptyix`.
    3. `migrations/002_pilot.sql` — `is_admin`, `assert_admin()`, admin RPCs
    4. `migrations/003_analytics.sql` — `analytics_events`, `log_event()`, `admin_get_pilot_stats()`
    5. `migrations/004_web_rpc.sql` — `register_and_match()` (replaces the match-user Edge Function for web)
+   6. `migrations/005_delete_account_rpc.sql` — `delete_my_account_full()` (replaces the delete-account Edge Function for web; authenticated-only)
 
 2. **Authentication → URL Configuration:**
    - Site URL: `https://<your-vercel-domain>`
@@ -113,7 +114,9 @@ supabase functions deploy match-user --project-ref <ref>
 supabase functions deploy delete-account --project-ref <ref>
 ```
 
-**Account deletion currently depends on the delete-account Edge Function.** Until it is deployed, Settings → Delete account will fail. This is a known gap.
+**Account deletion** no longer needs the Edge Function on web: Settings → Delete account calls the `delete_my_account_full()` RPC (migration 005), which wraps `delete_my_account()` and removes the `auth.users` row. `settings.tsx` falls back to the `delete-account` Edge Function only if the RPC is missing (PGRST202). If neither migration 005 is run nor the function deployed, deletion fails.
+
+What deletion does to the other user and to data: the partner is set to `waiting` with `pair_id = null` and an immediate re-match is attempted. Deleting `auth.users` cascades to `public.users`, then to `pairs`, `messages`, `reports` and `blocks` (all FKs are `on delete cascade`), so the whole conversation and any reports in it are deleted for **both** users — messages are not retained anonymised. `analytics_events.user_id` is set null. If moderation needs to retain reports/messages, change those FKs before launch.
 
 ## 7. How the Core Flow Works Now (web)
 

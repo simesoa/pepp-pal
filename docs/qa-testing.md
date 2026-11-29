@@ -187,17 +187,22 @@ After each blocked message: **Expected** – red warning banner appears; message
 
 ## 8. Delete Account Flow
 
-1. Sign in as `carol@test.edu`
+Prerequisite: migration `005_delete_account_rpc.sql` has been run.
+
+1. Sign in as `carol@test.edu` (matched with `dave@test.edu`, with a few messages exchanged)
 2. Settings → "Delete account"
-3. Read the confirmation text (should mention data anonymisation)
+3. Read the confirmation text (should say the conversation is deleted and the partner is re-matched)
 4. Confirm deletion
 5. **Expected:**
-   - `carol` auth row deleted
-   - `public.users` row for carol: email anonymised to `deleted-<uuid>@deleted.invalid`, pair_id = null
-   - Dave's account: `status = 'waiting'`, `pair_id = null`
-   - Carol's pair: `active = false`
-   - Carol is signed out and lands on welcome screen
-   - Attempting to sign in as `carol@test.edu` again should fail
+   - No Edge Function call needed (network tab shows `rpc/delete_my_account_full`, 204)
+   - `carol` row gone from `auth.users` and `public.users`
+   - Carol's pair and its messages/reports are gone (FK cascade)
+   - Dave: `status = 'waiting'` (or freshly matched if another waiting user exists), `pair_id` not pointing at Carol's pair; Dave's open chat returns to the status/waiting screen on next refresh
+   - Carol is signed out and lands on welcome screen; analytics `account_deleted` event logged
+   - Signing in as `carol@test.edu` again fails
+6. Negative checks:
+   - Signed out / anon: `select public.delete_my_account_full();` is denied (no execute grant)
+   - Carol with no pair (waiting) can delete cleanly
 
 ---
 
