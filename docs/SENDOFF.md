@@ -66,7 +66,7 @@ Project ref in use during development: `oifcgldvfpyqwxuptyix`.
 
 2. **Authentication → URL Configuration:**
    - Site URL: `https://<your-vercel-domain>`
-   - Redirect URLs: `https://<your-vercel-domain>/auth/callback`
+   - Redirect URLs: `https://<your-vercel-domain>/auth/callback` **and** `https://<your-vercel-domain>/auth/reset-password` (required for "Forgot password?"); for native also add `pennpal://auth/reset-password`
 
 3. **Authentication → Providers → Email:**
    - For testing, turn **"Confirm email" OFF**. This removes the biggest source of flow breakage. Re-enable before public launch.
