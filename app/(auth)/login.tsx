@@ -120,6 +120,13 @@ export default function LoginScreen() {
               {errors.password ? (
                 <Text className="text-red-400 text-xs mt-1">{errors.password}</Text>
               ) : null}
+              <TouchableOpacity
+                className="mt-3 self-end"
+                onPress={() => router.push('/(auth)/forgot-password')}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Text className="text-penn-accent text-sm">Forgot password?</Text>
+              </TouchableOpacity>
             </View>
           </View>
 

@@ -20,6 +20,12 @@ function RootNavigator() {
     const inAuthGroup  = segments[0] === '(auth)';
     const inBanned     = segments[0] === '(app)' && segments[1] === 'banned';
     const inAdmin      = segments[0] === '(admin)';
+    // Password-recovery screen manages its own session handling
+    const inReset      = segments[0] === 'auth' && segments[1] === 'reset-password';
+    if (inReset) {
+      SplashScreen.hideAsync();
+      return;
+    }
 
     if (!session && !inAuthGroup) {
       router.replace('/(auth)/welcome');
@@ -53,6 +59,7 @@ function RootNavigator() {
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(app)" />
         <Stack.Screen name="(admin)" />
+        <Stack.Screen name="auth/reset-password" />
       </Stack>
     </>
   );

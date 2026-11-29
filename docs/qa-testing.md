@@ -249,6 +249,19 @@ Using the Supabase dashboard or a direct DB query, attempt to insert a message a
 4. Settings → Support → "Contact support" opens mail app; "Crisis resources" dials 988
 5. Chat screen → "Support" button → Safety modal with 988 and Crisis Text Line
 
+### 11B – Forgot password
+
+1. Login → "Forgot password?" opens the reset screen
+2. Submit a non-.edu / empty email → validation error, no request sent
+3. Submit a registered .edu email → generic "If an account exists…" message
+4. Submit an unregistered .edu email → identical message (no account enumeration)
+5. Open the emailed link (web: `<domain>/auth/reset-password`) → "Set a new password" form appears, not bounced to welcome
+6. Password < 8 chars → error; mismatched confirmation → error
+7. Valid new password → routed to status screen; sign out and sign in with new password works, old password fails
+8. Reuse the link / open an expired link → "invalid or expired" with "Request a new link"
+9. Native: link opens the app via `pennpal://auth/reset-password` and shows the form
+10. Redirect URL missing from Supabase allow-list → link lands on Site URL (config check)
+
 ---
 
 ## 12. App Review Checklist
