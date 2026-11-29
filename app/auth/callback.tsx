@@ -7,7 +7,7 @@
  * onAuthStateChange and then hand off to the root navigator.
  */
 import { useEffect, useState } from 'react';
-import { View, Text, ActivityIndicator } from 'react-native';
+import { View, Text, ActivityIndicator, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 
@@ -16,6 +16,18 @@ export default function AuthCallbackScreen() {
   const [message, setMessage] = useState('Confirming your account…');
 
   useEffect(() => {
+    // Expired/invalid links come back as #error=...&error_description=...
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const desc = params.get('error_description');
+      if (params.get('error') && desc) {
+        console.warn('[pennpal] auth callback error:', params.get('error_code'), desc);
+        setMessage(`${desc.replace(/\+/g, ' ')}. Please sign in or sign up again.`);
+        const t = setTimeout(() => router.replace('/(auth)/login'), 3500);
+        return () => clearTimeout(t);
+      }
+    }
+
     // Give the Supabase client a moment to process the URL hash,
     // then check the session manually as a fallback.
     const timeout = setTimeout(async () => {

@@ -1,12 +1,16 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { UserStatus } from '@/types';
+import { classifyError, logSupabaseError, ErrorKind } from '@/lib/registration';
 
 interface MatchStatus {
   status: UserStatus | null;
   pairId: string | null;
   isLoading: boolean;
   error: string | null;
+  errorTitle: string | null;
+  /** 'missing' = authenticated but no public.users row yet */
+  errorKind: ErrorKind | 'missing' | null;
   refresh: () => Promise<void>;
 }
 
@@ -19,6 +23,8 @@ export function useMatchStatus(userId: string | null): MatchStatus {
   const [pairId, setPairId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorTitle, setErrorTitle] = useState<string | null>(null);
+  const [errorKind, setErrorKind] = useState<ErrorKind | 'missing' | null>(null);
 
   const fetchStatus = useCallback(async () => {
     if (!userId) return;
@@ -27,16 +33,24 @@ export function useMatchStatus(userId: string | null): MatchStatus {
       .from('users')
       .select('status, pair_id')
       .eq('id', userId)
-      .single();
+      .maybeSingle();
 
     if (fetchError) {
-      // PGRST116 = no rows – account setup incomplete, not a network issue
-      const msg = fetchError.code === 'PGRST116'
-        ? 'Account setup incomplete. Please sign out and sign in again.'
-        : 'Could not reach the server. Check your connection.';
-      setError(msg);
-    } else if (data) {
+      logSupabaseError('select from users (useMatchStatus)', fetchError);
+      const c = classifyError(fetchError);
+      setErrorKind(c.kind);
+      setErrorTitle(c.title);
+      setError(c.message);
+    } else if (!data) {
+      // Authenticated but no profile row – needs the status screen's recovery.
+      console.warn('[pennpal] useMatchStatus: no public.users row for', userId);
+      setErrorKind('missing');
+      setErrorTitle('Finish setting up');
+      setError("Your account setup isn't finished yet.");
+    } else {
       setError(null);
+      setErrorTitle(null);
+      setErrorKind(null);
       setStatus(data.status as UserStatus);
       setPairId(data.pair_id);
     }
@@ -55,5 +69,5 @@ export function useMatchStatus(userId: string | null): MatchStatus {
     return () => clearInterval(interval);
   }, [userId, status, fetchStatus]);
 
-  return { status, pairId, isLoading, error, refresh: fetchStatus };
+  return { status, pairId, isLoading, error, errorTitle, errorKind, refresh: fetchStatus };
 }

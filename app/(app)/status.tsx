@@ -2,107 +2,239 @@
  * Status router screen.
  * Ensures the public.users row exists, then routes to /waiting or /chat.
  *
- * Recovery path (email confirmation required scenario):
- *   1. Try register_and_match RPC (needs migration 004)
- *   2. If that fails, direct-insert the user row using auth email + saved grad_year
- *   3. Either way, user reaches the waiting screen
+ * Distinguishes four situations (see docs/qa-testing.md §13):
+ *   - row exists            -> route to waiting/chat
+ *   - row missing           -> register using grad year from auth metadata /
+ *                              local storage, else ask the user for it
+ *   - query/registration
+ *     fails                 -> show a specific error (network / permission /
+ *                              schema) with Retry + Sign out
  */
-import { useEffect, useState } from 'react';
-import { View, Text, ActivityIndicator } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  View,
+  Text,
+  ActivityIndicator,
+  TouchableOpacity,
+  SafeAreaView,
+} from 'react-native';
 import { useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
+import { ErrorState } from '@/components/ErrorState';
+import {
+  ClassifiedError,
+  classifyError,
+  clearPendingRegistration,
+  findKnownRegistration,
+  isValidGradYear,
+  logSupabaseError,
+  registerUser,
+  MIN_GRAD_YEAR,
+} from '@/lib/registration';
+
+type ViewState =
+  | { kind: 'loading'; label: string }
+  | { kind: 'needGradYear'; email: string; prompt: string | null }
+  | { kind: 'error'; error: ClassifiedError };
+
+const YEAR_OPTIONS = Array.from(
+  { length: 8 },
+  (_, i) => Math.max(new Date().getFullYear(), MIN_GRAD_YEAR) + i,
+);
 
 export default function StatusScreen() {
   const router = useRouter();
   const { userId } = useAuth();
-  const [label, setLabel] = useState('Loading…');
+  const [view, setView] = useState<ViewState>({ kind: 'loading', label: 'Loading…' });
+  const [selectedYear, setSelectedYear] = useState<number | null>(null);
+  const [yearError, setYearError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const running = useRef(false);
 
-  useEffect(() => {
-    if (!userId) return;
+  const routeFor = useCallback(
+    (row: { status: string; pair_id: string | null }) => {
+      if (row.status === 'matched' && row.pair_id) {
+        router.replace({ pathname: '/(app)/chat', params: { pairId: row.pair_id } });
+      } else {
+        router.replace('/(app)/waiting');
+      }
+    },
+    [router],
+  );
 
-    async function bootstrap() {
-      // 1. Check if the user row exists
-      const { data, error } = await supabase
-        .from('users')
-        .select('status, pair_id')
-        .eq('id', userId)
-        .maybeSingle();
+  const fetchRow = useCallback(async () => {
+    if (!userId) return { row: null, error: null };
+    const { data, error } = await supabase
+      .from('users')
+      .select('status, pair_id')
+      .eq('id', userId)
+      .maybeSingle();
+    if (error) logSupabaseError('select from users (status screen)', error);
+    return { row: data, error };
+  }, [userId]);
+
+  /** Register with a known grad year, then route. */
+  const finishRegistration = useCallback(
+    async (email: string, gradYear: number, prompt: string | null) => {
+      if (!userId) return;
+      setView({ kind: 'loading', label: 'Finishing account setup…' });
+      const err = await registerUser(userId, email, gradYear, prompt);
+      if (err) {
+        setView({ kind: 'error', error: err });
+        return;
+      }
+      await clearPendingRegistration();
+      const { row, error } = await fetchRow();
+      if (error) {
+        setView({ kind: 'error', error: classifyError(error) });
+      } else if (row) {
+        routeFor(row);
+      } else {
+        // Registration "succeeded" but the row still isn't readable – RLS.
+        console.warn('[pennpal] users row not visible after registration (RLS select?)');
+        setView({
+          kind: 'error',
+          error: {
+            kind: 'permission',
+            title: 'Permission problem',
+            message:
+              "Your profile was saved but couldn't be read back. Try signing out and back in, or contact support.",
+          },
+        });
+      }
+    },
+    [userId, fetchRow, routeFor],
+  );
+
+  const bootstrap = useCallback(async () => {
+    if (!userId || running.current) return;
+    running.current = true;
+    try {
+      setView({ kind: 'loading', label: 'Loading…' });
+      const { row, error } = await fetchRow();
 
       if (error) {
-        // Real DB/network error – go to waiting which surfaces the retry UI
-        router.replace('/(app)/waiting');
+        setView({ kind: 'error', error: classifyError(error) });
+        return;
+      }
+      if (row) {
+        routeFor(row);
         return;
       }
 
-      // 2. Row exists → route normally
-      if (data) {
-        if (data.status === 'matched' && data.pair_id) {
-          router.replace({ pathname: '/(app)/chat', params: { pairId: data.pair_id } });
-        } else {
-          router.replace('/(app)/waiting');
-        }
-        return;
-      }
-
-      // 3. No row → registration didn't complete (email confirmation gated it).
-      //    Try to create the row now.
-      setLabel('Finishing account setup…');
-
-      const savedYear  = await AsyncStorage.getItem('@pennpal:pending_grad_year');
-      const savedPrompt = await AsyncStorage.getItem('@pennpal:pending_prompt');
-      const gradYear   = savedYear ? parseInt(savedYear, 10) : null;
-
-      if (gradYear && gradYear >= 2024 && gradYear <= 2040) {
-        // Try the full RPC first (creates row + attempts matching)
-        const { error: rpcErr } = await supabase.rpc('register_and_match', {
-          p_grad_year: gradYear,
-          p_prompt: savedPrompt || null,
-        });
-
-        if (rpcErr) {
-          // RPC unavailable (migration not run) – fall back to direct insert
-          const { data: { user: authUser } } = await supabase.auth.getUser();
-          await supabase.from('users').upsert({
-            id: userId,
-            email: authUser?.email ?? '',
-            grad_year: gradYear,
-            prompt: savedPrompt || null,
-            status: 'waiting',
-          }, { onConflict: 'id', ignoreDuplicates: false });
-        }
-
-        await AsyncStorage.removeItem('@pennpal:pending_grad_year');
-        await AsyncStorage.removeItem('@pennpal:pending_prompt');
+      // No row: registration never completed (email confirmation gap, or
+      // an account created before the fixes).
+      console.warn('[pennpal] no public.users row for', userId, '– attempting recovery');
+      const known = await findKnownRegistration();
+      if (known.gradYear) {
+        await finishRegistration(known.email, known.gradYear, known.prompt);
       } else {
-        // No saved grad_year – can't auto-recover; send to waiting which
-        // shows a clear error with sign-out option.
-        router.replace('/(app)/waiting');
-        return;
+        setView({ kind: 'needGradYear', email: known.email, prompt: known.prompt });
       }
-
-      // Re-fetch after setup
-      const { data: retryData } = await supabase
-        .from('users')
-        .select('status, pair_id')
-        .eq('id', userId)
-        .maybeSingle();
-
-      if (retryData?.status === 'matched' && retryData.pair_id) {
-        router.replace({ pathname: '/(app)/chat', params: { pairId: retryData.pair_id } });
-      } else {
-        router.replace('/(app)/waiting');
-      }
+    } finally {
+      running.current = false;
     }
+  }, [userId, fetchRow, routeFor, finishRegistration]);
 
+  useEffect(() => {
     bootstrap();
-  }, [userId, router]);
+  }, [bootstrap]);
+
+  async function submitGradYear() {
+    if (view.kind !== 'needGradYear') return;
+    if (!isValidGradYear(selectedYear)) {
+      setYearError('Please select your graduation year');
+      return;
+    }
+    setSaving(true);
+    try {
+      await finishRegistration(view.email, selectedYear, view.prompt);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const signOutLink = (
+    <View className="pb-8 items-center">
+      <TouchableOpacity onPress={() => supabase.auth.signOut()}>
+        <Text className="text-penn-muted text-sm">Sign out</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  if (view.kind === 'error') {
+    return (
+      <SafeAreaView className="flex-1 bg-penn-bg">
+        <ErrorState
+          title={view.error.title}
+          message={view.error.message}
+          retryLabel="Retry"
+          onRetry={bootstrap}
+        />
+        {signOutLink}
+      </SafeAreaView>
+    );
+  }
+
+  if (view.kind === 'needGradYear') {
+    return (
+      <SafeAreaView className="flex-1 bg-penn-bg">
+        <View className="flex-1 px-6 justify-center">
+          <Text className="text-penn-text text-2xl font-bold mb-2">One last step</Text>
+          <Text className="text-penn-muted text-base mb-6">
+            We couldn't find your graduation year. Pick it below so we can match you with
+            someone in your class.
+          </Text>
+          <View className="flex-row flex-wrap gap-2 mb-2">
+            {YEAR_OPTIONS.map((year) => (
+              <TouchableOpacity
+                key={year}
+                onPress={() => {
+                  setSelectedYear(year);
+                  setYearError('');
+                }}
+                className={`px-4 py-2.5 rounded-xl border ${
+                  selectedYear === year
+                    ? 'bg-penn-accent border-penn-accent'
+                    : 'bg-penn-surface border-penn-border'
+                }`}
+              >
+                <Text
+                  className={`text-sm font-medium ${
+                    selectedYear === year ? 'text-white' : 'text-penn-muted'
+                  }`}
+                >
+                  {year}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          {yearError ? <Text className="text-red-400 text-xs mb-2">{yearError}</Text> : null}
+          <TouchableOpacity
+            className={`rounded-2xl py-4 items-center mt-6 ${
+              saving ? 'bg-penn-accent-muted' : 'bg-penn-accent'
+            }`}
+            onPress={submitGradYear}
+            disabled={saving}
+            activeOpacity={0.85}
+          >
+            {saving ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text className="text-white font-semibold text-base">Find my Penn Pal</Text>
+            )}
+          </TouchableOpacity>
+        </View>
+        {signOutLink}
+      </SafeAreaView>
+    );
+  }
 
   return (
     <View className="flex-1 bg-penn-bg items-center justify-center gap-4">
       <ActivityIndicator size="large" color="#7c6af7" />
-      <Text className="text-penn-muted text-sm">{label}</Text>
+      <Text className="text-penn-muted text-sm">{view.label}</Text>
     </View>
   );
 }

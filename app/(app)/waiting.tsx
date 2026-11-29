@@ -17,7 +17,7 @@ import { track } from '@/lib/analytics';
 export default function WaitingScreen() {
   const router = useRouter();
   const { userId } = useAuth();
-  const { status, pairId, error, refresh } = useMatchStatus(userId);
+  const { status, pairId, error, errorTitle, errorKind, refresh } = useMatchStatus(userId);
 
   const pulse1 = useRef(new Animated.Value(1)).current;
   const pulse2 = useRef(new Animated.Value(1)).current;
@@ -51,6 +51,11 @@ export default function WaitingScreen() {
     }
   }, [status, pairId, router]);
 
+  // Profile row missing -> hand off to the status screen, which can recover.
+  useEffect(() => {
+    if (errorKind === 'missing') router.replace('/(app)/status');
+  }, [errorKind, router]);
+
   async function handleSignOut() {
     Alert.alert('Sign out', 'Are you sure you want to sign out?', [
       { text: 'Cancel', style: 'cancel' },
@@ -62,7 +67,7 @@ export default function WaitingScreen() {
     return (
       <SafeAreaView className="flex-1 bg-penn-bg">
         <ErrorState
-          title="No connection"
+          title={errorTitle ?? undefined}
           message={error}
           retryLabel="Retry"
           onRetry={refresh}
