@@ -15,6 +15,7 @@ import Constants from 'expo-constants';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { track } from '@/lib/analytics';
+import NotificationSettings from '@/components/NotificationSettings';
 import {
   validatePasswordChange, changePassword,
   validateEmailChange, requestEmailChange, downloadMyData,
@@ -259,8 +260,7 @@ export default function SettingsScreen() {
               </TouchableOpacity>
             </View>
           )}
-          {/* TODO(push worker B): mount <NotificationSettings /> from
-              components/NotificationSettings.tsx here once it lands on the base branch. */}
+          <NotificationSettings />
           <SettingsRow
             label="Download my data"
             sublabel="A JSON copy of your profile, messages you sent, reports and activity"
