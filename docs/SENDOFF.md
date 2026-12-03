@@ -189,3 +189,12 @@ Matching needs two accounts with the **same graduation year**. Use a normal wind
 ---
 
 *Questions the docs don't answer are probably answered by the code — it's small, typed, and commented where it needs to be. Start at `app/_layout.tsx` and follow the routes.*
+
+## 20. CI & Automated Tests
+
+- **Install**: `npm install --legacy-peer-deps --ignore-scripts` (same as `vercel.json`; also set in `.npmrc`). `package-lock.json` is now committed so installs are reproducible — a floating caret range resolving to an unpublished/yanked tarball was the likely cause of sandbox registry 404s. If it recurs, delete `node_modules` and `package-lock.json`, reinstall, and commit.
+- **Scripts**: `npm test` (jest-expo, tests in `tests/`), `npm run typecheck` (`tsc --noEmit`; `supabase/functions` is excluded because it is Deno code; `nativewind-env.d.ts` provides `className` types).
+- **CI**: `ci/ci.yml.template` (copy to `.github/workflows/ci.yml` — the AO push token lacks `workflows` permission) runs install → typecheck → lint (skipped until an ESLint config exists) → jest → `expo export --platform web` on PRs and pushes to `claude/penn-pal-mvp-0OISQ`.
+- **identityFilter fixes found by tests**: "I am/I'm Jane Doe" never matched (broken `\b`); keywords matched inside words ("snapshot"); spelled-out digits, letter-spaced / leetspeak platform names, `linktr.ee`-style TLDs, "dot com", and unicode lookalikes/zero-width chars/fullwidth forms bypassed it. Input is now NFKC + homoglyph normalised first.
+- **starterPrompts**: seeds produced the same ordering (hash shifted all ids equally); added an avalanche step.
+- **Manual**: `supabase/tests/sanity.sql` (read-only SQL checks). Optionally make the CI check required in GitHub branch protection.

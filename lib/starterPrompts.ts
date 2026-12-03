@@ -25,8 +25,8 @@ export const STARTER_PROMPTS: StarterPrompt[] = [
 export function pickPrompts(n: number, seed: string): StarterPrompt[] {
   // Deterministic shuffle using seed string
   const sorted = [...STARTER_PROMPTS].sort((a, b) => {
-    const ha = simpleHash(seed + a.id);
-    const hb = simpleHash(seed + b.id);
+    const ha = simpleHash(a.id + seed);
+    const hb = simpleHash(b.id + seed);
     return ha - hb;
   });
   return sorted.slice(0, n);
@@ -37,6 +37,12 @@ function simpleHash(str: string): number {
   for (let i = 0; i < str.length; i++) {
     h = (Math.imul(31, h) + str.charCodeAt(i)) | 0;
   }
+  // final avalanche so similar seeds give unrelated orderings
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
   return h;
 }
 
