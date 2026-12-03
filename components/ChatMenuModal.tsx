@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { track } from '@/lib/analytics';
 import { SUPPORT_EMAIL } from '@/lib/config';
@@ -36,6 +37,7 @@ export function ChatMenuModal({
   onClose,
   onPairDeactivated,
 }: ChatMenuModalProps) {
+  const router = useRouter();
   const [view, setView] = useState<MenuView>('menu');
   const [selectedReason, setSelectedReason] = useState('');
   const [customReason, setCustomReason] = useState('');
@@ -161,6 +163,29 @@ export function ChatMenuModal({
                 <Text className="text-penn-text text-xl font-semibold mb-6">
                   Conversation options
                 </Text>
+
+                {/* Graduation reveal */}
+                <TouchableOpacity
+                  className="flex-row items-center py-4 border-b border-penn-border"
+                  onPress={() => {
+                    resetAndClose();
+                    router.push({ pathname: '/(app)/reveal', params: { pairId } });
+                  }}
+                  disabled={loading}
+                >
+                  <View className="w-9 h-9 rounded-xl bg-penn-accent-muted/40 items-center justify-center mr-4">
+                    <Text className="text-base">🎓</Text>
+                  </View>
+                  <View className="flex-1">
+                    <Text className="text-penn-text text-[15px] font-medium">
+                      Graduation reveal
+                    </Text>
+                    <Text className="text-penn-muted text-xs mt-0.5">
+                      Optionally meet your Penn Pal when you both choose to
+                    </Text>
+                  </View>
+                  <Text className="text-penn-muted text-base ml-2">›</Text>
+                </TouchableOpacity>
 
                 {/* Report */}
                 <TouchableOpacity

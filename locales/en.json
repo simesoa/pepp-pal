@@ -1,0 +1,132 @@
+{
+  "common": {
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "ok": "OK",
+    "close": "Close",
+    "back": "Back",
+    "retry": "Retry",
+    "loading": "Loading…"
+  },
+  "ui": {
+    "input": { "showPassword": "Show password", "hidePassword": "Hide password" },
+    "toast": { "dismiss": "Dismiss notification" },
+    "banner": { "dismiss": "Dismiss" },
+    "sheet": { "close": "Close sheet" },
+    "message": {
+      "you": "You",
+      "them": "Your Penn Pal",
+      "sending": "Sending…",
+      "failed": "Not sent. Tap to retry",
+      "failedA11y": "Message not sent. Double tap to retry.",
+      "deleted": "This message was removed",
+      "edited": "edited",
+      "typing": "Your Penn Pal is typing"
+    },
+    "error": { "title": "Something went wrong", "body": "Please try again." },
+    "pairMark": "Anonymous classmate"
+  },
+  "reveal": {
+    "back": "Back",
+    "loading": "Loading your reveal…",
+    "loadError": {
+      "title": "Couldn't load the reveal",
+      "body": "Check your connection and try again."
+    },
+    "heroA11y": {
+      "locked": "Two anonymous classmates, not yet connected",
+      "waiting": "One of you has opted in; waiting for the other",
+      "open": "Two anonymous classmates, ready to meet",
+      "revealed": "Two classmates, revealed"
+    },
+    "locked": {
+      "overline": "Graduation reveal",
+      "title": "Not yet — keep chatting",
+      "body": "On graduation day you and your Penn Pal can choose to meet. The reveal opens on {{date}}. It only happens if you both opt in, and each of you decides what to share.",
+      "note": "Until then, sharing names, contacts or handles in chat stays blocked.",
+      "dateLabel": "Opens on {{date}}"
+    },
+    "form": {
+      "overline": "Graduation reveal",
+      "title": "It's time",
+      "body": "If you both opt in, you'll see what each other chose to share. Opting in is private: your Penn Pal can't see anything unless they opt in too. Until you're both in, you can change or withdraw. After that, it's final.",
+      "nameLabel": "First name (required)",
+      "namePlaceholder": "First name",
+      "contactLabel": "Email or handle (optional)",
+      "contactPlaceholder": "you@example.com or @handle",
+      "contactHint": "Only shared if you both opt in. The chat identity filter doesn't apply here.",
+      "optIn": "Opt in to reveal",
+      "save": "Save changes",
+      "cancel": "Cancel"
+    },
+    "waiting": {
+      "overline": "You're in",
+      "title": "Waiting for them",
+      "body": "You've opted in. Nothing is shared until your Penn Pal opts in too, and we won't say whether they have. You can change or withdraw your choice until you're both in.",
+      "youShare": "You'll share",
+      "edit": "Edit what I share",
+      "withdraw": "Withdraw opt-in"
+    },
+    "withdrawn": {
+      "title": "Opt-in withdrawn",
+      "body": "Nothing you entered is visible to your Penn Pal. You can opt in again whenever you like."
+    },
+    "withdrawConfirm": {
+      "title": "Withdraw opt-in?",
+      "message": "Your Penn Pal won't be able to see anything you entered. You can opt in again later.",
+      "confirm": "Withdraw",
+      "cancel": "Keep opt-in"
+    },
+    "revealed": {
+      "overline": "Revealed",
+      "title": "You're revealed",
+      "body": "You both chose to share. Here's what your Penn Pal shared with you.",
+      "firstName": "First name",
+      "contact": "Contact",
+      "noContact": "They chose not to share contact info",
+      "note": "Your chat continues, and the identity filter is relaxed for this conversation only.",
+      "gotIt": "Got it"
+    },
+    "error": {
+      "title": "Something went wrong"
+    },
+    "banner": {
+      "open": "Graduation reveal is open. Want to know who your Penn Pal is?",
+      "openCta": "Learn more",
+      "waiting": "You've opted in. Waiting for your Penn Pal.",
+      "waitingCta": "Review",
+      "ready": "You've both opted in. Your Penn Pal's details are ready.",
+      "readyCta": "View",
+      "ctaHint": "Opens the graduation reveal"
+    }
+  },
+  "onboarding": {
+    "skip": "Skip",
+    "skipHint": "Skips the introduction",
+    "next": "Next",
+    "letsGo": "Let's go",
+    "progress": "Step {{current}} of {{total}}",
+    "cards": {
+      "anon": {
+        "title": "One anonymous classmate",
+        "body": "Penn Pal pairs you with one person from your graduating class. You won't know who they are. They won't know who you are. No names, no profiles, no feed — just one honest conversation that grows alongside you."
+      },
+      "filter": {
+        "title": "The identity filter",
+        "body": "To protect anonymity, Penn Pal automatically blocks messages that share phone numbers, emails, social handles, links, or names. If a message is blocked, just rephrase it. Penn Pal won't help either of you identify the other before the reveal."
+      },
+      "safety": {
+        "title": "Safety comes first",
+        "body": "You can report or block your Penn Pal at any time from the chat menu — you'll be rematched with someone new. If you're struggling, you're not alone.",
+        "call": "Call or text 988",
+        "callHint": "Opens the phone dialer",
+        "text": "or text HOME to 741741 (Crisis Text Line)"
+      },
+      "reveal": {
+        "title": "The graduation reveal",
+        "body": "When you both graduate, you can choose to reveal yourselves — but only if you both want to. Until then, stay anonymous and say what you really think."
+      }
+    }
+  }
+
+}

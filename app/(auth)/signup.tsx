@@ -14,7 +14,13 @@ import {
 import { useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { track } from '@/lib/analytics';
-import { logSupabaseError, savePendingRegistration } from '@/lib/registration';
+import {
+  checkEmailAllowed,
+  localEmailProblem,
+  domainProblemMessage,
+  logSupabaseError,
+  savePendingRegistration,
+} from '@/lib/registration';
 
 const CURRENT_YEAR = new Date().getFullYear();
 const GRAD_YEARS = Array.from({ length: 8 }, (_, i) => CURRENT_YEAR + i);
@@ -33,10 +39,9 @@ export default function SignupScreen() {
 
     if (!email.trim()) {
       newErrors.email = 'Email is required';
-    } else if (!email.toLowerCase().endsWith('.edu')) {
-      newErrors.email = 'Please use your .edu email address';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      newErrors.email = 'Please enter a valid email address';
+    } else {
+      const problem = localEmailProblem(email);
+      if (problem) newErrors.email = domainProblemMessage(problem);
     }
 
     if (!password || password.length < 8) {
@@ -58,6 +63,13 @@ export default function SignupScreen() {
     try {
       const cleanEmail = email.trim().toLowerCase();
       const cleanPrompt = prompt.trim();
+
+      // 0. Server-side .edu / blocklist / allowlist pre-check (friendly error)
+      const domainError = await checkEmailAllowed(cleanEmail);
+      if (domainError) {
+        setErrors((prev) => ({ ...prev, email: domainError }));
+        return;
+      }
 
       // 1. Create auth account. grad_year/prompt are also stored in auth
       // user metadata so the status screen can finish registration even if

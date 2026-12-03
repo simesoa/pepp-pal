@@ -40,6 +40,8 @@ grant execute on function public.assert_admin() to authenticated;
 -- 3. admin_get_reports(p_status)
 -- Returns reports filtered by status (null = all).
 -- ──────────────────────────────────────────────────────────────
+-- (re-run safety: migration 010 changes this RPC's OUT columns)
+drop function if exists public.admin_get_reports(text);
 create or replace function public.admin_get_reports(p_status text default null)
 returns table(
   id          uuid,
@@ -112,6 +114,7 @@ grant execute on function public.admin_update_report_status(uuid, text) to authe
 -- 5. admin_get_users(p_limit, p_offset)
 -- Returns paginated user list with pair info.
 -- ──────────────────────────────────────────────────────────────
+drop function if exists public.admin_get_users(int, int);
 create or replace function public.admin_get_users(
   p_limit  int default 50,
   p_offset int default 0

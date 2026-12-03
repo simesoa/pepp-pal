@@ -37,7 +37,8 @@ export type AnalyticsEvent =
   | 'account_deleted'
   | 'banned_screen_viewed'
   | 'starter_prompt_used'
-  | 'safety_modal_opened';
+  | 'safety_modal_opened'
+  | 'reveal';
 
 type Properties = Record<string, string | number | boolean | null>;
 

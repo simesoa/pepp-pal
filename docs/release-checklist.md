@@ -31,6 +31,14 @@ EXPO_PUBLIC_LEGAL_STATE=<US state for governing law>
 EXPO_PUBLIC_POLICY_DATE=<e.g. January 1, 2027>
 ```
 
+Crash reporting (optional; no-op when unset). Set in `.env`, Vercel, and as an EAS env var/secret (`eas env:create` or `eas secret:create`):
+
+```
+EXPO_PUBLIC_SENTRY_DSN=https://<key>@o<org>.ingest.sentry.io/<project>
+```
+
+See §10b for source maps.
+
 Verify at runtime: the app will throw a descriptive error on launch if either variable is missing.
 
 ---
@@ -351,6 +359,19 @@ Run through this on a real device (not simulator) before opening to pilot users:
 
 ---
 
+## 10b. Sentry Setup & Source Maps
+
+SDK: `@sentry/react-native` (~5.22, the version Expo SDK 51 pins). It works on web through its browser build; events are initialised in `lib/monitoring.ts` and are disabled in `__DEV__`.
+
+1. Create a Sentry project (platform: React Native) and copy the DSN into `EXPO_PUBLIC_SENTRY_DSN` (local `.env`, Vercel, EAS).
+2. Privacy: `beforeSend` strips emails/JWTs, message bodies, request headers/cookies/bodies; user context is the anonymous Supabase user id only. In Sentry project settings also enable **Prevent Storing of IP Addresses** and **Data Scrubbing**.
+3. **Native source maps (EAS):** add the config plugin to `app.json` `plugins`: `["@sentry/react-native/expo", { "organization": "<org>", "project": "<project>" }]`, and set `SENTRY_AUTH_TOKEN` as an EAS secret (scope `project:releases`, `org:read`). The plugin uploads maps/dSYMs during `eas build`. (Not committed by default so builds don't fail without a token.)
+4. **Web source maps:** `npx sentry-cli sourcemaps upload --org <org> --project <project> dist` after `expo export --platform web`, using `SENTRY_AUTH_TOKEN`. Optional; stack traces are minified without it.
+5. Verify: in a preview build with the DSN set, throw a test error and confirm it appears without any email/message text.
+6. Confirm `npm run build` (`expo export --platform web`) still succeeds after `npm install` picks up the new dependency.
+
+---
+
 ## 11. Rollback Plan
 
 If a critical bug is found post-launch:
@@ -359,3 +380,13 @@ If a critical bug is found post-launch:
 2. **Android**: Upload a new AAB to Play Console → Internal testing → Promote when verified.
 3. **Database**: All migrations are additive (no destructive changes). Roll back application code only.
 4. **Edge Functions**: `supabase functions deploy <name>` with a previous working commit checked out.
+
+---
+
+## 12. Push Notifications Credentials
+
+1. Set a real EAS project id (`eas init`) — replaces `YOUR_EAS_PROJECT_ID` in `app.json` (push registration is skipped while it's a placeholder).
+2. **Android (FCM):** create a Firebase project, add the Android app `com.pennpal.app`, download `google-services.json` (reference it via `android.googleServicesFile` in `app.json`), then upload an FCM V1 service-account key: `eas credentials` → Android → Google Service Account Key for Push Notifications.
+3. **iOS (APNs):** `eas credentials` → iOS → Push Notifications: generate/upload an APNs key (needs Apple Developer membership). `eas build` creates it automatically on first run.
+4. Supabase: enable `pg_net`, run `migrations/007_push_notifications.sql`. Optional: if Expo "Enhanced Push Security" is on, store the token in `push_config` (`expo_access_token`).
+5. Build a dev/preview client (`eas build --profile preview`) and run QA section 14 on a physical device.

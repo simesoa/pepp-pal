@@ -9,7 +9,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
@@ -19,12 +18,15 @@ import { MessageBubble } from '@/components/MessageBubble';
 import { SafetyModal } from '@/components/SafetyModal';
 import { IdentityWarningBanner } from '@/components/IdentityWarningBanner';
 import { ChatMenuModal } from '@/components/ChatMenuModal';
+import { ReportMessageModal } from '@/components/ReportMessageModal';
+import { ReadReceiptsModal } from '@/components/ReadReceiptsModal';
+import { RevealBanner } from '@/components/RevealBanner';
 import { StarterPrompts } from '@/components/StarterPrompts';
 import { ErrorState } from '@/components/ErrorState';
-import { filterMessage } from '@/lib/identityFilter';
+import { filterMessage, FilterResult } from '@/lib/identityFilter';
 import { SILENCE_NUDGE_MINUTES } from '@/lib/starterPrompts';
 import { track } from '@/lib/analytics';
-import { Message } from '@/types';
+import { ChatMessage } from '@/types/chat';
 
 const INACTIVE_DAYS = 14;
 
@@ -32,8 +34,26 @@ export default function ChatScreen() {
   const { pairId } = useLocalSearchParams<{ pairId: string }>();
   const router = useRouter();
   const { userId } = useAuth();
-  const { messages, isLoading, fetchError, partnerTyping, sendMessage, sendTyping, retry } =
-    useChat(pairId ?? null, userId);
+  const {
+    messages,
+    isLoading,
+    fetchError,
+    partnerTyping,
+    connection,
+    hasMore,
+    loadingOlder,
+    partnerReadAt,
+    receiptsEnabled,
+    loadOlder,
+    sendMessage,
+    retrySend,
+    discardPending,
+    editMessage,
+    deleteMessage,
+    setReadReceipts,
+    sendTyping,
+    retry,
+  } = useChat(pairId ?? null, userId);
   const { pair } = usePairInfo(pairId ?? null);
 
   const [input, setInput] = useState('');
@@ -43,10 +63,14 @@ export default function ChatScreen() {
   const [warningVisible, setWarningVisible] = useState(false);
   const [warningText, setWarningText] = useState('');
   const [showSilenceNudge, setShowSilenceNudge] = useState(false);
+  const [editing, setEditing] = useState<ChatMessage | null>(null);
+  const [reportMessageId, setReportMessageId] = useState<string | null>(null);
+  const [receiptsVisible, setReceiptsVisible] = useState(false);
+  const [filterRelaxed, setFilterRelaxed] = useState(false); // graduation reveal: both opted in
   const hasTrackedConversation = useRef(false);
   const hasTrackedFirstMessage = useRef(false);
 
-  const flatListRef = useRef<FlatList<Message>>(null);
+  const flatListRef = useRef<FlatList<ChatMessage>>(null);
   const warningTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const typingTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const silenceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -59,12 +83,26 @@ export default function ChatScreen() {
     }
   }, [isLoading, messages.length]);
 
-  // Auto-scroll to bottom on new messages
+  // Auto-scroll only when the newest message changes (not when older pages load)
+  const lastMessageId = messages.length ? messages[messages.length - 1].id : null;
+  const initialScrolled = useRef(false);
   useEffect(() => {
-    if (messages.length > 0) {
+    if (lastMessageId && initialScrolled.current) {
       setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
     }
-  }, [messages]);
+  }, [lastMessageId]);
+
+  // "Seen" goes under my latest confirmed message the partner has read
+  const seenMessageId = (() => {
+    if (!partnerReadAt) return null;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i];
+      if (m.sender_id === userId && !m.status && !m.deleted_at) {
+        return m.created_at <= partnerReadAt ? m.id : null;
+      }
+    }
+    return null;
+  })();
 
   useEffect(() => {
     return () => {
@@ -104,7 +142,7 @@ export default function ChatScreen() {
     const content = input.trim();
     if (!content || sending) return;
 
-    const filterResult = filterMessage(content);
+    const filterResult: FilterResult = filterRelaxed ? { blocked: false } : filterMessage(content);
     if (filterResult.blocked) {
       showWarning(filterResult.reason ?? 'Identity sharing is not allowed until graduation.');
       return;
@@ -114,10 +152,25 @@ export default function ChatScreen() {
     setInput('');
     setShowSilenceNudge(false);
 
+    if (editing) {
+      const target = editing;
+      setEditing(null);
+      if (content !== target.content) {
+        const { error: editError } = await editMessage(target.id, content);
+        if (editError) {
+          showWarning(editError);
+          setInput(content);
+        }
+      }
+      setSending(false);
+      return;
+    }
+
+    // Queued + persisted; delivery/failure is shown on the bubble with Retry.
     const { error } = await sendMessage(content);
 
     if (error) {
-      Alert.alert('Message not sent', error, [{ text: 'OK' }]);
+      showWarning(error);
       setInput(content);
     } else {
       // Track first message sent per session
@@ -128,7 +181,7 @@ export default function ChatScreen() {
     }
 
     setSending(false);
-  }, [input, sending, sendMessage, showWarning]);
+  }, [input, sending, sendMessage, editing, editMessage, showWarning, filterRelaxed]);
 
   const handleInputChange = useCallback((text: string) => {
     setInput(text);
@@ -152,14 +205,51 @@ export default function ChatScreen() {
     track('safety_modal_opened');
   }
 
-  const renderMessage = useCallback(
-    ({ item }: { item: Message }) => (
-      <MessageBubble message={item} isSelf={item.sender_id === userId} />
-    ),
-    [userId],
+  const handleEditStart = useCallback((m: ChatMessage) => {
+    setEditing(m);
+    setInput(m.content);
+  }, []);
+
+  const handleDelete = useCallback(
+    async (m: ChatMessage) => {
+      const { error } = await deleteMessage(m.id);
+      if (error) showWarning(error);
+    },
+    [deleteMessage, showWarning],
   );
 
-  const keyExtractor = useCallback((item: Message) => item.id, []);
+  const cancelEdit = useCallback(() => {
+    setEditing(null);
+    setInput('');
+  }, []);
+
+  // Default report flow; moderation can swap this handler.
+  const handleReportMessage = useCallback((messageId: string) => setReportMessageId(messageId), []);
+
+  const handleScroll = useCallback(
+    (e: { nativeEvent: { contentOffset: { y: number } } }) => {
+      if (e.nativeEvent.contentOffset.y < 80 && hasMore && !loadingOlder) loadOlder();
+    },
+    [hasMore, loadingOlder, loadOlder],
+  );
+
+  const renderMessage = useCallback(
+    ({ item }: { item: ChatMessage }) => (
+      <MessageBubble
+        message={item}
+        isSelf={item.sender_id === userId}
+        showSeen={item.id === seenMessageId}
+        onEdit={handleEditStart}
+        onDelete={handleDelete}
+        onReportMessage={handleReportMessage}
+        onRetry={retrySend}
+        onDiscard={discardPending}
+      />
+    ),
+    [userId, seenMessageId, handleEditStart, handleDelete, handleReportMessage, retrySend, discardPending],
+  );
+
+  const keyExtractor = useCallback((item: ChatMessage) => item.id, []);
 
   return (
     <SafeAreaView className="flex-1 bg-penn-bg">
@@ -177,6 +267,12 @@ export default function ChatScreen() {
             <Text className="text-penn-muted text-sm">Support</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            onPress={() => setReceiptsVisible(true)}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Text className="text-penn-muted text-sm">Seen</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
             onPress={() => router.push('/(app)/settings')}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
@@ -191,6 +287,14 @@ export default function ChatScreen() {
           </TouchableOpacity>
         </View>
       </View>
+
+      {connection === 'reconnecting' && (
+        <View className="px-5 py-1.5 bg-penn-surface border-b border-penn-border flex-row items-center gap-x-2">
+          <ActivityIndicator size="small" color="#6b6880" />
+          <Text className="text-penn-muted text-[12px]">Reconnecting…</Text>
+        </View>
+      )}
+      {pairId && <RevealBanner pairId={pairId} onRelaxedChange={setFilterRelaxed} />}
 
       {/* ── Inactive pair banner ─────────────────────────────────────────── */}
       {isInactive && (
@@ -236,8 +340,21 @@ export default function ChatScreen() {
             className="flex-1 px-4"
             contentContainerStyle={{ paddingTop: 16, paddingBottom: 8 }}
             showsVerticalScrollIndicator={false}
-            onContentSizeChange={() =>
-              flatListRef.current?.scrollToEnd({ animated: false })
+            onContentSizeChange={() => {
+              if (!initialScrolled.current) {
+                initialScrolled.current = true;
+                flatListRef.current?.scrollToEnd({ animated: false });
+              }
+            }}
+            onScroll={handleScroll}
+            scrollEventThrottle={100}
+            maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+            ListHeaderComponent={
+              loadingOlder ? (
+                <View className="py-2">
+                  <ActivityIndicator size="small" color="#6b6880" />
+                </View>
+              ) : null
             }
           />
         )}
@@ -254,6 +371,15 @@ export default function ChatScreen() {
         )}
 
         <IdentityWarningBanner visible={warningVisible} message={warningText} />
+
+        {editing && (
+          <View className="flex-row items-center justify-between px-5 py-2 border-t border-penn-border">
+            <Text className="text-penn-muted text-[12px]">Editing message</Text>
+            <TouchableOpacity onPress={cancelEdit}>
+              <Text className="text-penn-accent text-[12px] font-semibold">Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
         {/* ── Input bar ────────────────────────────────────────────────── */}
         <View className="flex-row items-end px-4 py-3 border-t border-penn-border gap-x-3">
@@ -284,6 +410,21 @@ export default function ChatScreen() {
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
+
+      <ReadReceiptsModal
+        visible={receiptsVisible}
+        enabled={receiptsEnabled}
+        onChange={setReadReceipts}
+        onClose={() => setReceiptsVisible(false)}
+      />
+
+      {pairId && (
+        <ReportMessageModal
+          messageId={reportMessageId}
+          pairId={pairId}
+          onClose={() => setReportMessageId(null)}
+        />
+      )}
 
       <SafetyModal visible={safetyVisible} onClose={() => setSafetyVisible(false)} />
 
