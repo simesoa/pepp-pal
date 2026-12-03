@@ -189,3 +189,10 @@ Matching needs two accounts with the **same graduation year**. Use a normal wind
 ---
 
 *Questions the docs don't answer are probably answered by the code — it's small, typed, and commented where it needs to be. Start at `app/_layout.tsx` and follow the routes.*
+
+## Account management & onboarding (migration 012)
+
+- **Migration 012** (`supabase/migrations/012_account.sql`): `users.onboarding_completed`, `complete_onboarding()` RPC, `export_my_data()` RPC. Run in the SQL editor after 004/005.
+- **Settings** (`app/(app)/settings.tsx`, helpers in `lib/account.ts`): change password (re-auths with current password; same 8-char rule as signup via `validateNewPassword`), change email (`.edu` only, Supabase confirmation link, pending state from `user.new_email`), Download my data, "How Penn Pal works" replay. A `TODO` marks where `NotificationSettings` should be mounted.
+- **Data export rationale (GDPR Art. 15/20, CCPA right to know/portability):** users can obtain a machine-readable copy of their own data. It includes profile, messages *they sent*, reports they filed, block timestamps and analytics events. It deliberately excludes the partner's messages, ids and `blocked_user_id` so the export cannot de-anonymise anyone. Native needs `expo-file-system` + `expo-sharing` (added to package.json; requires a new native build).
+- **Onboarding** (`app/(app)/onboarding.tsx`): 4 cards. Gate is `hooks/useOnboardingGate.ts`, called from `app/(app)/_layout.tsx` (status.tsx is untouched): on first entry to status/waiting/chat it checks the local flag (`@pennpal:onboarding_completed:<uid>`), then the DB column, and redirects once. It fails open on any error. Existing users will see onboarding once after migration 012.

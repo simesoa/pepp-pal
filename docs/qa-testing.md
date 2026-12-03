@@ -308,3 +308,22 @@ Prereq: migrations 004 and 006 applied. Keep DevTools → Console open; every fa
 | 13M | Insert policy hardening (006) | In SQL/REST as a user, insert own row with `is_admin=true` | Rejected by RLS |
 
 Debugging tip: `select id, email, raw_user_meta_data from auth.users where id not in (select id from public.users);` lists orphaned auth users. Migration 006 backfills those that have a valid `grad_year` in metadata.
+
+---
+
+## 14. Account Management & Onboarding
+
+Prereq: migration 012 applied.
+
+| # | Scenario | Steps | Expected |
+|---|----------|-------|----------|
+| 14A | Onboarding on first run | Sign up fresh (or `update users set onboarding_completed=false`, clear storage) and reach status | Redirected once to 4 swipeable cards (anonymity, identity filter, safety + 988, reveal); "Let's go" → status. Not shown again after reload/sign-in elsewhere |
+| 14B | Skip | Tap Skip | Same as finishing; `onboarding_completed = true` in DB |
+| 14C | Replay | Settings → How Penn Pal works | Cards shown; finishing returns to Settings; flag unchanged |
+| 14D | Migration missing | Drop the column on a dev project | App never blocks; no onboarding, no crash |
+| 14E | Change password | Settings → Change password with correct current pw, valid new pw | "Password updated"; can sign in with new pw only |
+| 14F | Password errors | Wrong current pw; <8 chars; mismatch; same as current | Inline error each time; no change |
+| 14G | Change email | New `.edu` address | "Check your inbox"; row shows "Pending confirmation: …" until link clicked |
+| 14H | Email errors | Non-.edu, same as current, empty | Inline error; no email sent |
+| 14I | Download my data | Settings → Download my data | Web: JSON file downloads. Native: share sheet. Contains profile, own messages, own reports, block dates, events; **no** partner messages, ids or blocked_user_id |
+| 14J | Export auth | Call `export_my_data()` as anon | Rejected (no execute grant) |
