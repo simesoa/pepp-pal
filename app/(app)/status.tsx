@@ -22,6 +22,7 @@ import { useRouter } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { ErrorState } from '@/components/ErrorState';
+import { getPairStaleness, rematchIfStale } from '@/lib/matching';
 import {
   ClassifiedError,
   classifyError,
@@ -36,6 +37,7 @@ import {
 type ViewState =
   | { kind: 'loading'; label: string }
   | { kind: 'needGradYear'; email: string; prompt: string | null }
+  | { kind: 'stale'; pairId: string; days: number }
   | { kind: 'error'; error: ClassifiedError };
 
 const YEAR_OPTIONS = Array.from(
@@ -55,7 +57,16 @@ export default function StatusScreen() {
   const routeFor = useCallback(
     (row: { status: string; pair_id: string | null }) => {
       if (row.status === 'matched' && row.pair_id) {
-        router.replace({ pathname: '/(app)/chat', params: { pairId: row.pair_id } });
+        const pairId = row.pair_id;
+        // Offer (never force) a fresh start when both sides have been silent
+        // for a long time. Falls through to chat if the RPC is unavailable.
+        getPairStaleness().then((s) => {
+          if (s?.stale) {
+            setView({ kind: 'stale', pairId, days: s.daysSilent });
+          } else {
+            router.replace({ pathname: '/(app)/chat', params: { pairId } });
+          }
+        });
       } else {
         router.replace('/(app)/waiting');
       }
@@ -155,6 +166,27 @@ export default function StatusScreen() {
     }
   }
 
+  async function acceptRematch() {
+    setSaving(true);
+    try {
+      const ok = await rematchIfStale();
+      if (ok) {
+        await bootstrap();
+      } else {
+        setView({
+          kind: 'error',
+          error: {
+            kind: 'unknown',
+            title: 'Could not find a new Penn Pal',
+            message: 'Please try again in a moment.',
+          },
+        });
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const signOutLink = (
     <View className="pb-8 items-center">
       <TouchableOpacity onPress={() => supabase.auth.signOut()}>
@@ -172,6 +204,43 @@ export default function StatusScreen() {
           retryLabel="Retry"
           onRetry={bootstrap}
         />
+        {signOutLink}
+      </SafeAreaView>
+    );
+  }
+
+  if (view.kind === 'stale') {
+    const pairId = view.pairId;
+    return (
+      <SafeAreaView className="flex-1 bg-penn-bg">
+        <View className="flex-1 px-6 justify-center">
+          <Text className="text-penn-text text-2xl font-bold mb-2">It's been quiet</Text>
+          <Text className="text-penn-muted text-base mb-6">
+            There haven't been any messages in your chat for {view.days} days. You can keep
+            chatting, or start fresh with a new Penn Pal. Your current chat will be closed.
+          </Text>
+          <TouchableOpacity
+            className={`rounded-2xl py-4 items-center ${
+              saving ? 'bg-penn-accent-muted' : 'bg-penn-accent'
+            }`}
+            onPress={acceptRematch}
+            disabled={saving}
+            activeOpacity={0.85}
+          >
+            {saving ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text className="text-white font-semibold text-base">Find a new Penn Pal</Text>
+            )}
+          </TouchableOpacity>
+          <TouchableOpacity
+            className="items-center mt-5"
+            onPress={() => router.replace({ pathname: '/(app)/chat', params: { pairId } })}
+            disabled={saving}
+          >
+            <Text className="text-penn-muted text-sm">Keep my current chat</Text>
+          </TouchableOpacity>
+        </View>
         {signOutLink}
       </SafeAreaView>
     );

@@ -242,3 +242,49 @@ begin
     on conflict do nothing;
   end if;
 end $$;
+
+-- ──────────────────────────────────────────────────────────────
+-- Scenario 9 (migration 011): Stale pair – silent for 45 days (> 30-day default)
+-- Log in as stale1@test.edu; status screen should offer "Find a new Penn Pal".
+-- Also test: select public.auto_rematch_inactive(null, true);  (as postgres)
+-- ──────────────────────────────────────────────────────────────
+do $$
+declare
+  v_pair_id uuid := '10000000-0000-0000-0000-000000000009';
+begin
+  insert into auth.users (id, email, encrypted_password, email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data, aud, role)
+  values
+    ('00000000-0000-0000-0000-000000000013', 'stale1@test.edu', crypt('password123', gen_salt('bf')), now(), now() - interval '50 days', now(), '{"provider":"email"}'::jsonb, '{}'::jsonb, 'authenticated', 'authenticated'),
+    ('00000000-0000-0000-0000-000000000014', 'stale2@test.edu', crypt('password123', gen_salt('bf')), now(), now() - interval '50 days', now(), '{"provider":"email"}'::jsonb, '{}'::jsonb, 'authenticated', 'authenticated')
+  on conflict do nothing;
+
+  insert into public.users (id, email, grad_year, status)
+  values
+    ('00000000-0000-0000-0000-000000000013', 'stale1@test.edu', 2027, 'waiting'),
+    ('00000000-0000-0000-0000-000000000014', 'stale2@test.edu', 2027, 'waiting')
+  on conflict (id) do nothing;
+
+  insert into public.pairs (id, user1_id, user2_id, active, created_at, last_message_at)
+  values (v_pair_id, '00000000-0000-0000-0000-000000000013', '00000000-0000-0000-0000-000000000014', true,
+          now() - interval '50 days', now() - interval '45 days')
+  on conflict (id) do update set active = true, last_message_at = now() - interval '45 days';
+
+  update public.users set status = 'matched', pair_id = v_pair_id
+  where id in ('00000000-0000-0000-0000-000000000013', '00000000-0000-0000-0000-000000000014');
+end $$;
+
+-- ──────────────────────────────────────────────────────────────
+-- Scenario 10 (migration 011): Blocked / disallowed domains
+-- Manual checks (no seed rows – the trigger rejects them by design):
+--   select public.check_email_domain('x@fake.edu');      -- {"ok":false,"reason":"blocked"}
+--   select public.check_email_domain('x@gmail.com');     -- {"ok":false,"reason":"not_edu"}
+--   select public.check_email_domain('x@cs.upenn.edu');  -- {"ok":true,...}
+--   -- strict mode (as admin or postgres):
+--   update public.matching_settings set strict_domain_mode = true;
+--   select public.check_email_domain('x@somewhere.edu'); -- not_allowlisted
+--   update public.matching_settings set strict_domain_mode = false;
+--   insert into public.users (id, email, grad_year) values (gen_random_uuid(), 'a@blocked.edu', 2027);
+--     -- ERROR: email_domain_not_allowed:blocked
+-- Same-school scenario: two 2028 users at different schools, one with
+--   select ... update public.users set match_prefs = '{"same_school_only": true}' where email = 'x@test.edu';
+-- ──────────────────────────────────────────────────────────────
