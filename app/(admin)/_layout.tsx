@@ -2,10 +2,13 @@ import { useEffect } from 'react';
 import { Stack, useRouter } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { View, ActivityIndicator } from 'react-native';
+import { useTheme } from '@/lib/theme/ThemeContext';
+import { t } from '@/lib/i18n';
 
 export default function AdminLayout() {
   const { isAdmin, isLoading, session } = useAuth();
   const router = useRouter();
+  const { colors } = useTheme();
 
   useEffect(() => {
     if (isLoading) return;
@@ -17,8 +20,12 @@ export default function AdminLayout() {
 
   if (isLoading || !isAdmin) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#0e0e12', alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color="#7c6af7" />
+      <View
+        accessibilityRole="progressbar"
+        accessibilityLabel={t('admin.common.loading')}
+        style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <ActivityIndicator color={colors.accent} />
       </View>
     );
   }
@@ -27,7 +34,7 @@ export default function AdminLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: '#0e0e12' },
+        contentStyle: { backgroundColor: colors.bg },
         animation: 'slide_from_right',
       }}
     />

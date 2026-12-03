@@ -2,21 +2,18 @@
  * Admin Dashboard – Stats + Reports + Users tabs
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  FlatList,
-  ScrollView,
-  SafeAreaView,
-  ActivityIndicator,
-  RefreshControl,
-  Alert,
-} from 'react-native';
+import { View, Pressable, FlatList, ScrollView, RefreshControl } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { SafetyTab } from '@/components/admin/SafetyTab';
 import { ModerationActions } from '@/components/admin/ModerationActions';
+import {
+  ActionButton, AdminHeader, CenterLoading, Empty, FilterRow, LinkButton, Panel, Pill, PillTone, formatDate,
+} from '@/components/admin/AdminUi';
+import { Banner, Icon, Tabs, Text, useConfirm, useToast } from '@/components/ui';
+import { useTheme } from '@/lib/theme/ThemeContext';
+import { t } from '@/lib/i18n';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -64,16 +61,9 @@ interface PilotStats {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-const STATUS_COLORS: Record<ReportStatus, string> = {
-  open:      'text-orange-400',
-  reviewed:  'text-blue-400',
-  resolved:  'text-green-400',
-  dismissed: 'text-penn-muted',
+const STATUS_TONE: Record<ReportStatus, PillTone> = {
+  open: 'open', reviewed: 'accent', resolved: 'success', dismissed: 'neutral',
 };
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric', year: '2-digit' });
-}
 
 function obfuscateEmail(email: string) {
   const [local, domain] = email.split('@');
@@ -84,11 +74,13 @@ function obfuscateEmail(email: string) {
 
 function StatCard({ label, value, accent }: { label: string; value: number | string; accent?: boolean }) {
   return (
-    <View className={`flex-1 rounded-2xl p-4 ${accent ? 'bg-penn-accent/20 border border-penn-accent/30' : 'bg-penn-surface'}`}>
-      <Text className={`text-2xl font-bold mb-1 ${accent ? 'text-penn-accent' : 'text-penn-text'}`}>
-        {value}
-      </Text>
-      <Text className="text-penn-muted text-xs leading-4">{label}</Text>
+    <View
+      accessible
+      accessibilityLabel={`${label}: ${value}`}
+      className={`flex-1 min-w-[96px] rounded-2xl p-3 border-2 ${accent ? 'bg-accent-soft border-accent' : 'bg-surface border-border'}`}
+    >
+      <Text variant="display" tone={accent ? 'accent' : 'primary'}>{value}</Text>
+      <Text variant="caption" tone="secondary">{label}</Text>
     </View>
   );
 }
@@ -96,116 +88,106 @@ function StatCard({ label, value, accent }: { label: string; value: number | str
 function YearBreakdown({ title, data }: { title: string; data: Record<string, number> | null }) {
   if (!data || Object.keys(data).length === 0) return null;
   const entries = Object.entries(data).sort(([a], [b]) => Number(a) - Number(b));
+  const max = Math.max(...Object.values(data), 1);
 
   return (
-    <View className="bg-penn-surface rounded-2xl p-4 mb-3">
-      <Text className="text-penn-muted text-xs uppercase tracking-wider mb-3">{title}</Text>
-      <View className="gap-y-2">
-        {entries.map(([year, count]) => (
-          <View key={year} className="flex-row items-center justify-between">
-            <Text className="text-penn-text text-[14px]">Class of {year}</Text>
-            <View className="flex-row items-center gap-x-2">
-              {/* Mini bar */}
-              <View className="h-1.5 rounded-full bg-penn-border overflow-hidden" style={{ width: 80 }}>
-                <View
-                  className="h-full rounded-full bg-penn-accent"
-                  style={{ width: `${Math.min(100, (count / Math.max(...Object.values(data))) * 100)}%` }}
-                />
-              </View>
-              <Text className="text-penn-muted text-[13px] w-6 text-right">{count}</Text>
-            </View>
+    <Panel title={title}>
+      {entries.map(([year, count]) => (
+        <View
+          key={year}
+          accessible
+          accessibilityLabel={`${t('admin.common.classOf', { year })}: ${count}`}
+          className="flex-row items-center justify-between min-h-[32px]"
+        >
+          <Text variant="body" className="flex-1">{t('admin.common.classOf', { year })}</Text>
+          <View className="h-2 rounded-full bg-surface-2 overflow-hidden mr-3" style={{ width: 80 }}>
+            <View className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, (count / max) * 100)}%` }} />
           </View>
-        ))}
-      </View>
-    </View>
+          <Text variant="footnote" tone="secondary" className="w-8 text-right">{count}</Text>
+        </View>
+      ))}
+    </Panel>
   );
 }
 
 function EventCounts({ data }: { data: Record<string, number> | null }) {
   if (!data || Object.keys(data).length === 0) {
     return (
-      <View className="bg-penn-surface rounded-2xl p-4 mb-3 items-center">
-        <Text className="text-penn-muted text-[13px]">No events logged yet</Text>
-      </View>
+      <Panel title={t('admin.dashboard.stats.events')}>
+        <Text variant="footnote" tone="secondary" className="font-body">{t('admin.dashboard.stats.noEvents')}</Text>
+      </Panel>
     );
   }
   const entries = Object.entries(data).sort(([, a], [, b]) => b - a);
   return (
-    <View className="bg-penn-surface rounded-2xl p-4 mb-3">
-      <Text className="text-penn-muted text-xs uppercase tracking-wider mb-3">Events (last 30 days)</Text>
-      <View className="gap-y-2">
-        {entries.map(([event, count]) => (
-          <View key={event} className="flex-row items-center justify-between">
-            <Text className="text-penn-text text-[13px] font-mono flex-1">{event}</Text>
-            <Text className="text-penn-muted text-[13px]">{count}</Text>
-          </View>
-        ))}
-      </View>
-    </View>
+    <Panel title={t('admin.dashboard.stats.events')}>
+      {entries.map(([event, count]) => (
+        <View key={event} accessible accessibilityLabel={`${event}: ${count}`} className="flex-row items-center justify-between min-h-[32px]">
+          <Text variant="footnote" className="font-mono flex-1">{event}</Text>
+          <Text variant="footnote" tone="secondary">{count}</Text>
+        </View>
+      ))}
+    </Panel>
   );
 }
 
-function StatsTab({ stats, loading, onRefresh, refreshing }: {
+function StatsTab({ stats, loading, onRefresh, refreshing, onRetry }: {
   stats: PilotStats | null;
   loading: boolean;
   onRefresh: () => void;
   refreshing: boolean;
+  onRetry: () => void;
 }) {
-  if (loading) {
-    return <View className="flex-1 items-center justify-center"><ActivityIndicator color="#7c6af7" /></View>;
-  }
+  const { colors } = useTheme();
+  if (loading) return <CenterLoading label={t('admin.common.loading')} />;
   if (!stats) {
     return (
       <View className="flex-1 items-center justify-center px-8">
-        <Text className="text-penn-muted text-[15px] text-center">
-          Could not load stats.{'\n'}Pull to refresh.
-        </Text>
+        <Text variant="bodyBold" className="text-center">{t('admin.dashboard.stats.loadFailedTitle')}</Text>
+        <Text variant="footnote" tone="secondary" className="text-center mb-3 font-body">{t('admin.dashboard.stats.loadFailedBody')}</Text>
+        <ActionButton label={t('admin.common.retry')} onPress={onRetry} />
       </View>
     );
   }
 
+  const allTime: [string, number][] = [
+    [t('admin.dashboard.stats.totalMessages'), stats.total_messages],
+    [t('admin.dashboard.stats.inactivePairs'), stats.inactive_pairs],
+    [t('admin.dashboard.stats.bannedUsers'), stats.banned_users],
+  ];
+
   return (
     <ScrollView
-      contentContainerStyle={{ padding: 20 }}
+      contentContainerStyle={{ padding: 16 }}
       showsVerticalScrollIndicator={false}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#7c6af7" />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
     >
-      {/* Top-line numbers */}
-      <Text className="text-penn-muted text-xs uppercase tracking-wider mb-3">Overview</Text>
-      <View className="flex-row gap-x-3 mb-3">
-        <StatCard label="Total users" value={stats.total_users} accent />
-        <StatCard label="Active pairs" value={stats.active_pairs} />
-      </View>
-      <View className="flex-row gap-x-3 mb-5">
-        <StatCard label="Waiting" value={stats.waiting_users} />
-        <StatCard label="Matched" value={stats.matched_users} />
-        <StatCard label="Open reports" value={stats.open_reports} />
+      <Text variant="overline" tone="secondary" accessibilityRole="header" className="mb-2">{t('admin.dashboard.stats.overview')}</Text>
+      <View className="flex-row flex-wrap gap-2 mb-3">
+        <StatCard label={t('admin.dashboard.stats.totalUsers')} value={stats.total_users} accent />
+        <StatCard label={t('admin.dashboard.stats.activePairs')} value={stats.active_pairs} />
+        <StatCard label={t('admin.dashboard.stats.waiting')} value={stats.waiting_users} />
+        <StatCard label={t('admin.dashboard.stats.matched')} value={stats.matched_users} />
+        <StatCard label={t('admin.dashboard.stats.openReports')} value={stats.open_reports} />
       </View>
 
-      {/* Secondary stats */}
-      <View className="bg-penn-surface rounded-2xl p-4 mb-5">
-        <Text className="text-penn-muted text-xs uppercase tracking-wider mb-3">All-time</Text>
-        {(
-          [
-            ['Total messages', stats.total_messages],
-            ['Inactive pairs', stats.inactive_pairs],
-            ['Banned users',   stats.banned_users],
-          ] as [string, number][]
-        ).map(([label, value]) => (
-          <View key={label} className="flex-row justify-between py-2 border-b border-penn-border last:border-0">
-            <Text className="text-penn-text text-[14px]">{label}</Text>
-            <Text className="text-penn-muted text-[14px]">{value}</Text>
+      <Panel title={t('admin.dashboard.stats.allTime')}>
+        {allTime.map(([label, value], i) => (
+          <View
+            key={label}
+            accessible
+            accessibilityLabel={`${label}: ${value}`}
+            className={`flex-row justify-between items-center min-h-[36px] ${i < allTime.length - 1 ? 'border-b border-border' : ''}`}
+          >
+            <Text variant="body">{label}</Text>
+            <Text variant="bodyBold" tone="secondary">{value}</Text>
           </View>
         ))}
-      </View>
+      </Panel>
 
-      {/* Year breakdowns */}
-      <YearBreakdown title="Waiting by graduation year" data={stats.waiting_by_year} />
-      <YearBreakdown title="Matched by graduation year" data={stats.matched_by_year} />
-
-      {/* Event funnel */}
+      <YearBreakdown title={t('admin.dashboard.stats.waitingByYear')} data={stats.waiting_by_year} />
+      <YearBreakdown title={t('admin.dashboard.stats.matchedByYear')} data={stats.matched_by_year} />
       <EventCounts data={stats.event_counts} />
-
       <View className="h-8" />
     </ScrollView>
   );
@@ -214,72 +196,61 @@ function StatsTab({ stats, loading, onRefresh, refreshing }: {
 // ── Report row ────────────────────────────────────────────────────────────────
 
 function ReportRow({ item, onPress }: { item: AdminReport; onPress: () => void }) {
+  const statusLabel = t(`admin.status.${item.status}`);
   return (
-    <TouchableOpacity
-      className="bg-penn-surface rounded-2xl p-4 mb-3"
+    <Pressable
       onPress={onPress}
-      activeOpacity={0.8}
+      accessibilityRole="button"
+      accessibilityLabel={t('admin.dashboard.reports.rowA11y', { status: statusLabel, date: formatDate(item.created_at), reason: item.reason })}
+      className="bg-surface border-2 border-border rounded-2xl p-3 mb-2 min-h-touch flex-row items-center"
     >
-      <View className="flex-row items-center justify-between mb-1">
-        <Text className={`text-xs font-semibold uppercase tracking-wider ${STATUS_COLORS[item.status]}`}>
-          {item.status}
-        </Text>
-        <Text className="text-penn-muted text-xs">{formatDate(item.created_at)}</Text>
+      <View className="flex-1">
+        <View className="flex-row items-center justify-between mb-1">
+          <Pill label={statusLabel} tone={STATUS_TONE[item.status]} />
+          <Text variant="caption" tone="secondary">{formatDate(item.created_at)}</Text>
+        </View>
+        <Text variant="body" numberOfLines={2}>{item.reason}</Text>
+        <Text variant="caption" tone="secondary">{t('admin.dashboard.reports.from', { email: obfuscateEmail(item.reporter_email) })}</Text>
       </View>
-      <Text className="text-penn-text text-[14px] mb-1" numberOfLines={2}>{item.reason}</Text>
-      <Text className="text-penn-muted text-xs">From: {obfuscateEmail(item.reporter_email)}</Text>
-    </TouchableOpacity>
+      <View className="ml-2"><Icon name="chevronRight" size={18} color="text-2" /></View>
+    </Pressable>
   );
 }
 
 // ── User row ──────────────────────────────────────────────────────────────────
 
 function UserRow({ item, onBanToggle, onChanged }: { item: AdminUser; onBanToggle: () => void; onChanged: () => void }) {
+  const muted = !!item.muted_until && new Date(item.muted_until) > new Date();
+  const email = obfuscateEmail(item.email);
   return (
-    <View className="bg-penn-surface rounded-2xl p-4 mb-3">
+    <View className="bg-surface border-2 border-border rounded-2xl p-3 mb-2">
       <View className="flex-row items-center justify-between mb-1">
-        <View className="flex-row items-center gap-x-2">
-          {item.is_banned && (
-            <View className="bg-red-900/50 rounded px-1.5 py-0.5">
-              <Text className="text-red-400 text-[10px] font-semibold">BANNED</Text>
-            </View>
-          )}
-          {item.muted_until && new Date(item.muted_until) > new Date() && (
-            <View className="bg-orange-900/50 rounded px-1.5 py-0.5">
-              <Text className="text-orange-400 text-[10px] font-semibold">MUTED</Text>
-            </View>
-          )}
-          {item.is_admin && (
-            <View className="bg-penn-accent/20 rounded px-1.5 py-0.5">
-              <Text className="text-penn-accent text-[10px] font-semibold">ADMIN</Text>
-            </View>
-          )}
+        <View className="flex-row items-center gap-x-1.5">
+          {item.is_banned ? <Pill tone="danger" label={t('admin.dashboard.users.banned')} /> : null}
+          {muted ? <Pill tone="open" label={t('admin.dashboard.users.muted')} /> : null}
+          {item.is_admin ? <Pill tone="accent" label={t('admin.dashboard.users.admin')} /> : null}
         </View>
-        <Text className="text-penn-muted text-xs">Class of {item.grad_year}</Text>
+        <Text variant="caption" tone="secondary">{t('admin.common.classOf', { year: item.grad_year })}</Text>
       </View>
-      <Text className="text-penn-text text-[14px] mb-1" numberOfLines={1}>
-        {obfuscateEmail(item.email)}
-      </Text>
-      <View className="flex-row items-center justify-between mt-2">
-        <Text className="text-penn-muted text-xs">
-          {item.status} · joined {formatDate(item.created_at)}
+      <Text variant="bodyBold" numberOfLines={1}>{email}</Text>
+      <View className="flex-row items-center justify-between">
+        <Text variant="caption" tone="secondary" className="flex-1">
+          {t('admin.dashboard.users.joined', { status: t(`admin.status.${item.status}`), date: formatDate(item.created_at) })}
         </Text>
-        {!item.is_admin && (
-          <TouchableOpacity
+        {!item.is_admin ? (
+          <ActionButton
+            tone={item.is_banned ? 'success' : 'danger'}
+            label={item.is_banned ? t('admin.dashboard.users.unban') : t('admin.dashboard.users.ban')}
+            accessibilityLabel={t(item.is_banned ? 'admin.dashboard.users.unbanA11y' : 'admin.dashboard.users.banA11y', { email })}
             onPress={onBanToggle}
-            className={`rounded-lg px-3 py-1.5 ${item.is_banned ? 'bg-green-900/40 border border-green-800' : 'bg-red-900/40 border border-red-900'}`}
-          >
-            <Text className={`text-xs font-semibold ${item.is_banned ? 'text-green-400' : 'text-red-400'}`}>
-              {item.is_banned ? 'Unban' : 'Ban'}
-            </Text>
-          </TouchableOpacity>
-        )}
+          />
+        ) : null}
       </View>
-      {!item.is_admin && (
+      {!item.is_admin ? (
         <View className="mt-3">
           <ModerationActions userId={item.id} pairId={item.pair_id} onDone={onChanged} />
         </View>
-      )}
+      ) : null}
     </View>
   );
 }
@@ -288,6 +259,9 @@ function UserRow({ item, onBanToggle, onChanged }: { item: AdminUser; onBanToggl
 
 export default function AdminDashboard() {
   const router = useRouter();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const { colors } = useTheme();
   const [tab, setTab] = useState<Tab>('stats');
   const [reportFilter, setReportFilter] = useState<ReportFilter>('open');
   const [reports, setReports] = useState<AdminReport[]>([]);
@@ -297,7 +271,6 @@ export default function AdminDashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const [safetyOpen, setSafetyOpen] = useState(0);
   const [fetchError, setFetchError] = useState<string | null>(null);
-
   const fetchStats = useCallback(async () => {
     const { data, error } = await supabase.rpc('admin_get_pilot_stats');
     if (error) { setFetchError(error.message); return; }
@@ -344,174 +317,127 @@ export default function AdminDashboard() {
 
   async function handleBanToggle(user: AdminUser) {
     const action = user.is_banned ? 'unban' : 'ban';
-    Alert.alert(
-      `${action.charAt(0).toUpperCase() + action.slice(1)} user`,
-      `Are you sure you want to ${action} this user?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: action.charAt(0).toUpperCase() + action.slice(1),
-          style: user.is_banned ? 'default' : 'destructive',
-          onPress: async () => {
-            const { error } = await supabase.rpc('admin_set_ban', {
-              p_user_id: user.id,
-              p_banned: !user.is_banned,
-            });
-            if (error) {
-              Alert.alert('Error', error.message);
-            } else {
-              await Promise.all([fetchUsers(), fetchStats()]);
-              Alert.alert('Done', `User ${action}ned successfully.`);
-            }
-          },
-        },
-      ],
-    );
+    const ok = await confirm({
+      title: t(action === 'ban' ? 'admin.dashboard.ban.banTitle' : 'admin.dashboard.ban.unbanTitle'),
+      message: t(action === 'ban' ? 'admin.dashboard.ban.banBody' : 'admin.dashboard.ban.unbanBody'),
+      confirmLabel: t(action === 'ban' ? 'admin.dashboard.users.ban' : 'admin.dashboard.users.unban'),
+      destructive: !user.is_banned,
+    });
+    if (!ok) return;
+    const { error } = await supabase.rpc('admin_set_ban', {
+      p_user_id: user.id,
+      p_banned: !user.is_banned,
+    });
+    if (error) {
+      toast({ message: error.message, tone: 'danger' });
+    } else {
+      await Promise.all([fetchUsers(), fetchStats()]);
+      toast({ message: t(action === 'ban' ? 'admin.dashboard.ban.banDone' : 'admin.dashboard.ban.unbanDone'), tone: 'success' });
+    }
   }
 
-  const openCounts   = reports.filter((r) => r.status === 'open').length;
-  const TABS: { key: Tab; label: string }[] = [
-    { key: 'stats',   label: 'Stats' },
-    { key: 'reports', label: `Reports${openCounts > 0 ? ` (${openCounts})` : ''}` },
-    { key: 'users',   label: `Users (${users.length})` },
-    { key: 'safety',  label: `Safety${safetyOpen > 0 ? ` (${safetyOpen})` : ''}` },
+  const openCounts = reports.filter((r) => r.status === 'open').length;
+  const tabItems = [
+    { key: 'stats' as Tab, label: t('admin.dashboard.tabs.stats') },
+    { key: 'reports' as Tab, label: t('admin.dashboard.tabs.reports'), badge: openCounts },
+    { key: 'users' as Tab, label: `${t('admin.dashboard.tabs.users')} (${users.length})` },
+    { key: 'safety' as Tab, label: t('admin.dashboard.tabs.safety'), badge: safetyOpen },
   ];
 
+  const refreshControl = <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />;
+
   return (
-    <SafeAreaView className="flex-1 bg-penn-bg">
-      {/* Header */}
-      <View className="flex-row items-center justify-between px-5 py-3 border-b border-penn-border">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Text className="text-penn-accent text-base">← Back</Text>
-        </TouchableOpacity>
-        <Text className="text-penn-text font-bold text-base">Admin</Text>
-        <TouchableOpacity onPress={() => router.push('/(admin)/analytics')}><Text className="text-penn-accent text-sm">Analytics</Text></TouchableOpacity>
-        <TouchableOpacity
-          onPress={load}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Text className="text-penn-muted text-sm">Refresh</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Error banner */}
-      {fetchError && (
-        <View className="mx-4 mt-3 bg-red-900/40 border border-red-800 rounded-xl px-4 py-2.5 flex-row items-center justify-between">
-          <Text className="text-red-300 text-[13px] flex-1">{fetchError}</Text>
-          <TouchableOpacity onPress={load} className="ml-3">
-            <Text className="text-red-300 text-xs font-semibold">Retry</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {/* Tabs */}
-      <View className="flex-row px-4 pt-3 pb-2 gap-x-2">
-        {TABS.map(({ key, label }) => (
-          <TouchableOpacity
-            key={key}
-            onPress={() => setTab(key)}
-            className={`flex-1 rounded-xl py-2 items-center border ${
-              tab === key ? 'bg-penn-accent border-penn-accent' : 'bg-penn-surface border-penn-border'
-            }`}
-          >
-            <Text className={`text-xs font-semibold ${tab === key ? 'text-white' : 'text-penn-muted'}`}>
-              {label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* Report filter pills */}
-      {tab === 'reports' && (
-        <View className="flex-row px-5 pb-2 gap-x-2">
-          {(['open', 'all'] as ReportFilter[]).map((f) => (
-            <TouchableOpacity
-              key={f}
-              onPress={() => setReportFilter(f)}
-              className={`rounded-full px-3 py-1 ${reportFilter === f ? 'bg-penn-border' : ''}`}
-            >
-              <Text className={`text-xs ${reportFilter === f ? 'text-penn-text' : 'text-penn-muted'}`}>
-                {f === 'open' ? 'Open only' : 'All'}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      )}
-
-      {/* Content */}
-      {tab === 'safety' ? (
-        <SafetyTab onCount={setSafetyOpen} />
-      ) : tab === 'stats' ? (
-        <StatsTab
-          stats={stats}
-          loading={loading}
-          onRefresh={onRefresh}
-          refreshing={refreshing}
-        />
-      ) : tab === 'reports' ? (
-        loading ? (
-          <View className="flex-1 items-center justify-center"><ActivityIndicator color="#7c6af7" /></View>
-        ) : (
-          <FlatList
-            data={reports}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={{ padding: 20, paddingTop: 8 }}
-            showsVerticalScrollIndicator={false}
-            refreshControl={
-              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#7c6af7" />
+    <SafeAreaView className="flex-1 bg-bg">
+      <View className="flex-1 w-full self-center" style={{ maxWidth: 720 }}>
+        <View className="px-4">
+          <AdminHeader
+            title={t('admin.dashboard.title')}
+            onBack={() => router.back()}
+            right={
+              <>
+                <LinkButton label={t('admin.dashboard.analytics')} accessibilityLabel={t('admin.dashboard.analyticsA11y')} icon="chat" onPress={() => router.push('/(admin)/analytics')} />
+                <LinkButton label={t('admin.common.refresh')} accessibilityLabel={t('admin.dashboard.refreshA11y')} tone="secondary" icon="refresh" onPress={load} />
+              </>
             }
-            ListEmptyComponent={
-              <View className="items-center py-16">
-                <Text className="text-penn-muted text-[15px]">
-                  {reportFilter === 'open' ? 'No open reports' : 'No reports yet'}
-                </Text>
-              </View>
-            }
-            renderItem={({ item }) => (
-              <ReportRow
-                item={item}
-                onPress={() =>
-                  router.push({
-                    pathname: '/(admin)/report/[id]',
-                    params: {
-                      id: item.id,
-                      pairId: item.pair_id,
-                      reason: item.reason,
-                      status: item.status,
-                      reporterEmail: item.reporter_email,
-                    },
-                  })
-                }
-              />
-            )}
           />
-        )
-      ) : (
-        loading ? (
-          <View className="flex-1 items-center justify-center"><ActivityIndicator color="#7c6af7" /></View>
+        </View>
+
+        {fetchError ? (
+          <View className="mx-4 mt-3">
+            <Banner tone="danger" message={fetchError} actionLabel={t('admin.common.retry')} onAction={load} />
+          </View>
+        ) : null}
+
+        <View className="px-4 pt-3 pb-2">
+          <Tabs items={tabItems} value={tab} onChange={setTab} />
+        </View>
+
+        {tab === 'reports' ? (
+          <View className="px-4 pb-1">
+            <FilterRow
+              label={t('admin.dashboard.filterA11y')}
+              value={reportFilter}
+              onChange={setReportFilter}
+              items={[{ key: 'open', label: t('admin.dashboard.filter.open') }, { key: 'all', label: t('admin.dashboard.filter.all') }]}
+            />
+          </View>
+        ) : null}
+
+        {tab === 'safety' ? (
+          <SafetyTab onCount={setSafetyOpen} />
+        ) : tab === 'stats' ? (
+          <StatsTab stats={stats} loading={loading} onRefresh={onRefresh} refreshing={refreshing} onRetry={load} />
+        ) : tab === 'reports' ? (
+          loading ? (
+            <CenterLoading label={t('admin.common.loading')} />
+          ) : (
+            <FlatList
+              data={reports}
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={{ padding: 16, paddingTop: 8 }}
+              showsVerticalScrollIndicator={false}
+              refreshControl={refreshControl}
+              ListEmptyComponent={
+                <Empty
+                  title={reportFilter === 'open' ? t('admin.dashboard.reports.emptyOpen') : t('admin.dashboard.reports.emptyAll')}
+                  body={t('admin.dashboard.reports.emptyBody')}
+                />
+              }
+              renderItem={({ item }) => (
+                <ReportRow
+                  item={item}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/(admin)/report/[id]',
+                      params: {
+                        id: item.id,
+                        pairId: item.pair_id,
+                        reason: item.reason,
+                        status: item.status,
+                        reporterEmail: item.reporter_email,
+                      },
+                    })
+                  }
+                />
+              )}
+            />
+          )
+        ) : loading ? (
+          <CenterLoading label={t('admin.common.loading')} />
         ) : (
           <FlatList
             data={users}
             keyExtractor={(item) => item.id}
-            contentContainerStyle={{ padding: 20, paddingTop: 8 }}
+            contentContainerStyle={{ padding: 16, paddingTop: 8 }}
             showsVerticalScrollIndicator={false}
-            refreshControl={
-              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#7c6af7" />
-            }
-            ListEmptyComponent={
-              <View className="items-center py-16">
-                <Text className="text-penn-muted text-[15px]">No users</Text>
-              </View>
-            }
+            refreshControl={refreshControl}
+            ListEmptyComponent={<Empty title={t('admin.dashboard.users.empty')} />}
             renderItem={({ item }) => (
               <UserRow item={item} onBanToggle={() => handleBanToggle(item)} onChanged={fetchUsers} />
             )}
           />
-        )
-      )}
+        )}
+      </View>
     </SafeAreaView>
   );
 }

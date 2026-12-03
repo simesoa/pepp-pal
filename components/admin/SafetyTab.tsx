@@ -1,10 +1,14 @@
 /** Admin "Safety" tab: crisis-flagged messages awaiting review. */
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, FlatList, ActivityIndicator, Alert } from 'react-native';
+import { View, FlatList } from 'react-native';
 import { supabase } from '@/lib/supabase';
 import type { SafetyFlag } from '@/lib/moderation';
+import { Text, useToast } from '@/components/ui';
+import { t } from '@/lib/i18n';
+import { ActionButton, CenterLoading, Empty, FilterRow, LinkButton, Panel, Pill, formatDateTime } from './AdminUi';
 
 export function SafetyTab({ onCount }: { onCount?: (openCount: number) => void }) {
+  const toast = useToast();
   const [flags, setFlags] = useState<SafetyFlag[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAll, setShowAll] = useState(false);
@@ -14,87 +18,63 @@ export function SafetyTab({ onCount }: { onCount?: (openCount: number) => void }
     const { data, error } = await supabase.rpc('admin_get_safety_flags', {
       p_status: showAll ? null : 'open',
     });
-    if (error) Alert.alert('Error', error.message);
+    if (error) toast({ message: error.message, tone: 'danger' });
     else {
       const rows = (data ?? []) as SafetyFlag[];
       setFlags(rows);
       if (!showAll) onCount?.(rows.length);
     }
     setLoading(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showAll, onCount]);
 
   useEffect(() => { load(); }, [load]);
 
   async function setStatus(id: string, status: SafetyFlag['status']) {
     const { error } = await supabase.rpc('admin_update_safety_flag', { p_flag_id: id, p_status: status });
-    if (error) Alert.alert('Error', error.message);
+    if (error) toast({ message: error.message, tone: 'danger' });
     else load();
   }
 
+  const statusLabel = (s: string) => (s === 'open' ? t('admin.status.open') : s === 'handled' ? t('admin.status.handled') : t('admin.status.dismissed'));
+
   return (
     <View className="flex-1">
-      <View className="flex-row px-5 pb-2 gap-x-2">
-        {[false, true].map((all) => (
-          <TouchableOpacity
-            key={String(all)}
-            onPress={() => setShowAll(all)}
-            className={`rounded-full px-3 py-1 ${showAll === all ? 'bg-penn-border' : ''}`}
-          >
-            <Text className={`text-xs ${showAll === all ? 'text-penn-text' : 'text-penn-muted'}`}>
-              {all ? 'All' : 'Open only'}
-            </Text>
-          </TouchableOpacity>
-        ))}
+      <View className="px-4 pb-1">
+        <FilterRow
+          label={t('admin.safety.filterA11y')}
+          value={showAll ? 'all' : 'open'}
+          onChange={(k) => setShowAll(k === 'all')}
+          items={[{ key: 'open', label: t('admin.dashboard.filter.open') }, { key: 'all', label: t('admin.dashboard.filter.all') }]}
+        />
       </View>
       {loading ? (
-        <View className="flex-1 items-center justify-center"><ActivityIndicator color="#7c6af7" /></View>
+        <CenterLoading label={t('admin.common.loading')} />
       ) : (
         <FlatList
           data={flags}
           keyExtractor={(f) => f.id}
-          contentContainerStyle={{ padding: 20, paddingTop: 8 }}
-          ListEmptyComponent={
-            <View className="items-center py-16">
-              <Text className="text-penn-muted text-[15px]">No safety flags</Text>
-            </View>
-          }
+          contentContainerStyle={{ padding: 16, paddingTop: 8 }}
+          ListEmptyComponent={<Empty title={t('admin.safety.empty')} body={t('admin.safety.emptyBody')} />}
           renderItem={({ item }) => (
-            <View className="bg-penn-surface rounded-2xl p-4 mb-3">
-              <View className="flex-row justify-between mb-1">
-                <Text className={`text-xs font-semibold uppercase tracking-wider ${
-                  item.status === 'open' ? 'text-orange-400' : 'text-penn-muted'}`}>
-                  {item.status}
-                </Text>
-                <Text className="text-penn-muted text-xs">
-                  {new Date(item.created_at).toLocaleString([], {
-                    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                </Text>
+            <Panel>
+              <View className="flex-row items-center justify-between mb-2">
+                <Pill label={statusLabel(item.status)} tone={item.status === 'open' ? 'open' : 'neutral'} />
+                <Text variant="caption" tone="secondary">{formatDateTime(item.created_at)}</Text>
               </View>
-              <Text className="text-penn-text text-[14px] leading-5 mb-2">{item.excerpt}</Text>
-              <Text className="text-penn-muted text-[11px] font-mono mb-2">
-                pair {item.pair_id ? `${item.pair_id.slice(0, 8)}…` : '(deleted)'}
+              <Text variant="body" className="mb-2">{item.excerpt}</Text>
+              <Text variant="caption" tone="secondary" className="font-mono mb-3">
+                {t('admin.safety.pair', { id: item.pair_id ? `${item.pair_id.slice(0, 8)}…` : t('admin.safety.pairDeleted') })}
               </Text>
               {item.status === 'open' ? (
                 <View className="flex-row gap-x-2">
-                  <TouchableOpacity
-                    className="flex-1 rounded-lg py-2 items-center bg-green-900/40 border border-green-800"
-                    onPress={() => setStatus(item.id, 'handled')}
-                  >
-                    <Text className="text-green-400 text-xs font-semibold">Mark handled</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    className="flex-1 rounded-lg py-2 items-center bg-penn-card border border-penn-border"
-                    onPress={() => setStatus(item.id, 'dismissed')}
-                  >
-                    <Text className="text-penn-muted text-xs font-semibold">Dismiss</Text>
-                  </TouchableOpacity>
+                  <ActionButton grow tone="success" label={t('admin.safety.markHandled')} onPress={() => setStatus(item.id, 'handled')} />
+                  <ActionButton grow label={t('admin.safety.dismiss')} onPress={() => setStatus(item.id, 'dismissed')} />
                 </View>
               ) : (
-                <TouchableOpacity onPress={() => setStatus(item.id, 'open')}>
-                  <Text className="text-penn-accent text-xs">Reopen</Text>
-                </TouchableOpacity>
+                <LinkButton label={t('admin.safety.reopen')} onPress={() => setStatus(item.id, 'open')} />
               )}
-            </View>
+            </Panel>
           )}
         />
       )}

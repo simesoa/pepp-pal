@@ -1,15 +1,22 @@
 /**
  * Admin Analytics – trends, retention, funnel, time-to-match, report rate.
  * Data: admin-only RPCs from migration 013. Charts are plain Views (no deps).
+ *
+ * Chart colour: single-series charts use the one accent token (identity comes
+ * from the card title, so no legend box); magnitude is encoded by length, with
+ * peak/total in text and an accessible summary per chart.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  View, Text, TouchableOpacity, ScrollView, SafeAreaView, ActivityIndicator, Alert,
-} from 'react-native';
+import { View, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { captureError } from '@/lib/monitoring';
 import { toCsv, exportCsv } from '@/lib/csvExport';
+import { Banner, Text, useToast } from '@/components/ui';
+import { AdminHeader, CenterLoading, FilterRow, LinkButton, Panel } from '@/components/admin/AdminUi';
+import { useTheme } from '@/lib/theme/ThemeContext';
+import { t } from '@/lib/i18n';
 
 interface DailyRow { day: string; signups: number; matches: number; active_pairs: number; messages: number; reports: number }
 interface RetentionRow { cohort_week: string; cohort_size: number; retained_7: number; retained_30: number; pct_7: number | null; pct_30: number | null }
@@ -17,7 +24,6 @@ interface FunnelRow { stage: string; ord: number; users: number }
 interface SummaryRow { median_match_seconds: number | null; p90_match_seconds: number | null; match_sample: number; reports: number; active_pairs: number; report_rate_pct: number | null }
 
 const RANGES = [7, 30, 90] as const;
-const ACCENT = '#7c6af7';
 
 function isoDay(d: Date) { return d.toISOString().slice(0, 10); }
 
@@ -30,44 +36,57 @@ function formatDuration(sec: number | null | undefined) {
   return `${(n / 86400).toFixed(1)}d`;
 }
 
-function ExportButton({ onPress }: { onPress: () => void }) {
+function ExportButton({ onPress, name }: { onPress: () => void; name: string }) {
   return (
-    <TouchableOpacity onPress={onPress} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-      <Text className="text-penn-accent text-xs font-semibold">Export CSV</Text>
-    </TouchableOpacity>
+    <LinkButton
+      label={t('admin.common.exportCsv')}
+      accessibilityLabel={t('admin.common.exportA11y', { name })}
+      icon="send"
+      onPress={onPress}
+    />
   );
 }
 
 function Card({ title, onExport, children }: { title: string; onExport?: () => void; children: React.ReactNode }) {
   return (
-    <View className="bg-penn-surface rounded-2xl p-4 mb-3">
-      <View className="flex-row items-center justify-between mb-3">
-        <Text className="text-penn-muted text-xs uppercase tracking-wider">{title}</Text>
-        {onExport && <ExportButton onPress={onExport} />}
-      </View>
+    <Panel title={title} right={onExport ? <ExportButton onPress={onExport} name={title} /> : undefined}>
       {children}
-    </View>
+    </Panel>
   );
 }
 
-/** Vertical bar chart built from Views. */
-function BarChart({ data, labels }: { data: number[]; labels: string[] }) {
+/** Vertical bar chart built from Views: thin marks, rounded data-ends, baseline, 2 gridlines. */
+function BarChart({ title, data, labels }: { title: string; data: number[]; labels: string[] }) {
+  const { colors } = useTheme();
   const max = Math.max(1, ...data);
-  const H = 90;
+  const H = 96;
   const total = data.reduce((a, b) => a + b, 0);
+  const summary = t('admin.analytics.chartSummary', { title, total, peak: max === 1 && total === 0 ? 0 : max, from: labels[0], to: labels[labels.length - 1] });
   return (
-    <View>
-      <View style={{ height: H, flexDirection: 'row', alignItems: 'flex-end' }}>
-        {data.map((v, i) => (
-          <View key={i} style={{ flex: 1, paddingHorizontal: data.length > 40 ? 0 : 1, justifyContent: 'flex-end', height: H }}>
-            <View style={{ height: Math.max(v > 0 ? 2 : 0, (v / max) * H), backgroundColor: ACCENT, borderRadius: 2 }} />
-          </View>
+    <View accessible accessibilityRole="image" accessibilityLabel={summary}>
+      <View style={{ height: H }}>
+        {[0, 0.5].map((f) => (
+          <View key={f} style={{ position: 'absolute', left: 0, right: 0, top: f * H, height: 1, backgroundColor: colors.border }} />
         ))}
+        <View style={{ height: H, flexDirection: 'row', alignItems: 'flex-end' }}>
+          {data.map((v, i) => (
+            <View key={i} style={{ flex: 1, paddingHorizontal: data.length > 40 ? 0.5 : 1.5, justifyContent: 'flex-end', height: H }}>
+              <View
+                style={{
+                  height: Math.max(v > 0 ? 3 : 0, (v / max) * (H - 2)),
+                  backgroundColor: colors.accent,
+                  borderTopLeftRadius: 3, borderTopRightRadius: 3,
+                }}
+              />
+            </View>
+          ))}
+        </View>
       </View>
+      <View style={{ height: 2, backgroundColor: colors['field-border'] }} />
       <View className="flex-row justify-between mt-1">
-        <Text className="text-penn-muted text-[10px]">{labels[0]}</Text>
-        <Text className="text-penn-muted text-[10px]">peak {max} · total {total}</Text>
-        <Text className="text-penn-muted text-[10px]">{labels[labels.length - 1]}</Text>
+        <Text variant="caption" tone="secondary">{labels[0]}</Text>
+        <Text variant="caption" tone="secondary">{t('admin.analytics.peakTotal', { peak: max === 1 && total === 0 ? 0 : max, total })}</Text>
+        <Text variant="caption" tone="secondary">{labels[labels.length - 1]}</Text>
       </View>
     </View>
   );
@@ -79,20 +98,21 @@ function Series({ title, rows, field, onExport }: {
   return (
     <Card title={title} onExport={onExport}>
       {rows.length === 0 ? (
-        <Text className="text-penn-muted text-[13px]">No data</Text>
+        <Text variant="footnote" tone="secondary" className="font-body">{t('admin.common.noData')}</Text>
       ) : (
-        <BarChart data={rows.map((r) => Number(r[field]))} labels={rows.map((r) => r.day.slice(5))} />
+        <BarChart title={title} data={rows.map((r) => Number(r[field]))} labels={rows.map((r) => r.day.slice(5))} />
       )}
     </Card>
   );
 }
 
 function Pct({ v }: { v: number | null }) {
-  return <Text className="text-penn-text text-[13px] w-14 text-right">{v == null ? '—' : `${v}%`}</Text>;
+  return <Text variant="footnote" className="w-14 text-right">{v == null ? '—' : `${v}%`}</Text>;
 }
 
 export default function AdminAnalytics() {
   const router = useRouter();
+  const toast = useToast();
   const [days, setDays] = useState<number>(30);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -134,115 +154,129 @@ export default function AdminAnalytics() {
       await exportCsv(`pennpal-${name}-${isoDay(new Date())}.csv`, toCsv(rows as Record<string, string | number | null>[]));
     } catch (e) {
       captureError(e, 'admin.analytics.export');
-      Alert.alert('Export failed', 'Could not export CSV.');
+      toast({ message: t('admin.analytics.exportFailedBody'), tone: 'danger' });
     }
   }
 
   const top = funnel.find((f) => f.ord === 1)?.users ?? 0;
 
   return (
-    <SafeAreaView className="flex-1 bg-penn-bg">
-      <View className="flex-row items-center justify-between px-5 py-3 border-b border-penn-border">
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Text className="text-penn-accent text-base">← Back</Text>
-        </TouchableOpacity>
-        <Text className="text-penn-text font-bold text-base">Analytics</Text>
-        <TouchableOpacity onPress={load} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Text className="text-penn-muted text-sm">Refresh</Text>
-        </TouchableOpacity>
-      </View>
-
-      <View className="flex-row px-4 pt-3 pb-2 gap-x-2">
-        {RANGES.map((n) => (
-          <TouchableOpacity
-            key={n}
-            onPress={() => setDays(n)}
-            className={`flex-1 rounded-xl py-2 items-center border ${days === n ? 'bg-penn-accent border-penn-accent' : 'bg-penn-surface border-penn-border'}`}
-          >
-            <Text className={`text-xs font-semibold ${days === n ? 'text-white' : 'text-penn-muted'}`}>Last {n} days</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {error && (
-        <View className="mx-4 mt-1 bg-red-900/40 border border-red-800 rounded-xl px-4 py-2.5">
-          <Text className="text-red-300 text-[13px]">{error}</Text>
+    <SafeAreaView className="flex-1 bg-bg">
+      <View className="flex-1 w-full self-center" style={{ maxWidth: 720 }}>
+        <View className="px-4">
+          <AdminHeader
+            title={t('admin.analytics.title')}
+            onBack={() => router.back()}
+            right={<LinkButton label={t('admin.common.refresh')} tone="secondary" icon="refresh" onPress={load} />}
+          />
         </View>
-      )}
 
-      {loading ? (
-        <View className="flex-1 items-center justify-center"><ActivityIndicator color={ACCENT} /></View>
-      ) : (
-        <ScrollView contentContainerStyle={{ padding: 20 }} showsVerticalScrollIndicator={false}>
-          <View className="flex-row gap-x-3 mb-3">
-            <View className="flex-1 rounded-2xl p-4 bg-penn-accent/20 border border-penn-accent/30">
-              <Text className="text-penn-accent text-2xl font-bold mb-1">{formatDuration(summary?.median_match_seconds)}</Text>
-              <Text className="text-penn-muted text-xs">Median time-to-match{summary ? ` (n=${summary.match_sample})` : ''}</Text>
-            </View>
-            <View className="flex-1 rounded-2xl p-4 bg-penn-surface">
-              <Text className="text-penn-text text-2xl font-bold mb-1">
-                {summary?.report_rate_pct == null ? '—' : `${summary.report_rate_pct}%`}
-              </Text>
-              <Text className="text-penn-muted text-xs">
-                Report rate ({summary?.reports ?? 0} reports / {summary?.active_pairs ?? 0} active pairs)
-              </Text>
-            </View>
+        <View className="px-4 pt-3 pb-1">
+          <FilterRow
+            label={t('admin.analytics.range')}
+            value={String(days)}
+            onChange={(k) => setDays(Number(k))}
+            items={RANGES.map((n) => ({ key: String(n), label: t('admin.analytics.lastDays', { n }) }))}
+          />
+        </View>
+
+        {error ? (
+          <View className="mx-4 mt-2">
+            <Banner tone="danger" message={error} actionLabel={t('admin.common.retry')} onAction={load} />
           </View>
+        ) : null}
 
-          <Series title="Daily signups" rows={daily} field="signups" onExport={() => doExport('daily', daily)} />
-          <Series title="Matches created" rows={daily} field="matches" />
-          <Series title="Active pairs (≥1 message)" rows={daily} field="active_pairs" />
-          <Series title="Messages per day" rows={daily} field="messages" />
-          <Series title="Reports per day" rows={daily} field="reports" />
-
-          <Card title="Funnel (signups in range)" onExport={() => doExport('funnel', funnel)}>
-            {funnel.map((f) => {
-              const pct = top > 0 ? (f.users / top) * 100 : 0;
-              return (
-                <View key={f.stage} className="mb-2">
-                  <View className="flex-row justify-between mb-1">
-                    <Text className="text-penn-text text-[13px]">{f.stage}</Text>
-                    <Text className="text-penn-muted text-[13px]">{f.users} · {Math.round(pct)}%</Text>
-                  </View>
-                  <View className="h-2 rounded-full bg-penn-border overflow-hidden">
-                    <View style={{ width: `${pct}%`, backgroundColor: ACCENT, height: '100%' }} />
-                  </View>
-                </View>
-              );
-            })}
-          </Card>
-
-          <Card title="Retention by signup week" onExport={() => doExport('retention', retention)}>
-            <View className="flex-row mb-2">
-              <Text className="text-penn-muted text-[11px] flex-1">Week of</Text>
-              <Text className="text-penn-muted text-[11px] w-10 text-right">Users</Text>
-              <Text className="text-penn-muted text-[11px] w-14 text-right">7-day</Text>
-              <Text className="text-penn-muted text-[11px] w-14 text-right">30-day</Text>
-            </View>
-            {retention.length === 0 && <Text className="text-penn-muted text-[13px]">No cohorts</Text>}
-            {retention.map((r) => (
-              <View key={r.cohort_week} className="flex-row py-1.5 border-b border-penn-border">
-                <Text className="text-penn-text text-[13px] flex-1">{r.cohort_week}</Text>
-                <Text className="text-penn-muted text-[13px] w-10 text-right">{r.cohort_size}</Text>
-                <Pct v={r.pct_7} />
-                <Pct v={r.pct_30} />
+        {loading ? (
+          <CenterLoading label={t('admin.common.loading')} />
+        ) : (
+          <ScrollView contentContainerStyle={{ padding: 16 }} showsVerticalScrollIndicator={false}>
+            <View className="flex-row gap-x-2 mb-3">
+              <View
+                accessible
+                accessibilityLabel={`${t('admin.analytics.medianMatch')}: ${formatDuration(summary?.median_match_seconds)}`}
+                className="flex-1 rounded-2xl p-3 bg-accent-soft border-2 border-accent"
+              >
+                <Text variant="display" tone="accent">{formatDuration(summary?.median_match_seconds)}</Text>
+                <Text variant="caption" tone="secondary">
+                  {summary ? t('admin.analytics.medianMatchN', { n: summary.match_sample }) : t('admin.analytics.medianMatch')}
+                </Text>
               </View>
-            ))}
-            <Text className="text-penn-muted text-[11px] mt-2">
-              Retained = sent a message 7–14 (or 30–37) days after signup. “—” = window not elapsed yet.
-            </Text>
-          </Card>
+              <View
+                accessible
+                accessibilityLabel={`${t('admin.analytics.reportRate')}: ${summary?.report_rate_pct == null ? '—' : `${summary.report_rate_pct}%`}`}
+                className="flex-1 rounded-2xl p-3 bg-surface border-2 border-border"
+              >
+                <Text variant="display">{summary?.report_rate_pct == null ? '—' : `${summary.report_rate_pct}%`}</Text>
+                <Text variant="caption" tone="secondary">
+                  {t('admin.analytics.reportRateDetail', { reports: summary?.reports ?? 0, pairs: summary?.active_pairs ?? 0 })}
+                </Text>
+              </View>
+            </View>
 
-          {summary && (
-            <Card title="Summary" onExport={() => doExport('summary', [summary])}>
-              <Text className="text-penn-muted text-[13px]">
-                p90 time-to-match: {formatDuration(summary.p90_match_seconds)}
-              </Text>
+            <Series title={t('admin.analytics.dailySignups')} rows={daily} field="signups" onExport={() => doExport('daily', daily)} />
+            <Series title={t('admin.analytics.matches')} rows={daily} field="matches" />
+            <Series title={t('admin.analytics.activePairs')} rows={daily} field="active_pairs" />
+            <Series title={t('admin.analytics.messages')} rows={daily} field="messages" />
+            <Series title={t('admin.analytics.reports')} rows={daily} field="reports" />
+
+            <Card title={t('admin.analytics.funnel')} onExport={() => doExport('funnel', funnel)}>
+              {funnel.length === 0 ? <Text variant="footnote" tone="secondary" className="font-body">{t('admin.common.noData')}</Text> : null}
+              {funnel.map((f) => {
+                const pct = top > 0 ? (f.users / top) * 100 : 0;
+                return (
+                  <View
+                    key={f.stage}
+                    accessible
+                    accessibilityLabel={t('admin.analytics.funnelRow', { stage: f.stage, users: f.users, pct: Math.round(pct) })}
+                    className="mb-2"
+                  >
+                    <View className="flex-row justify-between mb-1">
+                      <Text variant="footnote">{f.stage}</Text>
+                      <Text variant="footnote" tone="secondary">{f.users} · {Math.round(pct)}%</Text>
+                    </View>
+                    <View className="h-2 rounded-full bg-surface-2 overflow-hidden">
+                      <View className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+                    </View>
+                  </View>
+                );
+              })}
             </Card>
-          )}
-          <View className="h-8" />
-        </ScrollView>
-      )}
+
+            <Card title={t('admin.analytics.retention')} onExport={() => doExport('retention', retention)}>
+              <View className="flex-row mb-1 border-b border-border pb-1">
+                <Text variant="caption" tone="secondary" className="flex-1">{t('admin.analytics.weekOf')}</Text>
+                <Text variant="caption" tone="secondary" className="w-12 text-right">{t('admin.analytics.users')}</Text>
+                <Text variant="caption" tone="secondary" className="w-14 text-right">{t('admin.analytics.day7')}</Text>
+                <Text variant="caption" tone="secondary" className="w-14 text-right">{t('admin.analytics.day30')}</Text>
+              </View>
+              {retention.length === 0 ? <Text variant="footnote" tone="secondary" className="font-body">{t('admin.analytics.noCohorts')}</Text> : null}
+              {retention.map((r) => (
+                <View
+                  key={r.cohort_week}
+                  accessible
+                  accessibilityLabel={`${r.cohort_week}: ${r.cohort_size} ${t('admin.analytics.users')}, ${t('admin.analytics.day7')} ${r.pct_7 ?? '—'}, ${t('admin.analytics.day30')} ${r.pct_30 ?? '—'}`}
+                  className="flex-row py-1.5 border-b border-border"
+                >
+                  <Text variant="footnote" className="flex-1">{r.cohort_week}</Text>
+                  <Text variant="footnote" tone="secondary" className="w-12 text-right">{r.cohort_size}</Text>
+                  <Pct v={r.pct_7} />
+                  <Pct v={r.pct_30} />
+                </View>
+              ))}
+              <Text variant="caption" tone="secondary" className="mt-2 font-body">{t('admin.analytics.retentionNote')}</Text>
+            </Card>
+
+            {summary ? (
+              <Card title={t('admin.analytics.summary')} onExport={() => doExport('summary', [summary])}>
+                <Text variant="footnote" tone="secondary" className="font-body">
+                  {t('admin.analytics.p90', { value: formatDuration(summary.p90_match_seconds) })}
+                </Text>
+              </Card>
+            ) : null}
+            <View className="h-8" />
+          </ScrollView>
+        )}
+      </View>
     </SafeAreaView>
   );
 }
