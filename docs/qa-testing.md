@@ -308,3 +308,13 @@ Prereq: migrations 004 and 006 applied. Keep DevTools → Console open; every fa
 | 13M | Insert policy hardening (006) | In SQL/REST as a user, insert own row with `is_admin=true` | Rejected by RLS |
 
 Debugging tip: `select id, email, raw_user_meta_data from auth.users where id not in (select id from public.users);` lists orphaned auth users. Migration 006 backfills those that have a valid `grad_year` in metadata.
+
+## 20. CI & Automated Tests
+
+| # | Test | Steps | Expected |
+|---|------|-------|----------|
+| 20A | Unit tests | `npm test` | All suites pass (identityFilter, registration, passwordReset, starterPrompts) |
+| 20B | Typecheck | `npm run typecheck` | No errors |
+| 20C | CI on PR | Open a PR against the base branch | GitHub Action "CI" runs install, typecheck, tests, web export; all green |
+| 20D | Filter regression | Add a new bypass attempt to `tests/lib/identityFilter.test.ts`, see it fail, fix filter | Test passes afterwards |
+| 20E | SQL sanity | Run `supabase/tests/sanity.sql` in the SQL editor | Every row `ok = true` |
