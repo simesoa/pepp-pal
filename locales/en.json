@@ -199,6 +199,36 @@
       "gradYearRequired": "Please select your graduation year",
       "failedTitle": "Sign up failed",
       "failedFallback": "Something went wrong"
+    },
+    "forgot": {
+      "title": "Reset password",
+      "subtitle": "Enter your .edu email and we'll send you a reset link.",
+      "emailLabel": "Email",
+      "emailPlaceholder": "you@university.edu",
+      "submit": "Send reset link",
+      "errorRequired": "Email is required",
+      "errorEdu": "Please use your .edu email address",
+      "errorRateLimit": "Too many requests. Please wait a few minutes and try again.",
+      "sentTitle": "Check your inbox",
+      "sentBody": "If an account exists for that email, we've sent a link to reset your password. Check your inbox (and spam folder).",
+      "backToSignIn": "Back to sign in"
+    },
+    "reset": {
+      "verifying": "Verifying your reset link…",
+      "invalidTitle": "This link isn't working",
+      "invalidBody": "This reset link is invalid or has expired.",
+      "requestNew": "Request a new link",
+      "title": "Set a new password",
+      "subtitle": "Choose a password with at least 8 characters.",
+      "newLabel": "New password",
+      "confirmLabel": "Confirm password",
+      "submit": "Update password"
+    },
+    "callback": {
+      "confirming": "Confirming your account…",
+      "linkError": "{{description}}. Please sign in or sign up again.",
+      "failed": "Confirmation failed. Please try signing in.",
+      "redirecting": "Taking you back to sign in…"
     }
   }
 }

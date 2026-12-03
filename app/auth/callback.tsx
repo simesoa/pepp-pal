@@ -7,13 +7,18 @@
  * onAuthStateChange and then hand off to the root navigator.
  */
 import { useEffect, useState } from 'react';
-import { View, Text, ActivityIndicator, Platform } from 'react-native';
+import { View, ActivityIndicator, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
+import { Screen, Text } from '@/components/ui';
+import { useTheme } from '@/lib/theme/ThemeContext';
+import { t } from '@/lib/i18n';
 
 export default function AuthCallbackScreen() {
   const router = useRouter();
-  const [message, setMessage] = useState('Confirming your account…');
+  const { colors } = useTheme();
+  const [message, setMessage] = useState(t('auth.callback.confirming'));
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     // Expired/invalid links come back as #error=...&error_description=...
@@ -22,9 +27,10 @@ export default function AuthCallbackScreen() {
       const desc = params.get('error_description');
       if (params.get('error') && desc) {
         console.warn('[pennpal] auth callback error:', params.get('error_code'), desc);
-        setMessage(`${desc.replace(/\+/g, ' ')}. Please sign in or sign up again.`);
-        const t = setTimeout(() => router.replace('/(auth)/login'), 3500);
-        return () => clearTimeout(t);
+        setMessage(t('auth.callback.linkError', { description: desc.replace(/\+/g, ' ') }));
+        setFailed(true);
+        const redirect = setTimeout(() => router.replace('/(auth)/login'), 3500);
+        return () => clearTimeout(redirect);
       }
     }
 
@@ -35,7 +41,8 @@ export default function AuthCallbackScreen() {
       if (session) {
         router.replace('/(app)/status');
       } else {
-        setMessage('Confirmation failed. Please try signing in.');
+        setMessage(t('auth.callback.failed'));
+        setFailed(true);
         setTimeout(() => router.replace('/(auth)/login'), 2500);
       }
     }, 1500);
@@ -55,11 +62,30 @@ export default function AuthCallbackScreen() {
   }, [router]);
 
   return (
-    <View className="flex-1 bg-penn-bg items-center justify-center px-8">
-      <ActivityIndicator size="large" color="#7c6af7" />
-      <Text className="text-penn-muted text-base text-center mt-6">
-        {message}
-      </Text>
-    </View>
+    <Screen>
+      <View className="flex-1 items-center justify-center px-3">
+        <View
+          className="items-center"
+          accessible
+          accessibilityRole={failed ? 'alert' : 'progressbar'}
+          accessibilityLabel={message}
+          accessibilityLiveRegion={failed ? 'assertive' : 'polite'}
+        >
+          {failed ? null : <ActivityIndicator size="large" color={colors.accent} />}
+          <Text
+            variant={failed ? 'title' : 'body'}
+            tone={failed ? 'primary' : 'secondary'}
+            className={`text-center ${failed ? '' : 'mt-6'}`}
+          >
+            {message}
+          </Text>
+          {failed ? (
+            <Text variant="footnote" tone="secondary" className="text-center mt-3">
+              {t('auth.callback.redirecting')}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+    </Screen>
   );
 }

@@ -5,20 +5,14 @@
  *    (or ?code=... for PKCE) is parsed here and exchanged for a session.
  */
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  SafeAreaView,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-} from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { validateNewPassword } from '@/lib/passwordReset';
+import { Button, Input, PairMark, Screen, Text } from '@/components/ui';
+import { useTheme } from '@/lib/theme/ThemeContext';
+import { t } from '@/lib/i18n';
 
 function parseParams(url: string): Record<string, string> {
   const out: Record<string, string> = {};
@@ -32,6 +26,7 @@ function parseParams(url: string): Record<string, string> {
 
 export default function ResetPasswordScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const url = Linking.useURL();
   const [ready, setReady] = useState(false);
   const [invalid, setInvalid] = useState(false);
@@ -91,92 +86,79 @@ export default function ResetPasswordScreen() {
 
   if (!ready) {
     return (
-      <View className="flex-1 bg-penn-bg items-center justify-center px-8">
-        {invalid ? (
-          <>
-            <Text className="text-penn-text text-lg text-center mb-6">
-              This reset link is invalid or has expired.
-            </Text>
-            <TouchableOpacity
-              className="rounded-2xl py-4 px-8 bg-penn-accent"
-              onPress={() => router.replace('/(auth)/forgot-password')}
+      <Screen>
+        <View className="flex-1 items-center justify-center px-3">
+          {invalid ? (
+            <View className="items-center self-stretch" accessibilityLiveRegion="polite">
+              <View className="mb-6">
+                <PairMark seed="reset-invalid" size={96} />
+              </View>
+              <Text variant="title" className="text-center">{t('auth.reset.invalidTitle')}</Text>
+              <Text variant="body" tone="secondary" className="text-center mt-2 mb-8">
+                {t('auth.reset.invalidBody')}
+              </Text>
+              <Button
+                label={t('auth.reset.requestNew')}
+                onPress={() => router.replace('/(auth)/forgot-password')}
+              />
+            </View>
+          ) : (
+            <View
+              className="items-center"
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityLabel={t('auth.reset.verifying')}
+              accessibilityLiveRegion="polite"
             >
-              <Text className="text-white font-semibold text-base">Request a new link</Text>
-            </TouchableOpacity>
-          </>
-        ) : (
-          <ActivityIndicator size="large" color="#7c6af7" />
-        )}
-      </View>
+              <ActivityIndicator size="large" color={colors.accent} />
+              <Text variant="body" tone="secondary" className="text-center mt-6">
+                {t('auth.reset.verifying')}
+              </Text>
+            </View>
+          )}
+        </View>
+      </Screen>
     );
   }
 
-  const inputClass = `bg-penn-surface rounded-xl px-4 py-4 text-penn-text text-base border ${
-    error ? 'border-red-600' : 'border-penn-border'
-  }`;
-
   return (
-    <SafeAreaView className="flex-1 bg-penn-bg">
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
-        <View className="flex-1 px-6 pt-10 pb-10 justify-between">
-          <View>
-            <Text className="text-penn-text text-3xl font-bold mb-2">Set a new password</Text>
-            <Text className="text-penn-muted text-base mb-10">
-              Choose a password with at least 8 characters.
-            </Text>
+    <Screen scroll keyboard>
+      <View className="pt-8">
+        <Text variant="display" className="mb-2">{t('auth.reset.title')}</Text>
+        <Text variant="body" tone="secondary" className="mb-6">{t('auth.reset.subtitle')}</Text>
 
-            <Text className="text-penn-muted text-xs uppercase tracking-wider mb-2">
-              New password
-            </Text>
-            <TextInput
-              className={`${inputClass} mb-5`}
-              placeholder="New password"
-              placeholderTextColor="#6b6880"
-              value={password}
-              onChangeText={(t) => {
-                setPassword(t);
-                if (error) setError('');
-              }}
-              secureTextEntry
-              autoComplete="new-password"
-            />
-            <Text className="text-penn-muted text-xs uppercase tracking-wider mb-2">
-              Confirm password
-            </Text>
-            <TextInput
-              className={inputClass}
-              placeholder="Confirm password"
-              placeholderTextColor="#6b6880"
-              value={confirm}
-              onChangeText={(t) => {
-                setConfirm(t);
-                if (error) setError('');
-              }}
-              secureTextEntry
-              autoComplete="new-password"
-            />
-            {error ? <Text className="text-red-400 text-xs mt-1">{error}</Text> : null}
-          </View>
-
-          <TouchableOpacity
-            className={`rounded-2xl py-4 items-center ${
-              loading ? 'bg-penn-accent-muted' : 'bg-penn-accent'
-            }`}
-            onPress={handleSubmit}
-            disabled={loading}
-            activeOpacity={0.85}
-          >
-            {loading ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text className="text-white font-semibold text-base">Update password</Text>
-            )}
-          </TouchableOpacity>
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        <Input
+          label={t('auth.reset.newLabel')}
+          value={password}
+          onChangeText={(v) => {
+            setPassword(v);
+            if (error) setError('');
+          }}
+          password
+          autoComplete="new-password"
+          textContentType="newPassword"
+          autoCapitalize="none"
+          returnKeyType="next"
+          className="mb-5"
+        />
+        <Input
+          label={t('auth.reset.confirmLabel')}
+          value={confirm}
+          onChangeText={(v) => {
+            setConfirm(v);
+            if (error) setError('');
+          }}
+          error={error || undefined}
+          password
+          autoComplete="new-password"
+          textContentType="newPassword"
+          autoCapitalize="none"
+          returnKeyType="done"
+          onSubmitEditing={handleSubmit}
+          className="mb-6"
+        />
+        <Button label={t('auth.reset.submit')} onPress={handleSubmit} loading={loading} size="lg" />
+      </View>
+    </Screen>
   );
 }
