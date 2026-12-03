@@ -4,11 +4,17 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
+import AppErrorBoundary from '@/components/AppErrorBoundary';
+import { initMonitoring, setMonitoringUser } from '@/lib/monitoring';
+
+initMonitoring();
 
 SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
   const { session, isLoading, isBanned } = useAuth();
+  const monitoredUserId = session?.user?.id;
+  useEffect(() => { setMonitoringUser(monitoredUserId); }, [monitoredUserId]);
   const segments = useSegments();
   const router = useRouter();
 
@@ -69,8 +75,10 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <RootNavigator />
-    </AuthProvider>
+    <AppErrorBoundary>
+      <AuthProvider>
+        <RootNavigator />
+      </AuthProvider>
+    </AppErrorBoundary>
   );
 }
