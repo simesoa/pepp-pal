@@ -175,6 +175,12 @@ Matching needs two accounts with the **same graduation year**. Use a normal wind
 - Legal review of the policy text
 - `app/(app)/settings.tsx` still hardcodes `SUPPORT_EMAIL = 'support@pennpal.app'` (line 23); switch it to `lib/config`
 
+## 10b. Observability & Admin Analytics
+
+- **Crash reporting:** `lib/monitoring.ts` (Sentry via `@sentry/react-native`), initialised at module scope in `app/_layout.tsx` and wrapped by `components/AppErrorBoundary.tsx`. No-op without `EXPO_PUBLIC_SENTRY_DSN`. `beforeSend` scrubs emails, tokens, message bodies and request data; user context = anonymous user id only. Use `captureError(error, 'context')` or `reportSupabaseError(result, 'context')` in error paths. Setup/source maps: `docs/release-checklist.md` §10b.
+- **Admin analytics:** `app/(admin)/analytics.tsx` (linked from the admin header) reads `admin_analytics_daily/retention/funnel/summary` from `supabase/migrations/013_admin_analytics.sql` (admin-only, aggregates only, UTC days, max 366-day range). Charts are plain Views (react-native-svg isn't installed). CSV export via `lib/csvExport.ts` (web download / native share sheet). Metric definitions are in the SQL comments (e.g. retained = sent a message 7–14 / 30–37 days after signup).
+- **Human steps:** run migration 013 in the SQL editor; create a Sentry project and set `EXPO_PUBLIC_SENTRY_DSN` (`.env`, Vercel, EAS); run `npm install`; optionally add the Sentry Expo plugin + `SENTRY_AUTH_TOKEN` for source maps.
+
 ## 11. Session History (git log tells the story)
 
 | Commit | Milestone |

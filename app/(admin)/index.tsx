@@ -388,6 +388,7 @@ export default function AdminDashboard() {
           <Text className="text-penn-accent text-base">← Back</Text>
         </TouchableOpacity>
         <Text className="text-penn-text font-bold text-base">Admin</Text>
+        <TouchableOpacity onPress={() => router.push('/(admin)/analytics')}><Text className="text-penn-accent text-sm">Analytics</Text></TouchableOpacity>
         <TouchableOpacity
           onPress={load}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
