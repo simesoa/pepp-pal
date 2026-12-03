@@ -1,0 +1,29 @@
+{
+  "common": {
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "ok": "OK",
+    "close": "Close",
+    "back": "Back",
+    "retry": "Retry",
+    "loading": "Loading…"
+  },
+  "ui": {
+    "input": { "showPassword": "Show password", "hidePassword": "Hide password" },
+    "toast": { "dismiss": "Dismiss notification" },
+    "banner": { "dismiss": "Dismiss" },
+    "sheet": { "close": "Close sheet" },
+    "message": {
+      "you": "You",
+      "them": "Your Penn Pal",
+      "sending": "Sending…",
+      "failed": "Not sent. Tap to retry",
+      "failedA11y": "Message not sent. Double tap to retry.",
+      "deleted": "This message was removed",
+      "edited": "edited",
+      "typing": "Your Penn Pal is typing"
+    },
+    "error": { "title": "Something went wrong", "body": "Please try again." },
+    "pairMark": "Anonymous classmate"
+  }
+}
