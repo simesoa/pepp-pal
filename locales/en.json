@@ -200,5 +200,71 @@
       "failedTitle": "Sign up failed",
       "failedFallback": "Something went wrong"
     }
+  },
+  "safety": {
+    "reasons": {
+      "harassment": "Harassment or bullying",
+      "sexual": "Inappropriate or sexual content",
+      "threats": "Threats or violent language",
+      "spam": "Spam",
+      "other": "Other"
+    },
+    "menu": {
+      "title": "Conversation options",
+      "reveal": {
+        "title": "Graduation reveal",
+        "subtitle": "Optionally meet your Penn Pal when you both choose to"
+      },
+      "report": {
+        "title": "Report conversation",
+        "subtitle": "Flag inappropriate content for review"
+      },
+      "block": {
+        "title": "Block and rematch",
+        "subtitle": "End this conversation for both of you"
+      },
+      "rematch": {
+        "title": "Request rematch",
+        "subtitle": "Leave the conversation and find a new Penn Pal"
+      },
+      "blockConfirm": {
+        "title": "Block and rematch",
+        "message": "This ends your current conversation permanently. You'll both be re-entered into the matching pool."
+      },
+      "rematchConfirm": {
+        "title": "Request rematch",
+        "message": "You'll leave this conversation and be re-entered into the matching pool. Your Penn Pal will be notified that the conversation has ended."
+      },
+      "blockError": "Could not block right now. Please try again.",
+      "rematchError": "Could not process rematch right now. Please try again.",
+      "reportIntro": "Select a reason. Reports are anonymous and reviewed by our team.",
+      "reasonsGroup": "Report reason",
+      "otherLabel": "Describe the issue",
+      "otherPlaceholder": "Describe the issue…",
+      "submit": "Submit report",
+      "reportError": "We could not submit your report right now. Please try again or contact %{email}.",
+      "reportReceived": "Thank you. Our team will review this conversation within 24 hours."
+    },
+    "support": {
+      "title": "Need support?",
+      "intro": "You don't have to face this alone. Reaching out is an act of courage.",
+      "lifelineOverline": "Crisis Support (US)",
+      "lifelineTitle": "988 Suicide & Crisis Lifeline",
+      "lifelineBody": "Call or text 988, available 24/7",
+      "call": "Call 988",
+      "callHint": "Opens your phone dialer",
+      "textlineOverline": "Crisis Text Line",
+      "textlineTitle": "Text HOME to 741741",
+      "textlineBody": "Free, 24/7 support via text message",
+      "text": "Text HOME to 741741",
+      "textHint": "Opens your messaging app with the message ready to send",
+      "openError": "Couldn't open that automatically. You can dial 988 or text HOME to 741741 yourself."
+    },
+    "reportMessage": {
+      "title": "Report this message",
+      "thanks": "Thank you. Our team will review this message within 24 hours.",
+      "error": "Could not submit right now. Please try again.",
+      "submitting": "Submitting report…"
+    }
   }
 }

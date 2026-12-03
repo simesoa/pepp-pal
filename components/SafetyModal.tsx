@@ -1,89 +1,68 @@
-import React from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  TouchableOpacity,
-  Linking,
-  Pressable,
-} from 'react-native';
+import React, { useState } from 'react';
+import { Linking, Platform, View } from 'react-native';
+import { Sheet, Text, Card, Button, Banner } from '@/components/ui';
+import { t } from '@/lib/i18n';
 
 interface SafetyModalProps {
   visible: boolean;
   onClose: () => void;
 }
 
+// iOS separates the sms body with '&', Android/others with '?'.
+const SMS_URL = `sms:741741${Platform.OS === 'ios' ? '&' : '?'}body=HOME`;
+
+/** Calm crisis-resource sheet: flat cards, no alarm colours, tappable actions. */
 export function SafetyModal({ visible, onClose }: SafetyModalProps) {
+  const [openFailed, setOpenFailed] = useState(false);
+
+  function open(url: string) {
+    setOpenFailed(false);
+    Linking.openURL(url).catch(() => setOpenFailed(true));
+  }
+
+  function close() {
+    setOpenFailed(false);
+    onClose();
+  }
+
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      onRequestClose={onClose}
-    >
-      <Pressable
-        className="flex-1 bg-black/70 justify-end"
-        onPress={onClose}
-      >
-        <Pressable onPress={(e) => e.stopPropagation()}>
-          <View className="bg-penn-surface rounded-t-3xl px-6 pt-6 pb-10">
-            {/* Drag handle */}
-            <View className="w-10 h-1 bg-penn-border rounded-full self-center mb-6" />
+    <Sheet visible={visible} onClose={close} title={t('safety.support.title')} testID="safety-modal">
+      <Text variant="body" tone="secondary" className="mb-5">
+        {t('safety.support.intro')}
+      </Text>
 
-            <Text className="text-penn-text text-xl font-semibold mb-2">
-              Need support?
-            </Text>
+      {openFailed ? (
+        <View className="mb-4">
+          <Banner tone="info" message={t('safety.support.openError')} />
+        </View>
+      ) : null}
 
-            <Text className="text-penn-muted text-[15px] leading-6 mb-6">
-              You don't have to face this alone. Reaching out is an act of courage.
-            </Text>
+      <Card variant="flat" tone="mint" className="p-4 mb-4">
+        <Text variant="overline" tone="inherit" className="text-ink mb-1">{t('safety.support.lifelineOverline')}</Text>
+        <Text variant="bodyBold" tone="inherit" className="text-ink mb-1">{t('safety.support.lifelineTitle')}</Text>
+        <Text variant="footnote" tone="inherit" className="text-ink font-body mb-4">{t('safety.support.lifelineBody')}</Text>
+        <Button
+          label={t('safety.support.call')}
+          leftIcon="phone"
+          onPress={() => open('tel:988')}
+          accessibilityHint={t('safety.support.callHint')}
+        />
+      </Card>
 
-            {/* Crisis line */}
-            <View className="bg-penn-card rounded-2xl p-4 mb-4">
-              <Text className="text-penn-accent text-xs font-semibold uppercase tracking-wider mb-1">
-                Crisis Support (US)
-              </Text>
-              <Text className="text-penn-text text-base font-medium mb-1">
-                988 Suicide & Crisis Lifeline
-              </Text>
-              <Text className="text-penn-muted text-[13px] mb-3">
-                Call or text 988, available 24/7
-              </Text>
-              <TouchableOpacity
-                className="bg-penn-accent rounded-xl py-3 items-center"
-                onPress={() => Linking.openURL('tel:988')}
-              >
-                <Text className="text-white font-semibold text-base">
-                  Call 988
-                </Text>
-              </TouchableOpacity>
-            </View>
+      <Card variant="flat" tone="butter" className="p-4 mb-5">
+        <Text variant="overline" tone="inherit" className="text-ink mb-1">{t('safety.support.textlineOverline')}</Text>
+        <Text variant="bodyBold" tone="inherit" className="text-ink mb-1">{t('safety.support.textlineTitle')}</Text>
+        <Text variant="footnote" tone="inherit" className="text-ink font-body mb-4">{t('safety.support.textlineBody')}</Text>
+        <Button
+          label={t('safety.support.text')}
+          variant="secondary"
+          leftIcon="chat"
+          onPress={() => open(SMS_URL)}
+          accessibilityHint={t('safety.support.textHint')}
+        />
+      </Card>
 
-            {/* Crisis Text Line */}
-            <View className="bg-penn-card rounded-2xl p-4 mb-6">
-              <Text className="text-penn-accent text-xs font-semibold uppercase tracking-wider mb-1">
-                Crisis Text Line
-              </Text>
-              <Text className="text-penn-text text-base font-medium mb-1">
-                Text HOME to 741741
-              </Text>
-              <Text className="text-penn-muted text-[13px]">
-                Free, 24/7 support via text message
-              </Text>
-            </View>
-
-            <TouchableOpacity
-              className="bg-penn-border rounded-xl py-3 items-center"
-              onPress={onClose}
-            >
-              <Text className="text-penn-text font-medium text-base">
-                Close
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+      <Button label={t('common.close')} variant="ghost" onPress={close} />
+    </Sheet>
   );
 }
