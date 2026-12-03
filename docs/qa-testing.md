@@ -383,3 +383,29 @@ Prereq: migration 009 applied. Use two accounts (normal + incognito window) in a
 | 14L | Receipts one-sided | A turns on (header → Seen), B off | Neither sees "Seen"; `get_read_state` returns null `partner_last_read_at` for both |
 | 14M | Receipts both on | Both on; B opens chat after A's message | A sees "· Seen" under last own message within ~10s; B sees it for B's messages when A reads |
 | 14N | Report message | Long-press partner's message → Report message → pick reason | Report row has reason prefixed `[msg:<uuid>]`; own messages have no Report option |
+
+---
+
+## 14. Graduation Reveal
+
+Prereq: migration 008 applied; seed scenario 7 loaded. Accounts (password `password123`): grace@test.edu / heidi@test.edu (class of 2025, reveal open; Grace already opted in), ivan@test.edu / judy@test.edu (class of 2040, not yet available).
+
+| # | Scenario | Steps | Expected |
+|---|----------|-------|----------|
+| 14A | Not available yet | Sign in as Ivan → chat menu → Graduation reveal | Explainer shows "opens on May 1, 2040"; no opt-in form; no chat banner |
+| 14B | Menu entry | Any chat → ⋯ | "Graduation reveal" row opens `/reveal` |
+| 14C | Banner | Sign in as Heidi | Chat shows reveal banner with "Learn more" |
+| 14D | No leak before opt-in | As Heidi (not opted in) call `get_reveal_status` | `waiting_for_partner` null, partner fields null; UI never hints Grace has opted in |
+| 14E | Required name | Heidi on reveal screen, empty name | "Opt in" disabled |
+| 14F | Opt in + waiting | Heidi opts in with name only | Screen switches to "Waiting for them" with her shared info |
+| 14G | Mutual reveal | Grace (already in) opens reveal after Heidi opts in | Shows Heidi's name (+ contact if given); Heidi sees "@grace_test". Banner says details ready; "Got it" hides banner |
+| 14H | Withdraw | Before mutual: opt in as Ivan-pair user (set grad year ≤ current) → Withdraw | Returns to opt-in form; partner learns nothing; can opt in again |
+| 14I | Edit | While waiting, "Edit what I share" → save | New values stored |
+| 14J | Final | After 14G, call `withdraw_reveal` / `request_reveal` | Error "Reveal is already final" |
+| 14K | Filter inside flow | Enter an email in the contact field | Accepted (identity filter not applied) |
+| 14L | Filter relaxed after mutual | After 14G send "my email is a@b.com" in chat | Sent. A different pair still blocks it |
+| 14M | Filter not relaxed one-sided | Only one user opted in; send an email in chat | Blocked as usual |
+| 14N | Membership | As a third user call `get_reveal_status` for the pair | Error "Not a member of this pair" |
+| 14O | Direct table access | `select * from pair_reveals` via client | No rows / permission denied |
+| 14P | Early opt-in | Call `request_reveal` on Ivan/Judy pair | Error "Reveal is not available yet" |
+

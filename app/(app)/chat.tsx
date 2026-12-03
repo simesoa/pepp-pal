@@ -20,9 +20,10 @@ import { IdentityWarningBanner } from '@/components/IdentityWarningBanner';
 import { ChatMenuModal } from '@/components/ChatMenuModal';
 import { ReportMessageModal } from '@/components/ReportMessageModal';
 import { ReadReceiptsModal } from '@/components/ReadReceiptsModal';
+import { RevealBanner } from '@/components/RevealBanner';
 import { StarterPrompts } from '@/components/StarterPrompts';
 import { ErrorState } from '@/components/ErrorState';
-import { filterMessage } from '@/lib/identityFilter';
+import { filterMessage, FilterResult } from '@/lib/identityFilter';
 import { SILENCE_NUDGE_MINUTES } from '@/lib/starterPrompts';
 import { track } from '@/lib/analytics';
 import { ChatMessage } from '@/types/chat';
@@ -65,6 +66,7 @@ export default function ChatScreen() {
   const [editing, setEditing] = useState<ChatMessage | null>(null);
   const [reportMessageId, setReportMessageId] = useState<string | null>(null);
   const [receiptsVisible, setReceiptsVisible] = useState(false);
+  const [filterRelaxed, setFilterRelaxed] = useState(false); // graduation reveal: both opted in
   const hasTrackedConversation = useRef(false);
   const hasTrackedFirstMessage = useRef(false);
 
@@ -140,7 +142,7 @@ export default function ChatScreen() {
     const content = input.trim();
     if (!content || sending) return;
 
-    const filterResult = filterMessage(content);
+    const filterResult: FilterResult = filterRelaxed ? { blocked: false } : filterMessage(content);
     if (filterResult.blocked) {
       showWarning(filterResult.reason ?? 'Identity sharing is not allowed until graduation.');
       return;
@@ -179,7 +181,7 @@ export default function ChatScreen() {
     }
 
     setSending(false);
-  }, [input, sending, sendMessage, editing, editMessage, showWarning]);
+  }, [input, sending, sendMessage, editing, editMessage, showWarning, filterRelaxed]);
 
   const handleInputChange = useCallback((text: string) => {
     setInput(text);
@@ -292,6 +294,7 @@ export default function ChatScreen() {
           <Text className="text-penn-muted text-[12px]">Reconnecting…</Text>
         </View>
       )}
+      {pairId && <RevealBanner pairId={pairId} onRelaxedChange={setFilterRelaxed} />}
 
       {/* ── Inactive pair banner ─────────────────────────────────────────── */}
       {isInactive && (

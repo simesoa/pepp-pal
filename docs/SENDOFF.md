@@ -225,3 +225,15 @@ Matching needs two accounts with the **same graduation year**. Use a normal wind
 - Edits/deletes happen only via RPCs (no UPDATE/DELETE RLS policies on `messages`). Edit window is 5 min (`EDIT_WINDOW_MS` ⇄ SQL).
 - Receipts shown only when both users opted in; partner's read time is returned only by `get_read_state`.
 - Per-message report: `MessageBubble.onReportMessage(id)`; default `ReportMessageModal` calls `report_conversation` with reason `[msg:<id>] …`. `components/ReadReceiptsModal.tsx` can also be embedded in Settings.
+
+## Graduation Reveal (migration 008)
+
+Product defaults:
+- Reveal becomes **available** for a pair on **May 1 of the later of the two users' `grad_year`**, while the pair is active.
+- **Mutual opt-in**: each user opts in independently and chooses what to share — first name (required) and an optional free-text contact email/handle. The identity filter is not applied inside the reveal flow.
+- Nothing is returned about the partner until both have opted in. Before the caller opts in, status reveals nothing about the partner; after, only "waiting".
+- Users can edit or withdraw until both have opted in; after that it is final.
+- Once both opted in, the chat client skips the identity filter **for that pair only** (`filter_relaxed`; the filter is client-side, so no server change).
+
+Pieces: `supabase/migrations/008_reveal.sql` (`pair_reveals` table, RLS with no policies, RPCs `get_reveal_status`, `request_reveal`, `withdraw_reveal`, `confirm_reveal`), `hooks/useRevealStatus.ts`, `components/RevealBanner.tsx` (mounted in chat), `app/(app)/reveal.tsx`, chat menu entry, `reveal` analytics event (`properties.action`: opt_in / withdraw / confirm). `confirm_reveal` just records that the user has seen the completed reveal (hides the banner). Seed scenario 7 has a reveal-eligible pair. QA: section 14.
+
