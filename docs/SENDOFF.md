@@ -197,7 +197,7 @@ Matching needs two accounts with the **same graduation year**. Use a normal wind
 
 Run `supabase/migrations/010_moderation.sql` (after 001–006; idempotent). Highlights:
 
-- **Rate limits** (`rate_limit_events`, `enforce_rate_limit()`): messages 20/min + 200/hr via a BEFORE INSERT trigger on `messages`; reports 5/hr + 15/day inside `report_conversation`; `check_rate_limit('register')` (10/hr, 30/day) is available for `register_and_match` — add `perform public.check_rate_limit('register');` at its top (owned by the matching migration 011; not wired here). Errors: SQLSTATE `PP429`, message `rate_limited:<action>:<secs>`.
+- **Rate limits** (`rate_limit_events`, `enforce_rate_limit()`): messages 20/min + 200/hr via a BEFORE INSERT trigger on `messages`; reports 5/hr + 15/day inside `report_conversation`; `check_rate_limit('register')` (10/hr, 30/day) is called at the top of `register_and_match` (wired in migration 011 during integration). Errors: SQLSTATE `PP429`, message `rate_limited:<action>:<secs>`.
 - **Mute**: `users.muted_until`; enforced in the same trigger (`PP403`, `muted_until:<iso>`).
 - **Crisis flags**: `detect_crisis_text()` (conservative phrase list, mirrored in `lib/crisisDetect.ts`) → `safety_flags` (admin-only via RPC). Never blocks or notifies the partner. Admin "Safety" tab.
 - **Report retention**: `reports` FKs are now `ON DELETE SET NULL`; `report_evidence` stores a pseudonymous snapshot (last 50 messages). `delete_my_account_full()` is unchanged and still works; reports and evidence survive deletion (reporter/reported ids become null). Direct inserts on `reports` are no longer allowed — use `report_conversation(p_pair_id, p_reason, p_message_id default null)`.
