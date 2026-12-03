@@ -354,5 +354,140 @@
     "signOut": "Sign out",
     "footer": "Penn Pal is committed to keeping this space safe for everyone. Please review our Community Guidelines before appealing.",
     "mailSubject": "Account%20Suspension%20Appeal"
+  },
+  "settings": {
+    "title": "Settings",
+    "sections": {
+      "account": "Account",
+      "appearance": "Appearance",
+      "notifications": "Notifications",
+      "privacy": "Your data",
+      "legal": "Legal & safety",
+      "support": "Support",
+      "admin": "Admin",
+      "about": "About Penn Pal"
+    },
+    "account": {
+      "changePassword": "Change password",
+      "changeEmail": "Change email",
+      "pendingEmail": "Pending confirmation: {{email}}",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "newPasswordHint": "At least 8 characters",
+      "confirmPassword": "Confirm new password",
+      "updatePassword": "Update password",
+      "errorTitle": "Could not save",
+      "saving": "Saving…",
+      "newEmail": "New email address",
+      "newEmailPlaceholder": "you@university.edu",
+      "sendLink": "Send confirmation link",
+      "sending": "Sending…",
+      "passwordUpdatedTitle": "Password updated",
+      "passwordUpdatedBody": "Your password has been changed.",
+      "checkInbox": "We sent a confirmation link. Your email changes once you confirm it.",
+      "signOut": "Sign out",
+      "signOutConfirmTitle": "Sign out?",
+      "signOutConfirmBody": "You can sign back in any time with your .edu email.",
+      "download": "Download my data",
+      "downloadSub": "A JSON copy of your profile, messages you sent, reports and activity",
+      "exportFailed": "Could not export data",
+      "exportRetry": "Please try again.",
+      "exportBusy": "Preparing your data…",
+      "delete": "Delete account",
+      "deleteSub": "Deletes your data and login permanently",
+      "deleteConfirmTitle": "Delete account?",
+      "deleteConfirmBody": "This permanently removes your account.\n\nYour conversation with your current Penn Pal will be deleted, and they will be matched with someone new. This cannot be undone.",
+      "deleteConfirmAction": "Delete my account",
+      "deleting": "Deleting account…",
+      "deleteFailedTitle": "Could not delete account",
+      "deleteFailedFallback": "Deletion failed. Please try again or contact support.",
+      "contactSupport": "Contact support"
+    },
+    "appearance": {
+      "theme": "Theme",
+      "themeHint": "Choose how Penn Pal looks. System follows your device setting.",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark",
+      "themeA11y": "Theme: {{name}}"
+    },
+    "legal": {
+      "privacy": "Privacy Policy",
+      "terms": "Terms of Service",
+      "guidelines": "Community Guidelines"
+    },
+    "support": {
+      "contact": "Contact support",
+      "crisis": "Crisis resources",
+      "crisisSub": "Call or text 988 · Text HOME to 741741",
+      "subject": "Penn Pal Support",
+      "deletionSubject": "Account Deletion Issue",
+      "feedbackSubject": "Penn Pal Feedback"
+    },
+    "admin": {
+      "dashboard": "Admin dashboard",
+      "dashboardSub": "Stats, reports, users, moderation"
+    },
+    "about": {
+      "howItWorks": "How Penn Pal works",
+      "howItWorksSub": "Anonymity, the identity filter, safety and the reveal",
+      "what": "What is Penn Pal?",
+      "whatSub": "One anonymous partner. Your whole college journey.",
+      "version": "Version",
+      "build": "Build",
+      "buildValue": "iOS {{ios}} · Android {{android}}"
+    },
+    "feedback": {
+      "pilot": "Penn Pal is in early pilot. Questions or feedback?",
+      "cta": "Drop us a note."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "sub": "Get a heads-up when your Penn Pal writes. Alerts never include message text.",
+      "quiet": "Quiet hours",
+      "quietOn": "No alerts {{start}} – {{end}}",
+      "quietOff": "Off",
+      "am": "AM",
+      "pm": "PM"
+    }
+  },
+  "policy": {
+    "lastUpdated": "Last updated: {{date}}",
+    "back": "Back",
+    "titles": {
+      "privacy": "Privacy Policy",
+      "terms": "Terms of Service",
+      "guidelines": "Community Guidelines"
+    }
+  },
+  "public": {
+    "deleteAccount": {
+      "title": "Delete your account",
+      "intro": "You can delete your Penn Pal account at any time. Here is exactly what happens when you do.",
+      "howHeading": "How to delete your account",
+      "howBody": "1. Open Penn Pal and sign in.\n2. Go to Settings.\n3. Tap \"Delete account\".\n4. Confirm in the prompt.",
+      "removedHeading": "What is removed",
+      "removedBody": "Your login credentials and your account record (email, graduation year, match status, and account flags) are permanently deleted. You will not be able to sign back in with the same account.",
+      "messagesHeading": "What happens to your messages",
+      "messagesBody": "Your messages are anonymized, not deleted: they remain in your former partner's conversation but are no longer linked to you. To have them removed entirely, email {{email}} after deleting your account.",
+      "noAccessHeading": "Can't access the app?",
+      "noAccessBody": "Email {{email}} from the .edu address on your account and we will process the deletion manually and confirm when it is done.",
+      "againHeading": "Signing up again",
+      "againBody": "You can register again later with the same .edu email. You will start fresh and will not be reconnected with your previous partner."
+    },
+    "support": {
+      "title": "Support",
+      "intro": "Penn Pal is a small team. If something is not working, you have a question, or you want to appeal a suspension, email us at {{email}}. We aim to respond within 1–2 business days.",
+      "forgotHeading": "Forgot your password?",
+      "forgotBody": "On the sign-in screen, tap \"Forgot password\" and we will send a reset link to your .edu email.",
+      "suspendedHeading": "Suspended and think it was a mistake?",
+      "suspendedBody": "Email {{email}} with the subject \"Account Suspension Appeal\" and the email address on your account. We will review and respond.",
+      "bugHeading": "Found a bug?",
+      "bugBody": "Email {{email}} with a description of what happened and what device you are on.",
+      "deleteHeading": "Delete your account",
+      "deleteBody": "See the account deletion page at /delete-account.",
+      "crisisHeading": "Crisis support",
+      "crisisBody": "Penn Pal is peer connection, not a mental health service. If you are in crisis: call or text 988 (Suicide and Crisis Lifeline), text HOME to 741741 (Crisis Text Line), or call 911 in an emergency."
+    }
   }
 }
