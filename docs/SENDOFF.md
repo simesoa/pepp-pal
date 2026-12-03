@@ -63,6 +63,7 @@ Project ref in use during development: `oifcgldvfpyqwxuptyix`.
    4. `migrations/003_analytics.sql` — `analytics_events`, `log_event()`, `admin_get_pilot_stats()`
    5. `migrations/004_web_rpc.sql` — `register_and_match()` (replaces the match-user Edge Function for web)
    6. `migrations/005_delete_account_rpc.sql` — `delete_my_account_full()` (replaces the delete-account Edge Function for web; authenticated-only)
+   7. `migrations/011_matching_edu.sql` — .edu verification, match prefs, stale-pair re-matching (see §Matching & .edu)
 
 2. **Authentication → URL Configuration:**
    - Site URL: `https://<your-vercel-domain>`
@@ -189,3 +190,15 @@ Matching needs two accounts with the **same graduation year**. Use a normal wind
 ---
 
 *Questions the docs don't answer are probably answered by the code — it's small, typed, and commented where it needs to be. Start at `app/_layout.tsx` and follow the routes.*
+
+
+---
+
+## Matching & .edu Verification (migration 011)
+
+- **Domain rules** (`email_domain_problem()`): must be `*.edu`, not in `email_domain_blocklist`; if `matching_settings.strict_domain_mode` is on, must also be in `email_domain_allowlist`. Enforced in `register_and_match()` and a `users` insert trigger (covers the direct-insert fallback); mirrored in `lib/registration.ts` (`localEmailProblem`, `checkEmailAllowed`) with friendly errors. Keep `BLOCKED_EDU_DOMAINS` in sync with the DB seed.
+- `users.school_domain` (derived from email by trigger, e.g. `cs.upenn.edu` → `upenn.edu`) and `users.match_prefs` (`{"same_school_only": bool}`, default off). `match_user()` keeps FIFO + `SKIP LOCKED` and applies both users' preferences. School is never returned to partners.
+- **Admin**: `admin_set_matching_settings(strict, auto_rematch, stale_days)`, `admin_set_domain_rule(domain, 'allow'|'block', remove, note)`, `admin_get_matching_settings()`. No UI yet — use SQL / RPC.
+- **Stale pairs** (default 30 days with no messages from either side): `status.tsx` offers **Find a new Penn Pal** via `rematch_if_stale()` (explicit consent). Cron path `auto_rematch_inactive()` is a no-op until `auto_rematch_enabled = true`. Schedule with pg_cron (commands at the bottom of the migration).
+- **Wait estimate**: `get_wait_estimate()` returns only a bucket (`imminent|short|medium|long`), shown on `waiting.tsx` with a "Same school only" toggle.
+- Note: the existing 14-day banner in `chat.tsx` is unchanged (it is a soft nudge); the 30-day threshold governs re-pairing.

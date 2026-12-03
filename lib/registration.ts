@@ -17,7 +17,7 @@ export const PENDING_EMAIL_KEY = '@pennpal:pending_email';
 export const MIN_GRAD_YEAR = 2024;
 export const MAX_GRAD_YEAR = 2040;
 
-export type ErrorKind = 'network' | 'permission' | 'schema' | 'unknown';
+export type ErrorKind = 'network' | 'permission' | 'schema' | 'domain' | 'unknown';
 
 export interface ClassifiedError {
   kind: ErrorKind;
@@ -47,6 +47,12 @@ export function classifyError(err: unknown): ClassifiedError {
   const e = (err ?? {}) as ErrLike;
   const code = e.code ?? '';
   const msg = (e.message ?? '').toLowerCase();
+
+  // Server-side .edu verification (migration 011)
+  if (msg.includes('email_domain_not_allowed')) {
+    const reason = msg.split('email_domain_not_allowed:')[1]?.trim().split(/\s/)[0];
+    return { kind: 'domain', title: 'Email not accepted', message: domainProblemMessage(reason) };
+  }
 
   // Permission / auth: RLS violation, expired JWT, 401/403
   if (
@@ -109,6 +115,74 @@ export function classifyError(err: unknown): ClassifiedError {
     title: 'Something went wrong',
     message: 'We hit an unexpected error setting up your account. Please try again.',
   };
+}
+
+// ---------------------------------------------------------------------------
+// .edu verification (mirrors email_domain_problem() in migration 011; the
+// server is authoritative, this only gives fast, friendly feedback).
+// ---------------------------------------------------------------------------
+
+/** Starter list of disposable/fake .edu domains; keep in sync with the DB blocklist seed. */
+export const BLOCKED_EDU_DOMAINS = [
+  'fake.edu',
+  'example.edu',
+  'mailinator.edu',
+  'tempmail.edu',
+  'blocked.edu',
+];
+
+export function domainProblemMessage(reason?: string | null): string {
+  switch (reason) {
+    case 'format':
+      return 'Please enter a valid email address.';
+    case 'not_edu':
+      return 'Please use your school (.edu) email address.';
+    case 'blocked':
+      return "That email domain isn't accepted. Please use your official school email.";
+    case 'not_allowlisted':
+      return "Your school isn't part of the Penn Pal pilot yet. We're adding more schools soon.";
+    default:
+      return "We couldn't verify that email. Please use your official school email.";
+  }
+}
+
+/** cs.upenn.edu -> upenn.edu (same rule as normalize_school_domain()). */
+export function normalizeSchoolDomain(email: string): string | null {
+  const at = email.indexOf('@');
+  if (at < 0) return null;
+  const parts = email.slice(at + 1).trim().toLowerCase().split('.');
+  return parts.slice(-2).join('.') || null;
+}
+
+/** Synchronous checks. Returns a reason code, or null if the email looks OK. */
+export function localEmailProblem(email: string): string | null {
+  const e = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return 'format';
+  if (!e.endsWith('.edu')) return 'not_edu';
+  const domain = e.split('@')[1];
+  const root = normalizeSchoolDomain(e);
+  if (BLOCKED_EDU_DOMAINS.includes(domain) || (root && BLOCKED_EDU_DOMAINS.includes(root))) {
+    return 'blocked';
+  }
+  return null;
+}
+
+/**
+ * Full check: local rules first, then the server (covers admin-edited
+ * blocklist and strict allowlist mode). Fails open if the RPC is missing or
+ * unreachable – register_and_match enforces it again server-side.
+ * Returns a friendly message, or null if OK.
+ */
+export async function checkEmailAllowed(email: string): Promise<string | null> {
+  const local = localEmailProblem(email);
+  if (local) return domainProblemMessage(local);
+  const { data, error } = await supabase.rpc('check_email_domain', { p_email: email.trim() });
+  if (error) {
+    logSupabaseError('rpc check_email_domain (ignored; server re-checks)', error);
+    return null;
+  }
+  const res = data as { ok?: boolean; reason?: string | null } | null;
+  return res && res.ok === false ? domainProblemMessage(res.reason) : null;
 }
 
 export function isValidGradYear(y: number | null | undefined): y is number {
@@ -185,7 +259,7 @@ export async function registerUser(
 
   // A dead network won't be fixed by a second request – report it.
   const rpcKind = classifyError(rpcErr);
-  if (rpcKind.kind === 'network') return rpcKind;
+  if (rpcKind.kind === 'network' || rpcKind.kind === 'domain') return rpcKind;
 
   const { error: upsertErr } = await supabase
     .from('users')

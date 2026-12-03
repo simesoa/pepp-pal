@@ -308,3 +308,24 @@ Prereq: migrations 004 and 006 applied. Keep DevTools → Console open; every fa
 | 13M | Insert policy hardening (006) | In SQL/REST as a user, insert own row with `is_admin=true` | Rejected by RLS |
 
 Debugging tip: `select id, email, raw_user_meta_data from auth.users where id not in (select id from public.users);` lists orphaned auth users. Migration 006 backfills those that have a valid `grad_year` in metadata.
+
+---
+
+## 14. .edu Verification, Match Preferences, Stale Pairs (migration 011)
+
+Prereq: migration 011 applied (`supabase/migrations/011_matching_edu.sql`) and `supabase/seed.sql` loaded for 14F–14G.
+
+| # | Scenario | Setup | Expected |
+|---|----------|-------|----------|
+| 14A | Non-.edu email | Sign up with `a@gmail.com` | Inline error "Please use your school (.edu) email address"; no auth user created |
+| 14B | Blocked domain | Sign up with `a@fake.edu` (or `@blocked.edu`) | Inline error "That email domain isn't accepted…"; no auth user created |
+| 14C | Subdomain allowed | Sign up with `a@cs.upenn.edu` | Succeeds; `select school_domain from users` → `upenn.edu` |
+| 14D | Server is authoritative | Call `select register_and_match(2027)` as a user whose auth email is on the blocklist (insert the domain into `email_domain_blocklist` after signup) | Error `email_domain_not_allowed:blocked`; no `users` row created. Direct insert into `users` is rejected by the same rule |
+| 14E | Strict mode | `select admin_set_matching_settings(true, null, null);` then sign up with an unlisted `.edu` | "Your school isn't part of the Penn Pal pilot yet". Allowlisted domain still works. Turn off afterwards |
+| 14F | Stale pair offer | Log in as `stale1@test.edu` (45 days silent) | Status shows "It's been quiet" with **Find a new Penn Pal** and **Keep my current chat**. "Keep" → chat; nothing changes in DB |
+| 14G | Stale re-pair (opt-in) | From 14F tap **Find a new Penn Pal** | Old pair `active=false`; both users `waiting` (or matched to others if available). Calling `rematch_if_stale()` for a non-stale pair errors "Pair is not inactive" |
+| 14H | Cron path off by default | `select auto_rematch_inactive();` as postgres | Returns 0, no changes. After `update matching_settings set auto_rematch_enabled = true` it re-pairs stale pairs and returns the count. `select auto_rematch_inactive(null, true)` forces a run |
+| 14I | Same-school only | Two waiting 2028 users from different schools; user A toggles **Same school only** on the waiting screen | They are not matched. A third 2028 user from A's school matches A. FIFO order otherwise unchanged |
+| 14J | Partner privacy | Inspect network responses in chat/status | No `school_domain`, partner id or email ever returned; RPCs return only `ok/reason`, `bucket`, `stale/days_silent` |
+| 14K | Wait estimate | Open waiting screen | One coarse sentence ("under a day", "a few days", "a week or more", or "any moment now"); no numbers of waiting users in any response |
+| 14L | No duplicate pairs | Call `register_and_match` again while matched | Still one active pair (`match_user` ignores non-waiting users) |
