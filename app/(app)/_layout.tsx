@@ -1,11 +1,14 @@
 import { Stack } from 'expo-router';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useOnboardingGate } from '@/hooks/useOnboardingGate';
+import { WarningNotice } from '@/components/WarningNotice';
 
 export default function AppLayout() {
   useNotifications();
   useOnboardingGate(); // first-run redirect to /onboarding (see docs/SENDOFF.md)
   return (
+    <>
+    <WarningNotice />
     <Stack
       screenOptions={{
         headerShown: false,
@@ -23,5 +26,6 @@ export default function AppLayout() {
       <Stack.Screen name="policy/terms" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="policy/guidelines" options={{ animation: 'slide_from_right' }} />
     </Stack>
+    </>
   );
 }

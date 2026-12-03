@@ -15,11 +15,13 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
+import { SafetyTab } from '@/components/admin/SafetyTab';
+import { ModerationActions } from '@/components/admin/ModerationActions';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 type ReportStatus = 'open' | 'reviewed' | 'resolved' | 'dismissed';
-type Tab = 'stats' | 'reports' | 'users';
+type Tab = 'stats' | 'reports' | 'users' | 'safety';
 type ReportFilter = 'open' | 'all';
 
 interface AdminReport {
@@ -43,6 +45,7 @@ interface AdminUser {
   is_admin: boolean;
   pair_id: string | null;
   created_at: string;
+  muted_until?: string | null;
 }
 
 interface PilotStats {
@@ -231,7 +234,7 @@ function ReportRow({ item, onPress }: { item: AdminReport; onPress: () => void }
 
 // ── User row ──────────────────────────────────────────────────────────────────
 
-function UserRow({ item, onBanToggle }: { item: AdminUser; onBanToggle: () => void }) {
+function UserRow({ item, onBanToggle, onChanged }: { item: AdminUser; onBanToggle: () => void; onChanged: () => void }) {
   return (
     <View className="bg-penn-surface rounded-2xl p-4 mb-3">
       <View className="flex-row items-center justify-between mb-1">
@@ -239,6 +242,11 @@ function UserRow({ item, onBanToggle }: { item: AdminUser; onBanToggle: () => vo
           {item.is_banned && (
             <View className="bg-red-900/50 rounded px-1.5 py-0.5">
               <Text className="text-red-400 text-[10px] font-semibold">BANNED</Text>
+            </View>
+          )}
+          {item.muted_until && new Date(item.muted_until) > new Date() && (
+            <View className="bg-orange-900/50 rounded px-1.5 py-0.5">
+              <Text className="text-orange-400 text-[10px] font-semibold">MUTED</Text>
             </View>
           )}
           {item.is_admin && (
@@ -267,6 +275,11 @@ function UserRow({ item, onBanToggle }: { item: AdminUser; onBanToggle: () => vo
           </TouchableOpacity>
         )}
       </View>
+      {!item.is_admin && (
+        <View className="mt-3">
+          <ModerationActions userId={item.id} pairId={item.pair_id} onDone={onChanged} />
+        </View>
+      )}
     </View>
   );
 }
@@ -282,6 +295,7 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState<PilotStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [safetyOpen, setSafetyOpen] = useState(0);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   const fetchStats = useCallback(async () => {
@@ -360,6 +374,7 @@ export default function AdminDashboard() {
     { key: 'stats',   label: 'Stats' },
     { key: 'reports', label: `Reports${openCounts > 0 ? ` (${openCounts})` : ''}` },
     { key: 'users',   label: `Users (${users.length})` },
+    { key: 'safety',  label: `Safety${safetyOpen > 0 ? ` (${safetyOpen})` : ''}` },
   ];
 
   return (
@@ -426,7 +441,9 @@ export default function AdminDashboard() {
       )}
 
       {/* Content */}
-      {tab === 'stats' ? (
+      {tab === 'safety' ? (
+        <SafetyTab onCount={setSafetyOpen} />
+      ) : tab === 'stats' ? (
         <StatsTab
           stats={stats}
           loading={loading}
@@ -489,7 +506,7 @@ export default function AdminDashboard() {
               </View>
             }
             renderItem={({ item }) => (
-              <UserRow item={item} onBanToggle={() => handleBanToggle(item)} />
+              <UserRow item={item} onBanToggle={() => handleBanToggle(item)} onChanged={fetchUsers} />
             )}
           />
         )
