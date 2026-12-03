@@ -308,3 +308,25 @@ Prereq: migrations 004 and 006 applied. Keep DevTools → Console open; every fa
 | 13M | Insert policy hardening (006) | In SQL/REST as a user, insert own row with `is_admin=true` | Rejected by RLS |
 
 Debugging tip: `select id, email, raw_user_meta_data from auth.users where id not in (select id from public.users);` lists orphaned auth users. Migration 006 backfills those that have a valid `grad_year` in metadata.
+
+---
+
+## 20. Observability & Admin Analytics
+
+Prereq: migration 013 applied; signed in as an admin; a few days of seed/test data.
+
+| # | Scenario | Setup | Expected |
+|---|----------|-------|----------|
+| 20A | Sentry no-op | `EXPO_PUBLIC_SENTRY_DSN` unset | App runs normally; no network calls to sentry.io |
+| 20B | Crash reported | DSN set, production build; force a render error | "Something went wrong" screen with **Try again**; event in Sentry |
+| 20C | PII scrubbed | Throw an error whose message contains an email / put a message body in `extra` | Sentry event shows `[email]` / `[redacted]`; user = anonymous id only, no email/IP |
+| 20D | Supabase error captured | Call `captureError(error, 'ctx')` on a failing RPC | Event tagged `context=ctx`, name `SupabaseError:<code>` |
+| 20E | Web build | `npm run build` | Succeeds; app loads in browser |
+| 20F | Analytics access | Admin → **Analytics** link | Screen loads; non-admin calling `rpc('admin_analytics_daily')` gets "Forbidden" |
+| 20G | Range switch | Toggle 7 / 30 / 90 days | Charts redraw; signups/messages totals match SQL counts for the range |
+| 20H | Funnel | Compare with SQL | Signed up ≥ matched ≥ first message ≥ 7-day active |
+| 20I | Retention | New cohort | 7/30-day show "—" until the window elapses |
+| 20J | Time-to-match / report rate | Create pair + report | Median shown; report rate = reports / active pairs |
+| 20K | CSV export | Tap **Export CSV** on each table | Web: file downloads. Native: share sheet with CSV text. Contains no emails/ids |
+| 20L | Bad range | `rpc('admin_analytics_daily', {p_from:'2020-01-01', p_to:'2026-01-01'})` | Error "Date range too large" |
+
