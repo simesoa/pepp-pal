@@ -308,3 +308,26 @@ Prereq: migrations 004 and 006 applied. Keep DevTools → Console open; every fa
 | 13M | Insert policy hardening (006) | In SQL/REST as a user, insert own row with `is_admin=true` | Rejected by RLS |
 
 Debugging tip: `select id, email, raw_user_meta_data from auth.users where id not in (select id from public.users);` lists orphaned auth users. Migration 006 backfills those that have a valid `grad_year` in metadata.
+
+---
+
+## 14. Chat Polish (migration 009)
+
+Prereq: migration 009 applied. Use two accounts (normal + incognito window) in a matched pair.
+
+| # | Scenario | Steps | Expected |
+|---|----------|-------|----------|
+| 14A | Pagination | Seed/send >60 messages, reload | Latest ~30 shown, scrolled to bottom. Scroll up → spinner, older messages load; scroll position stays (native). No jump to bottom while paging |
+| 14B | Reconnect indicator | DevTools → Network → Offline for ~20s on user A; user B sends 3 messages; go online | "Reconnecting…" bar appears, disappears after reconnect; B's 3 messages backfill with no duplicates |
+| 14C | Offline send | A offline → send 2 messages | Bubbles dimmed "Sending…"; reload page while offline → still shown; go online → sent in order, B receives once |
+| 14D | Failed send + retry | Make send fail non-network (e.g. ban/deactivate pair in SQL) | Bubble shows "Not sent · Retry · Delete"; Delete removes it |
+| 14E | Dedupe | Send, kill the tab before the response, reopen | Message appears once (unique `client_id` index) |
+| 14F | Delete own | Long-press own message → Delete → confirm | Both users see "Message deleted"; content replaced in DB (`select content, deleted_at`). Partner's messages have no Delete |
+| 14G | Edit own | Long-press own message <5 min old → Edit → change → send | Both see new text + "· edited". Edit option gone after 5 min; calling `edit_message` via RPC after 5 min → "edit window expired" |
+| 14H | Edit identity filter | Edit message to contain a phone/email/@handle | Blocked client-side; direct RPC call also fails with `identity_filter` |
+| 14I | Edit/delete security | As user B call `edit_message`/`delete_message` on A's message id; try `update messages` via REST | All rejected |
+| 14J | Unread | B sends 3 while A is on another screen | `get_unread_count()` = 3; `useUnread().count` = 3; opening chat → 0 |
+| 14K | Read receipts default | Both users default | No "Seen" shown |
+| 14L | Receipts one-sided | A turns on (header → Seen), B off | Neither sees "Seen"; `get_read_state` returns null `partner_last_read_at` for both |
+| 14M | Receipts both on | Both on; B opens chat after A's message | A sees "· Seen" under last own message within ~10s; B sees it for B's messages when A reads |
+| 14N | Report message | Long-press partner's message → Report message → pick reason | Report row has reason prefixed `[msg:<uuid>]`; own messages have no Report option |

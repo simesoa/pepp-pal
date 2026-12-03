@@ -189,3 +189,13 @@ Matching needs two accounts with the **same graduation year**. Use a normal wind
 ---
 
 *Questions the docs don't answer are probably answered by the code — it's small, typed, and commented where it needs to be. Start at `app/_layout.tsx` and follow the routes.*
+
+
+## 12. Chat Polish (migration 009)
+
+- **Run** `supabase/migrations/009_chat.sql` (idempotent). Adds `messages.client_id/edited_at/deleted_at`, `identity_filter_blocked()` (SQL port of `lib/identityFilter.ts` — keep in sync), RPCs `edit_message`, `delete_message`, `mark_read`, `get_unread_count`, `set_read_receipts`, `get_read_state`, table `pair_reads`, and `users.read_receipts_enabled` (default off).
+- `hooks/useChat.ts`: paginated history (30/page), realtime reconnect with backoff + backfill, persisted offline outbox (`lib/chatOutbox.ts`, AsyncStorage, deduped by `client_id`), edit/delete, read receipts. Shared types in `types/chat.ts`.
+- `hooks/useUnread.ts`: `useUnread()` → `{count, refresh}` for badges on other screens.
+- Edits/deletes happen only via RPCs (no UPDATE/DELETE RLS policies on `messages`). Edit window is 5 min (`EDIT_WINDOW_MS` ⇄ SQL).
+- Receipts shown only when both users opted in; partner's read time is returned only by `get_read_state`.
+- Per-message report: `MessageBubble.onReportMessage(id)`; default `ReportMessageModal` calls `report_conversation` with reason `[msg:<id>] …`. `components/ReadReceiptsModal.tsx` can also be embedded in Settings.
