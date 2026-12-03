@@ -1,9 +1,11 @@
 import { Stack } from 'expo-router';
+import { useTheme } from '@/lib/theme/ThemeContext';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useOnboardingGate } from '@/hooks/useOnboardingGate';
 import { WarningNotice } from '@/components/WarningNotice';
 
 export default function AppLayout() {
+  const { colors } = useTheme();
   useNotifications();
   useOnboardingGate(); // first-run redirect to /onboarding (see docs/SENDOFF.md)
   return (
@@ -12,7 +14,7 @@ export default function AppLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: '#0e0e12' },
+        contentStyle: { backgroundColor: colors.bg },
         animation: 'fade',
       }}
     >

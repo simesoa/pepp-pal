@@ -11,13 +11,10 @@
  *                              schema) with Retry + Sign out
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  View,
-  Text,
-  ActivityIndicator,
-  TouchableOpacity,
-  SafeAreaView,
-} from 'react-native';
+import { View, ActivityIndicator } from 'react-native';
+import { Screen, Text, Button, Chip } from '@/components/ui';
+import { useTheme } from '@/lib/theme/ThemeContext';
+import { t } from '@/lib/i18n';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
@@ -50,13 +47,14 @@ const YEAR_OPTIONS = Array.from(
 export default function StatusScreen() {
   const router = useRouter();
   const { userId } = useAuth();
-  const [view, setView] = useState<ViewState>({ kind: 'loading', label: 'Loading…' });
+  const [view, setView] = useState<ViewState>({ kind: 'loading', label: t('status.loading') });
   // Unread badge on the "Keep my current chat" entry (only needed in the stale view)
   const { count: unread } = useUnread(view.kind === 'stale');
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const [yearError, setYearError] = useState('');
   const [saving, setSaving] = useState(false);
   const running = useRef(false);
+  const { colors } = useTheme();
 
   const routeFor = useCallback(
     (row: { status: string; pair_id: string | null }) => {
@@ -93,7 +91,7 @@ export default function StatusScreen() {
   const finishRegistration = useCallback(
     async (email: string, gradYear: number, prompt: string | null) => {
       if (!userId) return;
-      setView({ kind: 'loading', label: 'Finishing account setup…' });
+      setView({ kind: 'loading', label: t('status.finishing') });
       const err = await registerUser(userId, email, gradYear, prompt);
       if (err) {
         setView({ kind: 'error', error: err });
@@ -112,9 +110,8 @@ export default function StatusScreen() {
           kind: 'error',
           error: {
             kind: 'permission',
-            title: 'Permission problem',
-            message:
-              "Your profile was saved but couldn't be read back. Try signing out and back in, or contact support.",
+            title: t('status.error.permissionTitle'),
+            message: t('status.error.readBackMessage'),
           },
         });
       }
@@ -126,7 +123,7 @@ export default function StatusScreen() {
     if (!userId || running.current) return;
     running.current = true;
     try {
-      setView({ kind: 'loading', label: 'Loading…' });
+      setView({ kind: 'loading', label: t('status.loading') });
       const { row, error } = await fetchRow();
 
       if (error) {
@@ -159,7 +156,7 @@ export default function StatusScreen() {
   async function submitGradYear() {
     if (view.kind !== 'needGradYear') return;
     if (!isValidGradYear(selectedYear)) {
-      setYearError('Please select your graduation year');
+      setYearError(t('status.gradYear.required'));
       return;
     }
     setSaving(true);
@@ -181,8 +178,8 @@ export default function StatusScreen() {
           kind: 'error',
           error: {
             kind: 'unknown',
-            title: 'Could not find a new Penn Pal',
-            message: 'Please try again in a moment.',
+            title: t('status.error.notFoundTitle'),
+            message: t('status.error.notFoundMessage'),
           },
         });
       }
@@ -192,124 +189,106 @@ export default function StatusScreen() {
   }
 
   const signOutLink = (
-    <View className="pb-8 items-center">
-      <TouchableOpacity onPress={() => signOutWithCleanup()}>
-        <Text className="text-penn-muted text-sm">Sign out</Text>
-      </TouchableOpacity>
+    <View className="pb-4 pt-4 flex-row justify-center">
+      <Button label={t('status.signOut')} variant="ghost" fullWidth={false} leftIcon="logout" onPress={() => signOutWithCleanup()} />
     </View>
   );
 
   if (view.kind === 'error') {
     return (
-      <SafeAreaView className="flex-1 bg-penn-bg">
+      <Screen>
         <ErrorState
           title={view.error.title}
           message={view.error.message}
-          retryLabel="Retry"
+          retryLabel={t('status.retry')}
           onRetry={bootstrap}
         />
         {signOutLink}
-      </SafeAreaView>
+      </Screen>
     );
   }
 
   if (view.kind === 'stale') {
     const pairId = view.pairId;
     return (
-      <SafeAreaView className="flex-1 bg-penn-bg">
-        <View className="flex-1 px-6 justify-center">
-          <Text className="text-penn-text text-2xl font-bold mb-2">It's been quiet</Text>
-          <Text className="text-penn-muted text-base mb-6">
-            There haven't been any messages in your chat for {view.days} days. You can keep
-            chatting, or start fresh with a new Penn Pal. Your current chat will be closed.
+      <Screen scroll>
+        <View className="flex-1 justify-center pt-16">
+          <Text variant="display" className="mb-2">{t('status.stale.title')}</Text>
+          <Text variant="body" tone="secondary" className="mb-6">
+            {t('status.stale.body', { days: view.days })}
           </Text>
-          <TouchableOpacity
-            className={`rounded-2xl py-4 items-center ${
-              saving ? 'bg-penn-accent-muted' : 'bg-penn-accent'
-            }`}
-            onPress={acceptRematch}
-            disabled={saving}
-            activeOpacity={0.85}
-          >
-            {saving ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text className="text-white font-semibold text-base">Find a new Penn Pal</Text>
-            )}
-          </TouchableOpacity>
-          <TouchableOpacity
-            className="items-center mt-5"
-            onPress={() => router.replace({ pathname: '/(app)/chat', params: { pairId } })}
-            disabled={saving}
-          >
-            <Text className="text-penn-muted text-sm">
-              Keep my current chat{unread > 0 ? ` (${unread} unread)` : ''}
-            </Text>
-          </TouchableOpacity>
+          <Button label={t('status.stale.findNew')} size="lg" loading={saving} onPress={acceptRematch} />
+          <View className="mt-3">
+            <Button
+              label={unread > 0 ? t('status.stale.keepUnread', { count: unread }) : t('status.stale.keep')}
+              accessibilityHint={t('status.stale.keepHint')}
+              variant="secondary"
+              disabled={saving}
+              onPress={() => router.replace({ pathname: '/(app)/chat', params: { pairId } })}
+            />
+          </View>
+          {signOutLink}
         </View>
-        {signOutLink}
-      </SafeAreaView>
+      </Screen>
     );
   }
 
   if (view.kind === 'needGradYear') {
     return (
-      <SafeAreaView className="flex-1 bg-penn-bg">
-        <View className="flex-1 px-6 justify-center">
-          <Text className="text-penn-text text-2xl font-bold mb-2">One last step</Text>
-          <Text className="text-penn-muted text-base mb-6">
-            We couldn't find your graduation year. Pick it below so we can match you with
-            someone in your class.
-          </Text>
-          <View className="flex-row flex-wrap gap-2 mb-2">
+      <Screen scroll>
+        <View className="flex-1 justify-center pt-16">
+          <Text variant="display" className="mb-2">{t('status.gradYear.title')}</Text>
+          <Text variant="body" tone="secondary" className="mb-6">{t('status.gradYear.body')}</Text>
+          <View
+            className="flex-row flex-wrap mb-2"
+            style={{ gap: 8 }}
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t('status.gradYear.groupLabel')}
+          >
             {YEAR_OPTIONS.map((year) => (
-              <TouchableOpacity
+              <Chip
                 key={year}
+                label={String(year)}
+                selected={selectedYear === year}
                 onPress={() => {
                   setSelectedYear(year);
                   setYearError('');
                 }}
-                className={`px-4 py-2.5 rounded-xl border ${
-                  selectedYear === year
-                    ? 'bg-penn-accent border-penn-accent'
-                    : 'bg-penn-surface border-penn-border'
-                }`}
-              >
-                <Text
-                  className={`text-sm font-medium ${
-                    selectedYear === year ? 'text-white' : 'text-penn-muted'
-                  }`}
-                >
-                  {year}
-                </Text>
-              </TouchableOpacity>
+              />
             ))}
           </View>
-          {yearError ? <Text className="text-red-400 text-xs mb-2">{yearError}</Text> : null}
-          <TouchableOpacity
-            className={`rounded-2xl py-4 items-center mt-6 ${
-              saving ? 'bg-penn-accent-muted' : 'bg-penn-accent'
-            }`}
-            onPress={submitGradYear}
-            disabled={saving}
-            activeOpacity={0.85}
-          >
-            {saving ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text className="text-white font-semibold text-base">Find my Penn Pal</Text>
-            )}
-          </TouchableOpacity>
+          {yearError ? (
+            <Text
+              variant="footnote"
+              tone="danger"
+              accessibilityRole="alert"
+              accessibilityLiveRegion="assertive"
+              className="mb-2"
+            >
+              {yearError}
+            </Text>
+          ) : null}
+          <View className="mt-6">
+            <Button label={t('status.gradYear.submit')} size="lg" loading={saving} onPress={submitGradYear} />
+          </View>
+          {signOutLink}
         </View>
-        {signOutLink}
-      </SafeAreaView>
+      </Screen>
     );
   }
 
   return (
-    <View className="flex-1 bg-penn-bg items-center justify-center gap-4">
-      <ActivityIndicator size="large" color="#7c6af7" />
-      <Text className="text-penn-muted text-sm">{view.label}</Text>
-    </View>
+    <Screen>
+      <View
+        className="flex-1 items-center justify-center"
+        style={{ gap: 16 }}
+        accessible
+        accessibilityLabel={view.label}
+        accessibilityLiveRegion="polite"
+      >
+        <ActivityIndicator size="large" color={colors.accent} />
+        <Text variant="footnote" tone="secondary">{view.label}</Text>
+      </View>
+    </Screen>
   );
 }
