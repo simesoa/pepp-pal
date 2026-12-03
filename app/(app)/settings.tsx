@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -8,12 +8,17 @@ import {
   Alert,
   ActivityIndicator,
   Linking,
+  TextInput,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { track } from '@/lib/analytics';
+import {
+  validatePasswordChange, changePassword,
+  validateEmailChange, requestEmailChange, downloadMyData,
+} from '@/lib/account';
 
 // Pull version info from app.json / app.config.js at build time
 const APP_VERSION    = Constants.expoConfig?.version ?? '1.0.0';
@@ -74,12 +79,80 @@ function SectionHeader({ title }: { title: string }) {
   );
 }
 
+function Field(props: React.ComponentProps<typeof TextInput>) {
+  return (
+    <TextInput
+      placeholderTextColor="#6b6b80"
+      autoCapitalize="none"
+      className="bg-penn-card border border-penn-border rounded-xl px-4 py-3 text-penn-text mb-2"
+      {...props}
+    />
+  );
+}
+
 // ── Screen ────────────────────────────────────────────────────────────────────
 
 export default function SettingsScreen() {
   const router = useRouter();
   const { isAdmin } = useAuth();
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [email, setEmail] = useState('');
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [panel, setPanel] = useState<'none' | 'password' | 'email'>('none');
+  const [curPw, setCurPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [confPw, setConfPw] = useState('');
+  const [newEmail, setNewEmail] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      setEmail(data.user?.email ?? '');
+      setPendingEmail(data.user?.new_email ?? null);
+    });
+  }, []);
+
+  function togglePanel(p: 'password' | 'email') {
+    setPanel((cur) => (cur === p ? 'none' : p));
+    setFormError(null);
+    setCurPw(''); setNewPw(''); setConfPw(''); setNewEmail('');
+  }
+
+  async function submitPassword() {
+    const v = validatePasswordChange(curPw, newPw, confPw);
+    if (v) return setFormError(v);
+    setBusy(true);
+    const err = await changePassword(email, curPw, newPw);
+    setBusy(false);
+    if (err) return setFormError(err);
+    togglePanel('password');
+    Alert.alert('Password updated', 'Your password has been changed.');
+  }
+
+  async function submitEmail() {
+    const v = validateEmailChange(newEmail, email);
+    if (v) return setFormError(v);
+    setBusy(true);
+    const err = await requestEmailChange(newEmail);
+    setBusy(false);
+    if (err) return setFormError(err);
+    setPendingEmail(newEmail.trim().toLowerCase());
+    togglePanel('email');
+    Alert.alert('Check your inbox', 'We sent a confirmation link. Your email changes once you confirm it.');
+  }
+
+  async function handleDownloadData() {
+    setBusy(true);
+    try {
+      const err = await downloadMyData();
+      if (err) Alert.alert('Could not export data', err);
+    } catch (e: unknown) {
+      Alert.alert('Could not export data', e instanceof Error ? e.message : 'Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handleSignOut() {
     Alert.alert('Sign out', 'Are you sure?', [
@@ -157,6 +230,43 @@ export default function SettingsScreen() {
         {/* Account */}
         <SectionHeader title="Account" />
         <View className="bg-penn-surface rounded-2xl px-4">
+          <SettingsRow
+            label="Change password"
+            onPress={() => togglePanel('password')}
+          />
+          {panel === 'password' && (
+            <View className="pb-4">
+              <Field placeholder="Current password" secureTextEntry value={curPw} onChangeText={setCurPw} autoComplete="current-password" />
+              <Field placeholder="New password (8+ characters)" secureTextEntry value={newPw} onChangeText={setNewPw} autoComplete="new-password" />
+              <Field placeholder="Confirm new password" secureTextEntry value={confPw} onChangeText={setConfPw} autoComplete="new-password" />
+              {formError ? <Text className="text-red-400 text-xs mb-2">{formError}</Text> : null}
+              <TouchableOpacity className="bg-penn-accent rounded-xl py-3 items-center" onPress={submitPassword} disabled={busy}>
+                <Text className="text-white font-semibold">{busy ? 'Saving…' : 'Update password'}</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+          <SettingsRow
+            label="Change email"
+            sublabel={pendingEmail ? `Pending confirmation: ${pendingEmail}` : email || undefined}
+            onPress={() => togglePanel('email')}
+          />
+          {panel === 'email' && (
+            <View className="pb-4">
+              <Field placeholder="you@university.edu" keyboardType="email-address" value={newEmail} onChangeText={setNewEmail} autoComplete="email" />
+              {formError ? <Text className="text-red-400 text-xs mb-2">{formError}</Text> : null}
+              <TouchableOpacity className="bg-penn-accent rounded-xl py-3 items-center" onPress={submitEmail} disabled={busy}>
+                <Text className="text-white font-semibold">{busy ? 'Sending…' : 'Send confirmation link'}</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+          {/* TODO(push worker B): mount <NotificationSettings /> from
+              components/NotificationSettings.tsx here once it lands on the base branch. */}
+          <SettingsRow
+            label="Download my data"
+            sublabel="A JSON copy of your profile, messages you sent, reports and activity"
+            onPress={handleDownloadData}
+            disabled={busy}
+          />
           <SettingsRow label="Sign out" onPress={handleSignOut} />
           <SettingsRow
             label="Delete account"
@@ -215,6 +325,11 @@ export default function SettingsScreen() {
         {/* About */}
         <SectionHeader title="About Penn Pal" />
         <View className="bg-penn-surface rounded-2xl px-4">
+          <SettingsRow
+            label="How Penn Pal works"
+            sublabel="Anonymity, the identity filter, safety and the reveal"
+            onPress={() => router.push('/(app)/onboarding?replay=1')}
+          />
           <SettingsRow
             label="What is Penn Pal?"
             sublabel="One anonymous partner. Your whole college journey."

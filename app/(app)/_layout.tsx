@@ -1,8 +1,10 @@
 import { Stack } from 'expo-router';
 import { useNotifications } from '@/hooks/useNotifications';
+import { useOnboardingGate } from '@/hooks/useOnboardingGate';
 
 export default function AppLayout() {
   useNotifications();
+  useOnboardingGate(); // first-run redirect to /onboarding (see docs/SENDOFF.md)
   return (
     <Stack
       screenOptions={{
@@ -15,6 +17,7 @@ export default function AppLayout() {
       <Stack.Screen name="waiting" />
       <Stack.Screen name="chat" />
       <Stack.Screen name="settings" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="onboarding" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="banned" />
       <Stack.Screen name="policy/privacy" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="policy/terms" options={{ animation: 'slide_from_right' }} />
