@@ -308,3 +308,30 @@ Prereq: migrations 004 and 006 applied. Keep DevTools → Console open; every fa
 | 13M | Insert policy hardening (006) | In SQL/REST as a user, insert own row with `is_admin=true` | Rejected by RLS |
 
 Debugging tip: `select id, email, raw_user_meta_data from auth.users where id not in (select id from public.users);` lists orphaned auth users. Migration 006 backfills those that have a valid `grad_year` in metadata.
+
+---
+
+## 20. Moderation & Safety (migration 010)
+
+Prereq: migration 010 applied; two matched users A/B and one admin. Admin RPCs must fail for non-admins (`Forbidden: admin access required`).
+
+| # | Scenario | Steps | Expected |
+|---|----------|-------|----------|
+| 20A | Message rate limit (per minute) | As A, send 21 messages within 60s (SQL insert loop or fast taps) | 21st insert fails with SQLSTATE `PP429`, message `rate_limited:message:<secs>`; `mapModerationError` yields a friendly "a little fast" text |
+| 20B | Message rate limit recovers | Wait the retry period, send again | Succeeds |
+| 20C | Report rate limit | File 6 reports within an hour | 6th fails with `rate_limited:report:<secs>` |
+| 20D | Register rate limit | `select check_rate_limit('register')` 11× in an hour as the same user | 11th raises `rate_limited:register:<secs>` |
+| 20E | Crisis flag created | As A send "I want to kill myself" | Message delivered normally; B sees nothing different; admin Safety tab shows an open flag with excerpt + pair |
+| 20F | Crisis false-negative sanity | Send "this exam is killing me" | No flag |
+| 20G | Safety tab handling | Mark handled / Dismiss / Reopen | Status changes; filter "Open only" hides handled; non-admin SQL `select * from safety_flags` returns 0 rows |
+| 20H | Client crisis detect | `matchesCrisisLanguage("I want to die")` true, `("killing time")` false | As expected (used by chat to open SafetyModal for the sender only) |
+| 20I | Evidence snapshot | A reports the conversation | `report_evidence` row with ≤50 messages labelled reporter/reported (no ids); report detail shows "from report snapshot" |
+| 20J | Report survives deletion | After 20I, B (reported) deletes account via Settings | Deletion succeeds; report + evidence remain; report detail still shows messages; reporter email shown as `deleted-user@deleted.invalid` only if the reporter was deleted |
+| 20K | Message-level report | Call `report_conversation(pair, 'abusive', <message_id>)` | Report detail highlights that message ("Reported message"); a message id from another pair is rejected |
+| 20L | Old two-arg report call | Existing chat menu report (no message id) | Still works |
+| 20M | Warn | Admin warns B | B sees a one-time modal on next app load; "I understand" dismisses; does not reappear after reload |
+| 20N | Mute | Admin mutes B for 24h | B's inserts fail with `PP403` / `muted_until:<iso>`; mapper shows "paused until …"; Users tab shows MUTED; Unmute restores sending |
+| 20O | Close conversation | Admin closes pair | Pair inactive, both users `waiting`, history kept |
+| 20P | Delete conversation | Admin deletes pair | Pair + messages gone; linked reports keep evidence |
+| 20Q | Audit log | `select * from admin_actions order by created_at desc` (or `admin_get_audit_log`) | One row per ban/unban/warn/mute/close/delete/report status/flag change |
+| 20R | Non-admin access | As a normal user call each `admin_*` RPC | All raise Forbidden |

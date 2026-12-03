@@ -186,6 +186,18 @@ Matching needs two accounts with the **same graduation year**. Use a normal wind
 | `2026260`–`8dd3a99` | Vercel web deployment + five build fixes |
 | `ed36d04`–`b58b71d` | Web auth flow: URL session detection, RPC replacing Edge Function, self-healing registration |
 
+## 14. Moderation & Safety (migration 010)
+
+Run `supabase/migrations/010_moderation.sql` (after 001–006; idempotent). Highlights:
+
+- **Rate limits** (`rate_limit_events`, `enforce_rate_limit()`): messages 20/min + 200/hr via a BEFORE INSERT trigger on `messages`; reports 5/hr + 15/day inside `report_conversation`; `check_rate_limit('register')` (10/hr, 30/day) is available for `register_and_match` — add `perform public.check_rate_limit('register');` at its top (owned by the matching migration 011; not wired here). Errors: SQLSTATE `PP429`, message `rate_limited:<action>:<secs>`.
+- **Mute**: `users.muted_until`; enforced in the same trigger (`PP403`, `muted_until:<iso>`).
+- **Crisis flags**: `detect_crisis_text()` (conservative phrase list, mirrored in `lib/crisisDetect.ts`) → `safety_flags` (admin-only via RPC). Never blocks or notifies the partner. Admin "Safety" tab.
+- **Report retention**: `reports` FKs are now `ON DELETE SET NULL`; `report_evidence` stores a pseudonymous snapshot (last 50 messages). `delete_my_account_full()` is unchanged and still works; reports and evidence survive deletion (reporter/reported ids become null). Direct inserts on `reports` are no longer allowed — use `report_conversation(p_pair_id, p_reason, p_message_id default null)`.
+- **Admin actions** (all call `assert_admin()` and write `admin_actions`): ban/unban, warn, mute/unmute, close and delete conversation (`admin_close_pair`, `admin_delete_pair`; no immediate rematch, so the same two aren't re-paired), `admin_get_audit_log`.
+- **Client**: `lib/moderation.ts` (`mapModerationError`, `reportConversation`, `getMyMuteUntil`, warnings), `lib/crisisDetect.ts` (`matchesCrisisLanguage`), `components/WarningNotice.tsx` (mounted in `app/(app)/_layout.tsx`).
+- **Integration still needed by other owners**: chat (`useChat`/`chat.tsx`) should call `mapModerationError(error).message` on failed sends and open `SafetyModal` when `matchesCrisisLanguage(text)` for the sender's own message; ChatMenuModal may switch to `reportConversation(pairId, reason, messageId)` and use `mapModerationError` for report failures.
+
 ---
 
 *Questions the docs don't answer are probably answered by the code — it's small, typed, and commented where it needs to be. Start at `app/_layout.tsx` and follow the routes.*

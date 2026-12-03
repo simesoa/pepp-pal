@@ -14,12 +14,16 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
+import { ModerationActions } from '@/components/admin/ModerationActions';
+import type { ReportEvidence } from '@/lib/moderation';
 
 type ReportStatus = 'open' | 'reviewed' | 'resolved' | 'dismissed';
 
 interface AdminMessage {
   id: string;
   sender_id: string;
+  /** Pseudonymous label when shown from the evidence snapshot. */
+  who?: 'reporter' | 'reported';
   content: string;
   created_at: string;
 }
@@ -54,15 +58,34 @@ export default function ReportDetailScreen() {
   );
   const [updating, setUpdating] = useState(false);
 
+  const [evidence, setEvidence] = useState<ReportEvidence | null>(null);
+
+  // Prefer the evidence snapshot (survives account deletion); fall back to live messages.
   useEffect(() => {
-    if (!pairId) return;
-    supabase
-      .rpc('admin_get_report_messages', { p_pair_id: pairId, p_limit: 50 })
-      .then(({ data, error }) => {
-        if (!error && data) setMessages(data as AdminMessage[]);
-        setLoadingMsgs(false);
-      });
-  }, [pairId]);
+    let cancelled = false;
+    (async () => {
+      const { data: ev } = await supabase.rpc('admin_get_report_evidence', { p_report_id: id });
+      const row = (Array.isArray(ev) ? ev[0] : ev) as ReportEvidence | undefined;
+      if (cancelled) return;
+      if (row) setEvidence(row);
+      if (row && row.snapshot && row.snapshot.length > 0) {
+        setMessages(
+          [...row.snapshot]
+            .reverse()
+            .map((m) => ({ id: m.id, sender_id: '', who: m.who, content: m.content, created_at: m.created_at })),
+        );
+      } else if (pairId) {
+        const { data, error } = await supabase.rpc('admin_get_report_messages', {
+          p_pair_id: pairId, p_limit: 50,
+        });
+        if (!cancelled && !error && data) setMessages(data as AdminMessage[]);
+      }
+      if (!cancelled) setLoadingMsgs(false);
+    })();
+    return () => { cancelled = true; };
+  }, [id, pairId]);
+
+  const reportedMessageId = evidence?.message_id ?? null;
 
   async function updateStatus(newStatus: ReportStatus) {
     setUpdating(true);
@@ -144,9 +167,15 @@ export default function ReportDetailScreen() {
           </View>
         ) : null}
 
+        <ModerationActions
+          userId={evidence?.reported_user_id ?? null}
+          pairId={evidence?.pair_id ?? (pairId || null)}
+          onDone={() => router.back()}
+        />
+
         {/* Messages */}
         <Text className="text-penn-muted text-xs uppercase tracking-wider mb-3">
-          Recent messages (newest first)
+          Recent messages (newest first){evidence?.captured_at ? ' · from report snapshot' : ''}
         </Text>
 
         {loadingMsgs ? (
@@ -155,14 +184,23 @@ export default function ReportDetailScreen() {
           <Text className="text-penn-muted text-[14px]">No messages found for this pair.</Text>
         ) : (
           <View className="gap-y-3">
-            {messages.map((msg) => (
-              <View key={msg.id} className="bg-penn-surface rounded-xl p-3">
+            {messages.map((msg) => {
+              const highlighted = msg.id === reportedMessageId;
+              return (
+              <View
+                key={msg.id}
+                className={`rounded-xl p-3 ${highlighted ? 'bg-red-900/30 border border-red-700' : 'bg-penn-surface'}`}
+              >
+                {highlighted && (
+                  <Text className="text-red-400 text-[11px] font-bold uppercase mb-1">Reported message</Text>
+                )}
                 <Text className="text-penn-muted text-[11px] mb-1 font-mono">
-                  {msg.sender_id.slice(0, 8)}… · {formatDateFull(msg.created_at)}
+                  {msg.who ?? `${msg.sender_id.slice(0, 8)}…`} · {formatDateFull(msg.created_at)}
                 </Text>
                 <Text className="text-penn-text text-[14px] leading-5">{msg.content}</Text>
               </View>
-            ))}
+              );
+            })}
           </View>
         )}
 
