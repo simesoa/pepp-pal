@@ -4,6 +4,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { ChatMessage, ConnectionState } from '@/types/chat';
 import { OutboxItem, loadOutbox, saveOutbox, newClientId } from '@/lib/chatOutbox';
+import { mapModerationError } from '@/lib/moderation';
 import { notifyUnreadChanged } from '@/hooks/useUnread';
 
 export const PAGE_SIZE = 30;
@@ -110,8 +111,13 @@ export function useChat(pairId: string | null, userId: string | null): UseChatRe
         } else if (isNetworkError(error)) {
           break; // offline: keep queued, retry on reconnect
         } else {
+          // Any server-side rejection (muted PP403, rate limited PP429, RLS, ...)
+          // is permanent for this attempt: mark failed (never auto-retried);
+          // the user can tap Retry once the limit/mute has passed.
+          const mod = mapModerationError(error);
+          const failReason = mod.kind === 'unknown' ? undefined : mod.message;
           updateOutbox((p) =>
-            p.map((i) => (i.clientId === item.clientId ? { ...i, status: 'failed' } : i)),
+            p.map((i) => (i.clientId === item.clientId ? { ...i, status: 'failed', failReason } : i)),
           );
         }
       }
@@ -428,6 +434,7 @@ export function useChat(pairId: string | null, userId: string | null): UseChatRe
         created_at: i.createdAt,
         client_id: i.clientId,
         status: i.status,
+        failReason: i.failReason,
       }));
     return [...serverMsgs, ...pending];
   }, [serverMsgs, outbox, pairId, userId]);

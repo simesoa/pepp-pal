@@ -5,6 +5,8 @@ export interface OutboxItem {
   content: string;
   createdAt: string;
   status: 'queued' | 'failed';
+  /** Why a send failed permanently (e.g. muted / rate limited). */
+  failReason?: string;
 }
 
 const key = (pairId: string, userId: string) => `@pennpal:outbox:${pairId}:${userId}`;

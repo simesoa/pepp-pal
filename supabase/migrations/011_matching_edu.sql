@@ -226,6 +226,9 @@ begin
     raise exception 'Invalid grad_year: %', p_grad_year;
   end if;
 
+  -- Migration 010 rate limit (10/hour, 30/day) – was never wired in by 010.
+  perform public.check_rate_limit('register');
+
   select email into v_email from auth.users where id = v_uid;
 
   v_problem := public.email_domain_problem(v_email);
@@ -367,6 +370,13 @@ begin
   if v_ref is not null then
     v_silent := floor(extract(epoch from (now() - v_ref)) / 86400)::int;
     v_stale := v_silent >= coalesce(v_days, 30);
+    -- A completed graduation reveal (migration 008: both users opted in) is
+    -- final; never treat that pair as stale / auto-rematch it.
+    if v_stale and (select count(*) from public.pair_reveals r
+                    join public.users uu on uu.id = auth.uid()
+                    where r.pair_id = uu.pair_id) >= 2 then
+      v_stale := false;
+    end if;
   end if;
   return json_build_object('stale', v_stale, 'days_silent', v_silent);
 end;
@@ -447,6 +457,7 @@ begin
     select id from public.pairs
     where active = true
       and coalesce(last_message_at, created_at) < now() - make_interval(days => v_days)
+      and (select count(*) from public.pair_reveals r where r.pair_id = pairs.id) < 2
     for update skip locked
   loop
     perform public._rematch_pair(r.id);

@@ -186,7 +186,11 @@ revoke all on function public.check_rate_limit(text) from public, anon;
 grant execute on function public.check_rate_limit(text) to authenticated;
 
 -- Messages: mute check + rate limit (20/min, 200/hour)
-create or replace function public.messages_before_insert()
+-- NOTE: deliberately a NEW function name. Migration 009 owns
+-- public.messages_before_insert() (client_id / edited_at / deleted_at guard);
+-- redefining it here made 009's trigger run the rate limiter too (counting each
+-- message twice) and dropped 009's guard.
+create or replace function public.messages_enforce_moderation()
 returns trigger
 language plpgsql security definer set search_path = public
 as $$
@@ -206,7 +210,7 @@ $$;
 drop trigger if exists trg_messages_before_insert on public.messages;
 create trigger trg_messages_before_insert
   before insert on public.messages
-  for each row execute function public.messages_before_insert();
+  for each row execute function public.messages_enforce_moderation();
 
 -- ──────────────────────────────────────────────────────────────
 -- 2. Crisis detection

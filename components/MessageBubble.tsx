@@ -84,7 +84,9 @@ function MessageBubbleBase({
       <View className="flex-row items-center mt-1 px-1 gap-x-2">
         {message.status === 'failed' ? (
           <>
-            <Text className="text-[11px] text-red-400">Not sent</Text>
+            <Text className="text-[11px] text-red-400 flex-shrink">
+              {message.failReason ? `Not sent — ${message.failReason}` : 'Not sent'}
+            </Text>
             <TouchableOpacity onPress={() => message.client_id && onRetry?.(message.client_id)}>
               <Text className="text-[11px] text-penn-accent font-semibold">Retry</Text>
             </TouchableOpacity>

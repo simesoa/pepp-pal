@@ -132,7 +132,11 @@ begin
   if char_length(v_content) = 0 or char_length(v_content) > 2000 then
     raise exception 'invalid content' using errcode = '22023';
   end if;
-  if public.identity_filter_blocked(v_content) then
+  -- Graduation reveal (migration 008): once BOTH users opted in, the identity
+  -- filter is relaxed for the pair (client mirrors this via filter_relaxed), so
+  -- edits must not be re-blocked server-side.
+  if public.identity_filter_blocked(v_content)
+     and (select count(*) from public.pair_reveals r where r.pair_id = v_msg.pair_id) < 2 then
     raise exception 'identity_filter' using errcode = 'P0001';
   end if;
 

@@ -9,6 +9,8 @@ export interface ChatMessage extends Message {
   deleted_at?: string | null;
   /** Present only for messages not yet confirmed by the server. */
   status?: OutgoingStatus;
+  /** Human-readable reason when status === 'failed' (muted / rate limited). */
+  failReason?: string;
 }
 
 export type ConnectionState = 'connected' | 'reconnecting';
