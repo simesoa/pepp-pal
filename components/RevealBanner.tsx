@@ -1,7 +1,9 @@
 import React, { useEffect } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useRevealStatus } from '@/hooks/useRevealStatus';
+import { Button, Card, Icon, Text } from '@/components/ui';
+import { t } from '@/lib/i18n';
 
 interface RevealBannerProps {
   pairId: string;
@@ -22,25 +24,38 @@ export function RevealBanner({ pairId, onRelaxedChange }: RevealBannerProps) {
   if (!status || !status.available) return null;
   if (status.revealed && status.confirmed) return null;
 
-  let text = 'Graduation reveal is open. Want to know who your Penn Pal is?';
-  let cta = 'Learn more';
+  let text = t('reveal.banner.open');
+  let cta = t('reveal.banner.openCta');
+  let tone: 'butter' | 'accentSoft' | 'mint' = 'butter';
   if (status.revealed) {
-    text = "You've both opted in. Your Penn Pal's details are ready.";
-    cta = 'View';
+    text = t('reveal.banner.ready');
+    cta = t('reveal.banner.readyCta');
+    tone = 'mint';
   } else if (status.my_opted_in) {
-    text = "You've opted in. Waiting for your Penn Pal.";
-    cta = 'Review';
+    text = t('reveal.banner.waiting');
+    cta = t('reveal.banner.waitingCta');
+    tone = 'accentSoft';
   }
 
+  const fg = tone === 'accentSoft' ? 'text-primary' : 'text-ink';
   return (
-    <View className="mx-4 mt-3 bg-penn-accent/10 border border-penn-accent rounded-2xl px-4 py-3 flex-row items-center justify-between">
-      <Text className="text-penn-text text-[13px] flex-1 leading-5">{text}</Text>
-      <TouchableOpacity
-        className="ml-3 bg-penn-accent rounded-xl px-3 py-2"
-        onPress={() => router.push({ pathname: '/(app)/reveal', params: { pairId } })}
-      >
-        <Text className="text-white text-[12px] font-semibold">{cta}</Text>
-      </TouchableOpacity>
+    <View className="mx-4 mt-3" accessibilityLiveRegion="polite">
+      <Card tone={tone} variant="flat">
+        <View className="p-3.5 flex-row items-center">
+          <View className="mr-3"><Icon name="sparkle" size={22} color={tone === 'accentSoft' ? 'text' : 'ink'} /></View>
+          <Text variant="footnote" tone="inherit" className={`flex-1 ${fg}`}>{text}</Text>
+          <View className="ml-3">
+            <Button
+              label={cta}
+              size="md"
+              fullWidth={false}
+              variant="primary"
+              accessibilityHint={t('reveal.banner.ctaHint')}
+              onPress={() => router.push({ pathname: '/(app)/reveal', params: { pairId } })}
+            />
+          </View>
+        </View>
+      </Card>
     </View>
   );
 }
