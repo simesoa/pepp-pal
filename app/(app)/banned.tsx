@@ -9,6 +9,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import { track } from '@/lib/analytics';
 import { SUPPORT_MAILTO } from '@/lib/config';
+import { signOutWithCleanup } from '@/lib/notifications';
 
 export default function BannedScreen() {
   useEffect(() => {
@@ -16,7 +17,7 @@ export default function BannedScreen() {
   }, []);
 
   async function handleSignOut() {
-    await supabase.auth.signOut();
+    await signOutWithCleanup();
   }
 
   return (

@@ -33,6 +33,8 @@ import {
   registerUser,
   MIN_GRAD_YEAR,
 } from '@/lib/registration';
+import { signOutWithCleanup } from '@/lib/notifications';
+import { useUnread } from '@/hooks/useUnread';
 
 type ViewState =
   | { kind: 'loading'; label: string }
@@ -49,6 +51,8 @@ export default function StatusScreen() {
   const router = useRouter();
   const { userId } = useAuth();
   const [view, setView] = useState<ViewState>({ kind: 'loading', label: 'Loading…' });
+  // Unread badge on the "Keep my current chat" entry (only needed in the stale view)
+  const { count: unread } = useUnread(view.kind === 'stale');
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const [yearError, setYearError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -189,7 +193,7 @@ export default function StatusScreen() {
 
   const signOutLink = (
     <View className="pb-8 items-center">
-      <TouchableOpacity onPress={() => supabase.auth.signOut()}>
+      <TouchableOpacity onPress={() => signOutWithCleanup()}>
         <Text className="text-penn-muted text-sm">Sign out</Text>
       </TouchableOpacity>
     </View>
@@ -238,7 +242,9 @@ export default function StatusScreen() {
             onPress={() => router.replace({ pathname: '/(app)/chat', params: { pairId } })}
             disabled={saving}
           >
-            <Text className="text-penn-muted text-sm">Keep my current chat</Text>
+            <Text className="text-penn-muted text-sm">
+              Keep my current chat{unread > 0 ? ` (${unread} unread)` : ''}
+            </Text>
           </TouchableOpacity>
         </View>
         {signOutLink}

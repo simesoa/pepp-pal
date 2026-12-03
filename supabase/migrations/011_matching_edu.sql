@@ -457,7 +457,7 @@ begin
     select id from public.pairs
     where active = true
       and coalesce(last_message_at, created_at) < now() - make_interval(days => v_days)
-      and (select count(*) from public.pair_reveals r where r.pair_id = pairs.id) < 2
+      and (select count(*) from public.pair_reveals pr where pr.pair_id = pairs.id) < 2
     for update skip locked
   loop
     perform public._rematch_pair(r.id);

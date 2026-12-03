@@ -265,7 +265,9 @@ export async function registerUser(
     .from('users')
     .upsert(
       { id: userId, email, grad_year: gradYear, prompt, status: 'waiting' },
-      { onConflict: 'id', ignoreDuplicates: false },
+      // Insert-only recovery: migration 014 revokes client UPDATE on users,
+      // and an existing row needs no change (register_and_match owns updates).
+      { onConflict: 'id', ignoreDuplicates: true },
     );
   if (!upsertErr) return null;
   logSupabaseError('direct insert into users', upsertErr);

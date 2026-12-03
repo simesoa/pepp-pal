@@ -20,6 +20,7 @@ import {
   validatePasswordChange, changePassword,
   validateEmailChange, requestEmailChange, downloadMyData,
 } from '@/lib/account';
+import { signOutWithCleanup } from '@/lib/notifications';
 
 // Pull version info from app.json / app.config.js at build time
 const APP_VERSION    = Constants.expoConfig?.version ?? '1.0.0';
@@ -162,7 +163,7 @@ export default function SettingsScreen() {
         text: 'Sign out',
         style: 'destructive',
         onPress: async () => {
-          await supabase.auth.signOut();
+          await signOutWithCleanup();
           router.replace('/(auth)/welcome');
         },
       },
@@ -196,7 +197,7 @@ export default function SettingsScreen() {
         if (fnError) throw fnError;
       }
       track('account_deleted');
-      await supabase.auth.signOut();
+      await signOutWithCleanup();
       router.replace('/(auth)/welcome');
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Deletion failed. Please try again or contact support.';
