@@ -1,41 +1,35 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Text, View } from 'react-native';
+import { Animated, View } from 'react-native';
+import { Banner } from '@/components/ui';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 interface IdentityWarningBannerProps {
   visible: boolean;
   message: string;
 }
 
+/** Transient inline error above the composer. Announced assertively (Banner tone="danger" is an alert). */
 export function IdentityWarningBanner({ visible, message }: IdentityWarningBannerProps) {
+  const reduced = useReducedMotion();
   const opacity = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(-10)).current;
 
   useEffect(() => {
-    if (visible) {
-      Animated.parallel([
-        Animated.timing(opacity, { toValue: 1, duration: 200, useNativeDriver: true }),
-        Animated.timing(translateY, { toValue: 0, duration: 200, useNativeDriver: true }),
-      ]).start();
-    } else {
-      Animated.parallel([
-        Animated.timing(opacity, { toValue: 0, duration: 150, useNativeDriver: true }),
-        Animated.timing(translateY, { toValue: -10, duration: 150, useNativeDriver: true }),
-      ]).start();
-    }
-  }, [visible, opacity, translateY]);
+    const to = visible ? 1 : 0;
+    const dur = reduced ? 0 : visible ? 200 : 150;
+    Animated.parallel([
+      Animated.timing(opacity, { toValue: to, duration: dur, useNativeDriver: true }),
+      Animated.timing(translateY, { toValue: visible ? 0 : -10, duration: dur, useNativeDriver: true }),
+    ]).start();
+  }, [visible, reduced, opacity, translateY]);
 
   if (!visible) return null;
 
   return (
-    <Animated.View
-      style={{ opacity, transform: [{ translateY }] }}
-      className="mx-4 mb-2"
-    >
-      <View className="bg-red-900/80 border border-red-700 rounded-xl px-4 py-3 flex-row items-center">
-        <Text className="text-red-200 text-[13px] leading-5 flex-1">
-          {message}
-        </Text>
-      </View>
-    </Animated.View>
+    <View className="mx-4 mb-2">
+      <Animated.View style={{ opacity, transform: [{ translateY }] }}>
+        <Banner tone="danger" message={message} />
+      </Animated.View>
+    </View>
   );
 }

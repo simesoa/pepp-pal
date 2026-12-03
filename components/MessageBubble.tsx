@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, Pressable, Modal, TouchableOpacity } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { ChatMessage, EDIT_WINDOW_MS } from '@/types/chat';
+import { Button, Sheet, Text, MessageBubble as Bubble } from '@/components/ui';
+import type { BubbleStatus } from '@/components/ui';
+import { t } from '@/lib/i18n';
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -43,135 +46,150 @@ function MessageBubbleBase({
 
   const deleted = !!message.deleted_at;
   const pending = !!message.status;
+  const failed = message.status === 'failed';
   const canEdit = isSelf && !!onEdit && isEditable(message);
   const canDelete = isSelf && !!onDelete && !deleted && !pending;
   const canReport = !isSelf && !!onReportMessage && !deleted;
   const hasMenu = canEdit || canDelete || canReport;
+
+  const status: BubbleStatus = deleted
+    ? 'deleted'
+    : failed
+      ? 'failed'
+      : message.status === 'queued'
+        ? 'pending'
+        : 'sent';
 
   function closeMenu() {
     setMenuOpen(false);
     setConfirmDelete(false);
   }
 
+  const who = isSelf ? t('chat.message.you') : t('chat.message.them');
+  const time = formatTime(message.created_at);
+  const spoken = deleted
+    ? `${who}: ${t('chat.message.deleted')}`
+    : `${who}: ${message.content}${message.edited_at ? `, ${t('chat.message.edited')}` : ''}, ${time}${
+        isSelf && showSeen ? `, ${t('chat.message.seen')}` : ''
+      }`;
+
+  const actions = [
+    canEdit ? { name: 'edit', label: t('chat.message.menu.edit') } : null,
+    canDelete ? { name: 'delete', label: t('chat.message.menu.delete') } : null,
+    canReport ? { name: 'report', label: t('chat.message.menu.report') } : null,
+  ].filter((a): a is { name: string; label: string } => !!a);
+
+  const bubble = (
+    <Bubble
+      text={message.content}
+      isSelf={isSelf}
+      status={status}
+      time={time}
+      edited={!deleted && !!message.edited_at}
+      onRetry={() => message.client_id && onRetry?.(message.client_id)}
+      onLongPress={hasMenu ? () => setMenuOpen(true) : undefined}
+    />
+  );
+
   return (
-    <View
-      className={`mb-3 max-w-[78%] ${isSelf ? 'self-end items-end' : 'self-start items-start'}`}
-    >
-      <Text className="text-xs text-penn-muted mb-1 px-1">
-        {isSelf ? 'You' : 'Your Penn Pal'}
-      </Text>
-
-      <Pressable
-        onLongPress={hasMenu ? () => setMenuOpen(true) : undefined}
-        delayLongPress={350}
-        accessibilityHint={hasMenu ? 'Long press for message actions' : undefined}
-      >
+    <View className={isSelf ? 'items-end' : 'items-start'}>
+      {hasMenu && !failed ? (
+        // One focusable node for screen readers, with the long-press menu exposed as custom actions.
         <View
-          className={`rounded-2xl px-4 py-3 ${
-            isSelf ? 'bg-penn-accent rounded-br-sm' : 'bg-penn-card rounded-bl-sm'
-          } ${pending ? 'opacity-60' : ''}`}
+          accessible
+          accessibilityLabel={spoken}
+          accessibilityHint={t('chat.message.actionsHint')}
+          accessibilityActions={actions}
+          onAccessibilityAction={(e) => {
+            const n = e.nativeEvent.actionName;
+            if (n === 'edit') onEdit?.(message);
+            else if (n === 'delete') {
+              setMenuOpen(true);
+              setConfirmDelete(true);
+            }
+            else if (n === 'report') onReportMessage?.(message.id);
+          }}
+          className={isSelf ? 'self-end' : 'self-start'}
         >
-          <Text
-            className={`text-penn-text text-[15px] leading-[22px] ${
-              deleted ? 'italic opacity-70' : ''
-            }`}
-          >
-            {deleted ? 'Message deleted' : message.content}
-          </Text>
+          <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+            {bubble}
+          </View>
         </View>
-      </Pressable>
-
-      <View className="flex-row items-center mt-1 px-1 gap-x-2">
-        {message.status === 'failed' ? (
-          <>
-            <Text className="text-[11px] text-red-400 flex-shrink">
-              {message.failReason ? `Not sent — ${message.failReason}` : 'Not sent'}
-            </Text>
-            <TouchableOpacity onPress={() => message.client_id && onRetry?.(message.client_id)}>
-              <Text className="text-[11px] text-penn-accent font-semibold">Retry</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => message.client_id && onDiscard?.(message.client_id)}>
-              <Text className="text-[11px] text-penn-muted">Delete</Text>
-            </TouchableOpacity>
-          </>
-        ) : message.status === 'queued' ? (
-          <Text className="text-[11px] text-penn-muted">Sending…</Text>
-        ) : (
-          <>
-            <Text className="text-[11px] text-penn-muted">{formatTime(message.created_at)}</Text>
-            {!deleted && message.edited_at ? (
-              <Text className="text-[11px] text-penn-muted">· edited</Text>
-            ) : null}
-            {isSelf && showSeen ? (
-              <Text className="text-[11px] text-penn-muted">· Seen</Text>
-            ) : null}
-          </>
-        )}
-      </View>
-
-      {menuOpen && (
-        <Modal transparent animationType="fade" visible onRequestClose={closeMenu}>
-          <Pressable
-            className="flex-1 bg-black/60 items-center justify-center px-8"
-            onPress={closeMenu}
-          >
-            <Pressable className="w-full max-w-[320px] bg-penn-surface border border-penn-border rounded-2xl overflow-hidden">
-              {confirmDelete ? (
-                <>
-                  <Text className="text-penn-text text-[15px] px-5 pt-5 pb-3">
-                    Delete this message for both of you?
-                  </Text>
-                  <TouchableOpacity
-                    className="px-5 py-4 border-t border-penn-border"
-                    onPress={() => {
-                      closeMenu();
-                      onDelete?.(message);
-                    }}
-                  >
-                    <Text className="text-red-400 text-[15px] font-semibold">Delete</Text>
-                  </TouchableOpacity>
-                </>
-              ) : (
-                <>
-                  {canEdit && (
-                    <TouchableOpacity
-                      className="px-5 py-4"
-                      onPress={() => {
-                        closeMenu();
-                        onEdit?.(message);
-                      }}
-                    >
-                      <Text className="text-penn-text text-[15px]">Edit</Text>
-                    </TouchableOpacity>
-                  )}
-                  {canDelete && (
-                    <TouchableOpacity
-                      className="px-5 py-4 border-t border-penn-border"
-                      onPress={() => setConfirmDelete(true)}
-                    >
-                      <Text className="text-red-400 text-[15px]">Delete</Text>
-                    </TouchableOpacity>
-                  )}
-                  {canReport && (
-                    <TouchableOpacity
-                      className="px-5 py-4"
-                      onPress={() => {
-                        closeMenu();
-                        onReportMessage?.(message.id);
-                      }}
-                    >
-                      <Text className="text-penn-text text-[15px]">Report message</Text>
-                    </TouchableOpacity>
-                  )}
-                </>
-              )}
-              <TouchableOpacity className="px-5 py-4 border-t border-penn-border" onPress={closeMenu}>
-                <Text className="text-penn-muted text-[15px]">Cancel</Text>
-              </TouchableOpacity>
-            </Pressable>
-          </Pressable>
-        </Modal>
+      ) : (
+        bubble
       )}
+
+      {failed ? (
+        <View className="flex-row items-center -mt-1 mb-3 px-1">
+          {message.failReason ? (
+            <Text variant="caption" tone="danger" className="flex-shrink mr-2">
+              {t('chat.message.notSentReason', { reason: message.failReason })}
+            </Text>
+          ) : null}
+          <Pressable
+            onPress={() => message.client_id && onDiscard?.(message.client_id)}
+            accessibilityRole="button"
+            accessibilityLabel={t('chat.message.discardA11y')}
+            className="min-h-touch min-w-touch items-center justify-center px-2"
+          >
+            <Text variant="footnote" tone="secondary">{t('chat.message.discard')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {isSelf && showSeen && !pending && !deleted ? (
+        <Text variant="caption" tone="secondary" className="-mt-2 mb-3 px-1">
+          {t('chat.message.seen')}
+        </Text>
+      ) : null}
+
+      <Sheet visible={menuOpen} onClose={closeMenu} title={t('chat.message.menu.title')}>
+        {confirmDelete ? (
+          <View style={{ gap: 12 }}>
+            <Text variant="body">{t('chat.message.menu.confirmDelete')}</Text>
+            <Button
+              label={t('chat.message.menu.delete')}
+              variant="danger"
+              onPress={() => {
+                closeMenu();
+                onDelete?.(message);
+              }}
+            />
+            <Button label={t('chat.message.menu.cancel')} variant="secondary" onPress={closeMenu} />
+          </View>
+        ) : (
+          <View style={{ gap: 12 }}>
+            {canEdit ? (
+              <Button
+                label={t('chat.message.menu.edit')}
+                variant="secondary"
+                onPress={() => {
+                  closeMenu();
+                  onEdit?.(message);
+                }}
+              />
+            ) : null}
+            {canDelete ? (
+              <Button
+                label={t('chat.message.menu.delete')}
+                variant="danger"
+                onPress={() => setConfirmDelete(true)}
+              />
+            ) : null}
+            {canReport ? (
+              <Button
+                label={t('chat.message.menu.report')}
+                variant="secondary"
+                onPress={() => {
+                  closeMenu();
+                  onReportMessage?.(message.id);
+                }}
+              />
+            ) : null}
+            <Button label={t('chat.message.menu.cancel')} variant="ghost" onPress={closeMenu} />
+          </View>
+        )}
+      </Sheet>
     </View>
   );
 }
