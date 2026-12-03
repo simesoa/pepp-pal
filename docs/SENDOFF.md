@@ -63,7 +63,16 @@ Project ref in use during development: `oifcgldvfpyqwxuptyix`.
    4. `migrations/003_analytics.sql` — `analytics_events`, `log_event()`, `admin_get_pilot_stats()`
    5. `migrations/004_web_rpc.sql` — `register_and_match()` (replaces the match-user Edge Function for web)
    6. `migrations/005_delete_account_rpc.sql` — `delete_my_account_full()` (replaces the delete-account Edge Function for web; authenticated-only)
-   7. `migrations/011_matching_edu.sql` — .edu verification, match prefs, stale-pair re-matching (see §Matching & .edu)
+   7. `migrations/006_registration_recovery.sql` — orphaned-auth-user backfill, `register_from_metadata()`
+   8. `migrations/007_push_notifications.sql` — push tokens/prefs + triggers (enable the `pg_net` extension first)
+   9. `migrations/008_reveal.sql` — graduation reveal (§17)
+   10. `migrations/009_chat.sql` — chat polish: edit/delete, unread, read receipts (§16)
+   11. `migrations/010_moderation.sql` — rate limits, crisis flags, report evidence, admin actions (§12)
+   12. `migrations/011_matching_edu.sql` — .edu verification, match prefs, stale-pair re-matching (§18)
+   13. `migrations/012_account.sql` — onboarding flag, data export (§15)
+   14. `migrations/013_admin_analytics.sql` — admin analytics RPCs (§10b)
+   15. `migrations/014_security_fixes.sql` — **security hardening**: no client UPDATE on `public.users` (privilege escalation), EXECUTE sweep on every function, match exclusions (blocks / previous partners), own-token-only push unregister, audit-logged admin settings, edit_message mute/rate-limit/crisis checks. Idempotent and safe on a live database.
+   Every file is idempotent: re-running the whole sequence is safe. Test it with `supabase/tests/run.sh` (needs a local Postgres; see the header of that script).
 
 2. **Authentication → URL Configuration:**
    - Site URL: `https://<your-vercel-domain>`
@@ -193,7 +202,7 @@ Matching needs two accounts with the **same graduation year**. Use a normal wind
 | `2026260`–`8dd3a99` | Vercel web deployment + five build fixes |
 | `ed36d04`–`b58b71d` | Web auth flow: URL session detection, RPC replacing Edge Function, self-healing registration |
 
-## 14. Moderation & Safety (migration 010)
+## 12. Moderation & Safety (migration 010)
 
 Run `supabase/migrations/010_moderation.sql` (after 001–006; idempotent). Highlights:
 
@@ -209,7 +218,7 @@ Run `supabase/migrations/010_moderation.sql` (after 001–006; idempotent). High
 
 *Questions the docs don't answer are probably answered by the code — it's small, typed, and commented where it needs to be. Start at `app/_layout.tsx` and follow the routes.*
 
-## 20. CI & Automated Tests
+## 13. CI & Automated Tests
 
 - **Install**: `npm install --legacy-peer-deps --ignore-scripts` (same as `vercel.json`; also set in `.npmrc`). `package-lock.json` is now committed so installs are reproducible — a floating caret range resolving to an unpublished/yanked tarball was the likely cause of sandbox registry 404s. If it recurs, delete `node_modules` and `package-lock.json`, reinstall, and commit.
 - **Scripts**: `npm test` (jest-expo, tests in `tests/`), `npm run typecheck` (`tsc --noEmit`; `supabase/functions` is excluded because it is Deno code; `nativewind-env.d.ts` provides `className` types).
@@ -220,7 +229,7 @@ Run `supabase/migrations/010_moderation.sql` (after 001–006; idempotent). High
 
 ---
 
-## Push Notifications (native)
+## 14. Push Notifications (native)
 
 - **Client:** `lib/notifications.ts`, `hooks/useNotifications.ts` (mounted in `app/(app)/_layout.tsx`), `components/NotificationSettings.tsx` (to be mounted in Settings). Web is a no-op.
 - **Server:** `migrations/007_push_notifications.sql` — `push_tokens`, `push_prefs` (enabled, quiet hours, presence), `push_config` (private), triggers on `messages` insert and `pairs` insert that POST to the Expo push API via `pg_net`. No Edge Function.
@@ -228,7 +237,7 @@ Run `supabase/migrations/010_moderation.sql` (after 001–006; idempotent). High
 - **Anonymity:** payloads are generic and carry only `{type}`; clients can only read their own token/prefs.
 - Permission is requested once the user is matched. Messages are suppressed if the recipient was active in the last 2 min, and throttled to 1/min.
 
-## Account management & onboarding (migration 012)
+## 15. Account management & onboarding (migration 012)
 
 - **Migration 012** (`supabase/migrations/012_account.sql`): `users.onboarding_completed`, `complete_onboarding()` RPC, `export_my_data()` RPC. Run in the SQL editor after 004/005.
 - **Settings** (`app/(app)/settings.tsx`, helpers in `lib/account.ts`): change password (re-auths with current password; same 8-char rule as signup via `validateNewPassword`), change email (`.edu` only, Supabase confirmation link, pending state from `user.new_email`), Download my data, "How Penn Pal works" replay. A `TODO` marks where `NotificationSettings` should be mounted.
@@ -236,7 +245,7 @@ Run `supabase/migrations/010_moderation.sql` (after 001–006; idempotent). High
 - **Onboarding** (`app/(app)/onboarding.tsx`): 4 cards. Gate is `hooks/useOnboardingGate.ts`, called from `app/(app)/_layout.tsx` (status.tsx is untouched): on first entry to status/waiting/chat it checks the local flag (`@pennpal:onboarding_completed:<uid>`), then the DB column, and redirects once. It fails open on any error. Existing users will see onboarding once after migration 012.
 
 
-## 12. Chat Polish (migration 009)
+## 16. Chat Polish (migration 009)
 
 - **Run** `supabase/migrations/009_chat.sql` (idempotent). Adds `messages.client_id/edited_at/deleted_at`, `identity_filter_blocked()` (SQL port of `lib/identityFilter.ts` — keep in sync), RPCs `edit_message`, `delete_message`, `mark_read`, `get_unread_count`, `set_read_receipts`, `get_read_state`, table `pair_reads`, and `users.read_receipts_enabled` (default off).
 - `hooks/useChat.ts`: paginated history (30/page), realtime reconnect with backoff + backfill, persisted offline outbox (`lib/chatOutbox.ts`, AsyncStorage, deduped by `client_id`), edit/delete, read receipts. Shared types in `types/chat.ts`.
@@ -245,7 +254,7 @@ Run `supabase/migrations/010_moderation.sql` (after 001–006; idempotent). High
 - Receipts shown only when both users opted in; partner's read time is returned only by `get_read_state`.
 - Per-message report: `MessageBubble.onReportMessage(id)`; default `ReportMessageModal` calls `report_conversation` with reason `[msg:<id>] …`. `components/ReadReceiptsModal.tsx` can also be embedded in Settings.
 
-## Graduation Reveal (migration 008)
+## 17. Graduation Reveal (migration 008)
 
 Product defaults:
 - Reveal becomes **available** for a pair on **May 1 of the later of the two users' `grad_year`**, while the pair is active.
@@ -254,13 +263,13 @@ Product defaults:
 - Users can edit or withdraw until both have opted in; after that it is final.
 - Once both opted in, the chat client skips the identity filter **for that pair only** (`filter_relaxed`; the filter is client-side, so no server change).
 
-Pieces: `supabase/migrations/008_reveal.sql` (`pair_reveals` table, RLS with no policies, RPCs `get_reveal_status`, `request_reveal`, `withdraw_reveal`, `confirm_reveal`), `hooks/useRevealStatus.ts`, `components/RevealBanner.tsx` (mounted in chat), `app/(app)/reveal.tsx`, chat menu entry, `reveal` analytics event (`properties.action`: opt_in / withdraw / confirm). `confirm_reveal` just records that the user has seen the completed reveal (hides the banner). Seed scenario 7 has a reveal-eligible pair. QA: section 14.
+Pieces: `supabase/migrations/008_reveal.sql` (`pair_reveals` table, RLS with no policies, RPCs `get_reveal_status`, `request_reveal`, `withdraw_reveal`, `confirm_reveal`), `hooks/useRevealStatus.ts`, `components/RevealBanner.tsx` (mounted in chat), `app/(app)/reveal.tsx`, chat menu entry, `reveal` analytics event (`properties.action`: opt_in / withdraw / confirm). `confirm_reveal` just records that the user has seen the completed reveal (hides the banner). Seed scenario 7 has a reveal-eligible pair. QA: section 18 in `docs/qa-testing.md`.
 
 
 
 ---
 
-## Matching & .edu Verification (migration 011)
+## 18. Matching & .edu Verification (migration 011)
 
 - **Domain rules** (`email_domain_problem()`): must be `*.edu`, not in `email_domain_blocklist`; if `matching_settings.strict_domain_mode` is on, must also be in `email_domain_allowlist`. Enforced in `register_and_match()` and a `users` insert trigger (covers the direct-insert fallback); mirrored in `lib/registration.ts` (`localEmailProblem`, `checkEmailAllowed`) with friendly errors. Keep `BLOCKED_EDU_DOMAINS` in sync with the DB seed.
 - `users.school_domain` (derived from email by trigger, e.g. `cs.upenn.edu` → `upenn.edu`) and `users.match_prefs` (`{"same_school_only": bool}`, default off). `match_user()` keeps FIFO + `SKIP LOCKED` and applies both users' preferences. School is never returned to partners.

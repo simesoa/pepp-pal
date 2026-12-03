@@ -9,6 +9,11 @@
 -- ============================================================
 
 -- ──────────────────────────────────────────────────────────────
+-- Dev schema for seed helpers (must exist before the helper function)
+-- ──────────────────────────────────────────────────────────────
+create schema if not exists dev;
+
+-- ──────────────────────────────────────────────────────────────
 -- Helper: create_test_auth_user(email, password)
 -- Inserts a confirmed auth.users row for local testing.
 -- ──────────────────────────────────────────────────────────────
@@ -50,11 +55,6 @@ begin
   return v_id;
 end;
 $$;
-
--- ──────────────────────────────────────────────────────────────
--- Create a dev schema for seed helpers
--- ──────────────────────────────────────────────────────────────
-create schema if not exists dev;
 
 -- ──────────────────────────────────────────────────────────────
 -- Scenario 1: Two waiting users – same grad year → should match
@@ -109,15 +109,18 @@ begin
     ('00000000-0000-0000-0000-000000000004', 'dave@test.edu',  crypt('password123', gen_salt('bf')), now(), now(), now(), '{"provider":"email"}'::jsonb, '{}'::jsonb, 'authenticated', 'authenticated')
   on conflict do nothing;
 
+  insert into public.users (id, email, grad_year, status)
+  values
+    ('00000000-0000-0000-0000-000000000003', 'carol@test.edu', 2026, 'waiting'),
+    ('00000000-0000-0000-0000-000000000004', 'dave@test.edu',  2026, 'waiting')
+  on conflict (id) do nothing;
+
   insert into public.pairs (id, user1_id, user2_id, active)
   values (v_pair_id, '00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000004', true)
   on conflict do nothing;
 
-  insert into public.users (id, email, grad_year, status, pair_id)
-  values
-    ('00000000-0000-0000-0000-000000000003', 'carol@test.edu', 2026, 'matched', v_pair_id),
-    ('00000000-0000-0000-0000-000000000004', 'dave@test.edu',  2026, 'matched', v_pair_id)
-  on conflict (id) do update set status = excluded.status, pair_id = excluded.pair_id;
+  update public.users set status = 'matched', pair_id = v_pair_id
+   where id in ('00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000004');
 
   -- Seed a few messages
   insert into public.messages (pair_id, sender_id, content, created_at)
@@ -146,15 +149,18 @@ begin
     ('00000000-0000-0000-0000-000000000006', 'frank@test.edu', crypt('password123', gen_salt('bf')), now(), now() - interval '20 days', now(), '{"provider":"email"}'::jsonb, '{}'::jsonb, 'authenticated', 'authenticated')
   on conflict do nothing;
 
+  insert into public.users (id, email, grad_year, status)
+  values
+    ('00000000-0000-0000-0000-000000000005', 'erin@test.edu',  2025, 'waiting'),
+    ('00000000-0000-0000-0000-000000000006', 'frank@test.edu', 2025, 'waiting')
+  on conflict (id) do nothing;
+
   insert into public.pairs (id, user1_id, user2_id, active, last_message_at)
   values (v_pair_id, '00000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000006', true, now() - interval '20 days')
   on conflict do nothing;
 
-  insert into public.users (id, email, grad_year, status, pair_id)
-  values
-    ('00000000-0000-0000-0000-000000000005', 'erin@test.edu',  2025, 'matched', v_pair_id),
-    ('00000000-0000-0000-0000-000000000006', 'frank@test.edu', 2025, 'matched', v_pair_id)
-  on conflict (id) do update set status = excluded.status, pair_id = excluded.pair_id;
+  update public.users set status = 'matched', pair_id = v_pair_id
+   where id in ('00000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000006');
 end $$;
 
 -- ──────────────────────────────────────────────────────────────

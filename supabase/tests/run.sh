@@ -25,9 +25,8 @@ if command -v psql >/dev/null 2>&1; then
   admin() { psql -X -q -v ON_ERROR_STOP=1 -d postgres -c "$1"; }
   # run <db> <file> [strip]: returns psql status; prints errors
   run() { local db="$1" f="$2" strip="${3:-}";
-    if [ -n "$strip" ]; then sed "s/$STRIP/-- (pg_net stubbed)/" "$f" | psql -X -q -v ON_ERROR_STOP=1 -d "$db" -f - 2>&1 | grep -v -E '^(NOTICE|psql:.*NOTICE)' ;
-    else psql -X -q -v ON_ERROR_STOP=1 -d "$db" -f "$f" 2>&1 | sed 's/^psql:[^ ]* //' ; fi
-    return "${PIPESTATUS[0]}"; }
+    if [ -n "$strip" ]; then sed "s/$STRIP/-- (pg_net stubbed)/" "$f" | psql -X -q -v ON_ERROR_STOP=1 -d "$db" -f - 2>&1 | grep -v -E '^(NOTICE|psql:.*NOTICE)' ; return "${PIPESTATUS[1]}";
+    else psql -X -q -v ON_ERROR_STOP=1 -d "$db" -f "$f" 2>&1 | sed 's/^psql:[^ ]* //' ; return "${PIPESTATUS[0]}"; fi; }
 else
   admin() { "$PY" - "$1" <<'PYEOF'
 import os,sys,psycopg2
@@ -67,6 +66,8 @@ files+=("$HERE/99_report.sql")
 out=$(mktemp)
 for f in "${files[@]}"; do run pennpal_test "$f" 2>&1 | grep -v -E 'does not exist, skipping' | tee -a "$out" | grep -v -E '^(OK|NOTICE:  ----)' | sed 's/^ *NOTICE:  //' ; done
 grep -q -E 'TOTAL: [0-9]+ pass, 0 fail' "$out" && rc=0 || rc=1
+# a script that aborts on a SQL error must not look green
+grep -q -E '^ERROR:' "$out" && rc=1
 [ "$setup_rc" -ne 0 ] && rc=2
 rm -f "$out"
 exit $rc

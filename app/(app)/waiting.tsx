@@ -21,6 +21,7 @@ import {
   waitBucketLabel,
   WaitBucket,
 } from '@/lib/matching';
+import { signOutWithCleanup } from '@/lib/notifications';
 
 export default function WaitingScreen() {
   const router = useRouter();
@@ -93,7 +94,7 @@ export default function WaitingScreen() {
   async function handleSignOut() {
     Alert.alert('Sign out', 'Are you sure you want to sign out?', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: () => supabase.auth.signOut() },
+      { text: 'Sign out', style: 'destructive', onPress: () => signOutWithCleanup() },
     ]);
   }
 

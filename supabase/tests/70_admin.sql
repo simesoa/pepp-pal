@@ -38,7 +38,7 @@ begin
     begin
       execute v_sql; perform t.record('non-admin rejected: ' || r.proname, false, 'call succeeded: ' || v_sql);
     exception when others then
-      perform t.record('non-admin rejected: ' || r.proname, sqlerrm ilike '%Forbidden%', sqlstate || ' ' || sqlerrm);
+      perform t.record('non-admin rejected: ' || r.proname, sqlerrm ilike '%Forbidden%' or (r.proname = 'assert_admin' and sqlstate = '42501'), sqlstate || ' ' || sqlerrm);
     end;
     -- anon
     perform t.as_anon();

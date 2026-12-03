@@ -155,3 +155,12 @@ export async function savePushPrefs(prefs: PushPrefs): Promise<boolean> {
   if (error) console.warn('[push] set_push_prefs failed', error.message);
   return !error;
 }
+
+/**
+ * Sign out, removing this device's push token FIRST. unregister_push_token()
+ * only deletes tokens owned by auth.uid(), so it must run while still signed in.
+ */
+export async function signOutWithCleanup(): Promise<void> {
+  await unregisterToken();
+  await supabase.auth.signOut();
+}

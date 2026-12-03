@@ -12,8 +12,8 @@ select t.as_user(2);
 select t.lives('user 2 registers own token', $$select public.register_push_token('ExponentPushToken[BBBB]', 'android')$$);
 select t.eq('user 2 sees only own token', (select count(*)::int from public.push_tokens), 1);
 select t.eq('user 2 cannot read user 1 token', (select count(*)::int from public.push_tokens where token = 'ExponentPushToken[AAAA]'), 0);
-select t.eq('user 2 cannot UPDATE user 1 token row', t.affected($$update public.push_tokens set platform = 'x' where token = 'ExponentPushToken[AAAA]'$$), '0');
-select t.eq('user 2 cannot DELETE user 1 token row', t.affected($$delete from public.push_tokens where token = 'ExponentPushToken[AAAA]'$$), '0');
+select t.ok('user 2 cannot UPDATE user 1 token row (no privilege after 014)', t.affected($$update public.push_tokens set platform = 'x' where token = 'ExponentPushToken[AAAA]'$$) in ('0') or t.affected($$update public.push_tokens set platform = 'x' where token = 'ExponentPushToken[AAAA]'$$) like 'ERR:%');
+select t.ok('user 2 cannot DELETE user 1 token row (no privilege after 014)', t.affected($$delete from public.push_tokens where token = 'ExponentPushToken[AAAA]'$$) in ('0') or t.affected($$delete from public.push_tokens where token = 'ExponentPushToken[AAAA]'$$) like 'ERR:%');
 select t.ok('user 2 cannot INSERT token for user 1',
   t.affected(format($f$insert into public.push_tokens(user_id, token) values (%L, 'ExponentPushToken[CCCC]')$f$, t.uid(1))) like 'ERR:%');
 select t.eq('push_prefs: only own row visible', (select count(*)::int from public.push_prefs), 1);
