@@ -198,3 +198,13 @@ Matching needs two accounts with the **same graduation year**. Use a normal wind
 - **identityFilter fixes found by tests**: "I am/I'm Jane Doe" never matched (broken `\b`); keywords matched inside words ("snapshot"); spelled-out digits, letter-spaced / leetspeak platform names, `linktr.ee`-style TLDs, "dot com", and unicode lookalikes/zero-width chars/fullwidth forms bypassed it. Input is now NFKC + homoglyph normalised first.
 - **starterPrompts**: seeds produced the same ordering (hash shifted all ids equally); added an avalanche step.
 - **Manual**: `supabase/tests/sanity.sql` (read-only SQL checks). Optionally make the CI check required in GitHub branch protection.
+
+---
+
+## Push Notifications (native)
+
+- **Client:** `lib/notifications.ts`, `hooks/useNotifications.ts` (mounted in `app/(app)/_layout.tsx`), `components/NotificationSettings.tsx` (to be mounted in Settings). Web is a no-op.
+- **Server:** `migrations/007_push_notifications.sql` — `push_tokens`, `push_prefs` (enabled, quiet hours, presence), `push_config` (private), triggers on `messages` insert and `pairs` insert that POST to the Expo push API via `pg_net`. No Edge Function.
+- **Setup:** enable the `pg_net` extension, run 007, configure EAS push credentials (see `docs/release-checklist.md`). Optional `push_config` keys: `expo_access_token`, `enabled` (`'false'` = kill switch).
+- **Anonymity:** payloads are generic and carry only `{type}`; clients can only read their own token/prefs.
+- Permission is requested once the user is matched. Messages are suppressed if the recipient was active in the last 2 min, and throttled to 1/min.

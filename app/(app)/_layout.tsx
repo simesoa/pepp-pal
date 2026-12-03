@@ -1,6 +1,8 @@
 import { Stack } from 'expo-router';
+import { useNotifications } from '@/hooks/useNotifications';
 
 export default function AppLayout() {
+  useNotifications();
   return (
     <Stack
       screenOptions={{

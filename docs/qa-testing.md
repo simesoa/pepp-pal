@@ -318,3 +318,26 @@ Debugging tip: `select id, email, raw_user_meta_data from auth.users where id no
 | 20C | CI on PR | Open a PR against the base branch | GitHub Action "CI" runs install, typecheck, tests, web export; all green |
 | 20D | Filter regression | Add a new bypass attempt to `tests/lib/identityFilter.test.ts`, see it fail, fix filter | Test passes afterwards |
 | 20E | SQL sanity | Run `supabase/tests/sanity.sql` in the SQL editor | Every row `ok = true` |
+
+---
+
+## 14. Push Notifications (native only; migration 007)
+
+Requires a real device + EAS dev/preview build (Expo Go can't receive remote push on SDK 51), `pg_net` enabled, and EAS credentials configured.
+
+| # | Test | Steps | Expected |
+|---|---|---|---|
+| 14A | No prompt on first launch | Fresh install, sign up, stay on waiting | No permission prompt |
+| 14B | Prompt on match | Get matched | OS permission prompt appears once; granting creates a row in `push_tokens` |
+| 14C | Message push | Device A backgrounded >2 min; B sends message | A gets "New message from your Penn Pal" (no message text) |
+| 14D | Active suppression | A in app (foreground), B sends | No push for A |
+| 14E | Throttle | B sends 5 messages quickly | A gets at most 1 push per minute |
+| 14F | Match push | A waiting (app backgrounded), B signs up same year | A gets "You've been matched with a Penn Pal!" |
+| 14G | Deep link | Tap notification (app killed and backgrounded) | App opens on /chat |
+| 14H | Mute | Toggle Notifications off (NotificationSettings) | No pushes; `push_prefs.enabled = false` |
+| 14I | Quiet hours | Enable quiet hours covering current local hour | No pushes during window |
+| 14J | Sign-out | Sign out | Token row removed from `push_tokens`; no further pushes |
+| 14K | Delete account | Delete account | `push_tokens`/`push_prefs` rows gone (cascade) |
+| 14L | RLS | As user A, `select * from push_tokens` | Only A's rows |
+| 14M | Web | Load web app | No errors; no prompt; NotificationSettings renders nothing |
+| 14N | Denied | Deny permission | App works normally; no re-prompt |

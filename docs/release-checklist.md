@@ -359,3 +359,13 @@ If a critical bug is found post-launch:
 2. **Android**: Upload a new AAB to Play Console → Internal testing → Promote when verified.
 3. **Database**: All migrations are additive (no destructive changes). Roll back application code only.
 4. **Edge Functions**: `supabase functions deploy <name>` with a previous working commit checked out.
+
+---
+
+## 12. Push Notifications Credentials
+
+1. Set a real EAS project id (`eas init`) — replaces `YOUR_EAS_PROJECT_ID` in `app.json` (push registration is skipped while it's a placeholder).
+2. **Android (FCM):** create a Firebase project, add the Android app `com.pennpal.app`, download `google-services.json` (reference it via `android.googleServicesFile` in `app.json`), then upload an FCM V1 service-account key: `eas credentials` → Android → Google Service Account Key for Push Notifications.
+3. **iOS (APNs):** `eas credentials` → iOS → Push Notifications: generate/upload an APNs key (needs Apple Developer membership). `eas build` creates it automatically on first run.
+4. Supabase: enable `pg_net`, run `migrations/007_push_notifications.sql`. Optional: if Expo "Enhanced Push Security" is on, store the token in `push_config` (`expo_access_token`).
+5. Build a dev/preview client (`eas build --profile preview`) and run QA section 14 on a physical device.
