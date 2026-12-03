@@ -9,10 +9,19 @@
     "loading": "Loading…"
   },
   "ui": {
-    "input": { "showPassword": "Show password", "hidePassword": "Hide password" },
-    "toast": { "dismiss": "Dismiss notification" },
-    "banner": { "dismiss": "Dismiss" },
-    "sheet": { "close": "Close sheet" },
+    "input": {
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
+    },
+    "toast": {
+      "dismiss": "Dismiss notification"
+    },
+    "banner": {
+      "dismiss": "Dismiss"
+    },
+    "sheet": {
+      "close": "Close sheet"
+    },
     "message": {
       "you": "You",
       "them": "Your Penn Pal",
@@ -23,7 +32,10 @@
       "edited": "edited",
       "typing": "Your Penn Pal is typing"
     },
-    "error": { "title": "Something went wrong", "body": "Please try again." },
+    "error": {
+      "title": "Something went wrong",
+      "body": "Please try again."
+    },
     "pairMark": "Anonymous classmate"
   },
   "reveal": {
@@ -127,6 +139,66 @@
         "body": "When you both graduate, you can choose to reveal yourselves — but only if you both want to. Until then, stay anonymous and say what you really think."
       }
     }
+  },
+  "auth": {
+    "welcome": {
+      "title": "Penn Pal",
+      "tagline": "One anonymous partner. Your whole college journey. Revealed at graduation.",
+      "taglineA": "One anonymous partner.",
+      "taglineB": "Your whole college journey.",
+      "taglineC": "Revealed at graduation.",
+      "prop1": "Completely anonymous until you graduate",
+      "prop2": "Matched with someone in your graduating class",
+      "prop3": "Private 1-on-1 support, no social feed",
+      "getStarted": "Get started",
+      "signIn": "Sign in",
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "guidelines": "Guidelines",
+      "pairA11y": "Two anonymous classmates, paired"
+    },
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to continue with your Penn Pal.",
+      "email": "Email",
+      "emailPlaceholder": "you@university.edu",
+      "password": "Password",
+      "passwordPlaceholder": "Your password",
+      "forgot": "Forgot password?",
+      "submit": "Sign in",
+      "noAccount": "Don't have an account?",
+      "signUp": "Sign up",
+      "emailRequired": "Email is required",
+      "passwordRequired": "Password is required",
+      "failedTitle": "Sign in failed",
+      "failedFallback": "Login failed"
+    },
+    "signup": {
+      "title": "Create account",
+      "subtitle": "Use your .edu email to get started.",
+      "email": "School email (.edu)",
+      "emailPlaceholder": "you@university.edu",
+      "password": "Password",
+      "passwordPlaceholder": "At least 8 characters",
+      "gradYear": "Graduation year",
+      "gradYearA11y": "Graduation year {{year}}",
+      "prompt": "What are you going through? (optional)",
+      "promptPlaceholder": "e.g. Feeling overwhelmed by finals…",
+      "promptCount": "{{count}}/{{max}} characters",
+      "noteTitle": "A note before you join",
+      "noteBody": "Penn Pal is a private space. Be kind, stay anonymous, and reach out to support if anything feels unsafe. You can report or leave any conversation at any time.",
+      "submit": "Find my Penn Pal",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "agree": "By signing up you agree to our",
+      "terms": "Terms",
+      "and": "and",
+      "privacy": "Privacy Policy",
+      "emailRequired": "Email is required",
+      "passwordShort": "Password must be at least 8 characters",
+      "gradYearRequired": "Please select your graduation year",
+      "failedTitle": "Sign up failed",
+      "failedFallback": "Something went wrong"
+    }
   }
-
 }
