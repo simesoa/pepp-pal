@@ -1,18 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  SafeAreaView,
-  ScrollView,
-  ActivityIndicator,
-  Alert,
-} from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { track } from '@/lib/analytics';
 import { useRevealStatus, RevealStatus } from '@/hooks/useRevealStatus';
+import { Banner, Button, Card, Icon, Input, Screen, Skeleton, Text, useConfirm } from '@/components/ui';
+import { RevealHero, RevealHeroState } from '@/components/RevealHero';
+import { t } from '@/lib/i18n';
 
 function formatDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
@@ -23,14 +17,29 @@ function formatDate(iso: string): string {
   });
 }
 
+/** Hero + overline + title + body, announced as one heading block. */
+function Intro({ hero, overline, title, body }: { hero: RevealHeroState; overline: string; title: string; body?: string }) {
+  return (
+    <View className="items-center mb-6 mt-2">
+      <View className="mb-5"><RevealHero state={hero} /></View>
+      <Text variant="overline" tone="accent" className="mb-1">{overline}</Text>
+      <Text variant="display" className="text-center">{title}</Text>
+      {body ? <Text variant="body" tone="secondary" className="text-center mt-3">{body}</Text> : null}
+    </View>
+  );
+}
+
 export default function RevealScreen() {
   const { pairId } = useLocalSearchParams<{ pairId: string }>();
   const router = useRouter();
+  const confirm = useConfirm();
   const { status, error, refresh, setStatus } = useRevealStatus(pairId ?? null, 10000);
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [withdrawn, setWithdrawn] = useState(false);
 
   useEffect(() => {
     if (status?.my_opted_in) {
@@ -47,10 +56,11 @@ export default function RevealScreen() {
     action: string,
   ) {
     setBusy(true);
+    setActionError(null);
     const { data, error: err } = await supabase.rpc(fn, args);
     setBusy(false);
     if (err) {
-      Alert.alert('Something went wrong', err.message, [{ text: 'OK' }]);
+      setActionError(err.message);
       refresh();
       return false;
     }
@@ -66,178 +76,170 @@ export default function RevealScreen() {
       { p_pair_id: pairId, p_first_name: name.trim(), p_contact: contact.trim() || null },
       'opt_in',
     );
-    if (ok) setEditing(false);
+    if (ok) {
+      setEditing(false);
+      setWithdrawn(false);
+    }
   }
 
-  function handleWithdraw() {
+  async function handleWithdraw() {
     if (!pairId) return;
-    Alert.alert(
-      'Withdraw opt-in?',
-      "Your Penn Pal won't be able to see anything you entered. You can opt in again later.",
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Withdraw',
-          style: 'destructive',
-          onPress: () => call('withdraw_reveal', { p_pair_id: pairId }, 'withdraw'),
-        },
-      ],
-    );
+    const yes = await confirm({
+      title: t('reveal.withdrawConfirm.title'),
+      message: t('reveal.withdrawConfirm.message'),
+      confirmLabel: t('reveal.withdrawConfirm.confirm'),
+      cancelLabel: t('reveal.withdrawConfirm.cancel'),
+      destructive: true,
+    });
+    if (!yes) return;
+    const ok = await call('withdraw_reveal', { p_pair_id: pairId }, 'withdraw');
+    if (ok) setWithdrawn(true);
   }
 
-  const Header = (
-    <TouchableOpacity onPress={() => router.back()} className="mb-4">
-      <Text className="text-penn-accent text-base">← Back</Text>
-    </TouchableOpacity>
-  );
+  const errorBanner = actionError ? (
+    <View className="mb-4">
+      <Banner tone="danger" title={t('reveal.error.title')} message={actionError} onDismiss={() => setActionError(null)} />
+    </View>
+  ) : null;
 
   let body: React.ReactNode;
 
   if (!status) {
     body = error ? (
-      <Text className="text-penn-muted text-[14px]">
-        Could not load reveal info right now. Please try again later.
-      </Text>
+      <View className="mt-6">
+        <Banner tone="danger" title={t('reveal.loadError.title')} message={t('reveal.loadError.body')} actionLabel={t('common.retry')} onAction={refresh} />
+      </View>
     ) : (
-      <ActivityIndicator color="#7c6af7" />
+      <View className="items-center mt-6" accessible accessibilityLabel={t('reveal.loading')} accessibilityState={{ busy: true }}>
+        <Skeleton height={96} width={200} />
+        <View className="mt-6 self-stretch"><Skeleton height={32} /></View>
+        <View className="mt-3 self-stretch"><Skeleton height={80} /></View>
+      </View>
     );
   } else if (status.revealed) {
     body = (
       <>
-        <Text className="text-penn-text text-2xl font-semibold mb-2">You're revealed 🎓</Text>
-        <Text className="text-penn-muted text-[14px] leading-6 mb-5">
-          You both chose to share. Here's what your Penn Pal shared with you.
-        </Text>
-        <View className="bg-penn-card border border-penn-border rounded-2xl p-5 mb-4">
-          <Text className="text-penn-muted text-xs mb-1">First name</Text>
-          <Text className="text-penn-text text-lg mb-4">{status.partner_first_name}</Text>
-          <Text className="text-penn-muted text-xs mb-1">Contact</Text>
-          <Text className="text-penn-text text-lg">
-            {status.partner_contact || 'They chose not to share contact info'}
-          </Text>
-        </View>
-        <Text className="text-penn-muted text-[13px] leading-5 mb-5">
-          Your chat continues, and the identity filter is relaxed for this conversation only.
-        </Text>
+        <Intro hero="revealed" overline={t('reveal.revealed.overline')} title={t('reveal.revealed.title')} body={t('reveal.revealed.body')} />
+        {errorBanner}
+        <Card tone="butter" className="mb-4">
+          <View className="p-5" accessible accessibilityLabel={`${t('reveal.revealed.firstName')}: ${status.partner_first_name}. ${t('reveal.revealed.contact')}: ${status.partner_contact || t('reveal.revealed.noContact')}`}>
+            <Text variant="overline" tone="inherit" className="text-ink mb-1">{t('reveal.revealed.firstName')}</Text>
+            <Text variant="title" tone="inherit" className="text-ink mb-4">{status.partner_first_name}</Text>
+            <Text variant="overline" tone="inherit" className="text-ink mb-1">{t('reveal.revealed.contact')}</Text>
+            <Text variant="bodyBold" tone="inherit" className="text-ink" selectable>
+              {status.partner_contact || t('reveal.revealed.noContact')}
+            </Text>
+          </View>
+        </Card>
+        <Text variant="footnote" tone="secondary" className="mb-6">{t('reveal.revealed.note')}</Text>
         {!status.confirmed && (
-          <TouchableOpacity
-            className="bg-penn-accent rounded-2xl py-4 items-center"
-            disabled={busy}
+          <Button
+            label={t('reveal.revealed.gotIt')}
+            size="lg"
+            loading={busy}
             onPress={() => pairId && call('confirm_reveal', { p_pair_id: pairId }, 'confirm')}
-          >
-            <Text className="text-white font-semibold text-base">Got it</Text>
-          </TouchableOpacity>
+          />
         )}
       </>
     );
   } else if (!status.available) {
     body = (
       <>
-        <Text className="text-penn-text text-2xl font-semibold mb-2">Graduation reveal</Text>
-        <Text className="text-penn-muted text-[14px] leading-6 mb-4">
-          On graduation day you and your Penn Pal can choose to meet. The reveal opens on{' '}
-          <Text className="text-penn-text">{formatDate(status.available_on)}</Text>. It only
-          happens if you both opt in, and each of you decides what to share.
+        <Intro hero="locked" overline={t('reveal.locked.overline')} title={t('reveal.locked.title')} />
+        <Card variant="flat" tone="accentSoft" className="mb-4">
+          <View className="p-4 flex-row items-center" accessible accessibilityLabel={t('reveal.locked.dateLabel', { date: formatDate(status.available_on) })}>
+            <View className="mr-3"><Icon name="lock" size={20} /></View>
+            <Text variant="bodyBold" className="flex-1">{t('reveal.locked.dateLabel', { date: formatDate(status.available_on) })}</Text>
+          </View>
+        </Card>
+        <Text variant="body" tone="secondary" className="mb-3">
+          {t('reveal.locked.body', { date: formatDate(status.available_on) })}
         </Text>
-        <Text className="text-penn-muted text-[13px] leading-5">
-          Until then, keep chatting. Sharing names, contacts or handles in chat stays blocked.
-        </Text>
+        <Text variant="footnote" tone="secondary">{t('reveal.locked.note')}</Text>
       </>
     );
   } else if (status.my_opted_in && !editing) {
     body = (
       <>
-        <Text className="text-penn-text text-2xl font-semibold mb-2">Waiting for them</Text>
-        <Text className="text-penn-muted text-[14px] leading-6 mb-4">
-          You've opted in. Nothing is shared until your Penn Pal opts in too, and we won't say
-          whether they have. You can change or withdraw your choice until you're both in.
-        </Text>
-        <View className="bg-penn-card border border-penn-border rounded-2xl p-5 mb-5">
-          <Text className="text-penn-muted text-xs mb-1">You'll share</Text>
-          <Text className="text-penn-text text-base">{status.my_first_name}</Text>
-          {!!status.my_contact && (
-            <Text className="text-penn-text text-base mt-1">{status.my_contact}</Text>
-          )}
+        <Intro hero="waiting" overline={t('reveal.waiting.overline')} title={t('reveal.waiting.title')} body={t('reveal.waiting.body')} />
+        {errorBanner}
+        <Card className="mb-6">
+          <View
+            className="p-5"
+            accessible
+            accessibilityLabel={`${t('reveal.waiting.youShare')}: ${status.my_first_name}${status.my_contact ? `, ${status.my_contact}` : ''}`}
+          >
+            <Text variant="overline" tone="secondary" className="mb-1">{t('reveal.waiting.youShare')}</Text>
+            <Text variant="title">{status.my_first_name}</Text>
+            {!!status.my_contact && <Text variant="bodyBold" tone="secondary" className="mt-1">{status.my_contact}</Text>}
+          </View>
+        </Card>
+        <View style={{ gap: 12 }}>
+          <Button label={t('reveal.waiting.edit')} variant="secondary" onPress={() => setEditing(true)} disabled={busy} />
+          <Button label={t('reveal.waiting.withdraw')} variant="ghost" loading={busy} onPress={handleWithdraw} />
         </View>
-        <TouchableOpacity
-          className="bg-penn-border rounded-2xl py-4 items-center mb-3"
-          onPress={() => setEditing(true)}
-          disabled={busy}
-        >
-          <Text className="text-penn-text font-medium">Edit what I share</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          className="rounded-2xl py-4 items-center"
-          onPress={handleWithdraw}
-          disabled={busy}
-        >
-          <Text className="text-red-400 font-medium">Withdraw opt-in</Text>
-        </TouchableOpacity>
       </>
     );
   } else {
+    const canSubmit = !!name.trim() && !busy;
     body = (
       <>
-        <Text className="text-penn-text text-2xl font-semibold mb-2">Graduation reveal</Text>
-        <Text className="text-penn-muted text-[14px] leading-6 mb-5">
-          Congrats, it's time. If you both opt in, you'll see what each other chose to share.
-          Opting in is private: your Penn Pal can't see anything unless they opt in too. Until
-          you're both in, you can change or withdraw. After that, it's final.
-        </Text>
-        <Text className="text-penn-muted text-xs mb-1">First name (required)</Text>
-        <TextInput
-          className="bg-penn-card border border-penn-border rounded-xl px-4 py-3 text-penn-text text-[15px] mb-4"
-          placeholder="First name"
-          placeholderTextColor="#6b6880"
+        <Intro hero="open" overline={t('reveal.form.overline')} title={t('reveal.form.title')} body={t('reveal.form.body')} />
+        {withdrawn && !editing ? (
+          <View className="mb-4">
+            <Banner tone="info" title={t('reveal.withdrawn.title')} message={t('reveal.withdrawn.body')} onDismiss={() => setWithdrawn(false)} />
+          </View>
+        ) : null}
+        {errorBanner}
+        <Input
+          label={t('reveal.form.nameLabel')}
+          placeholder={t('reveal.form.namePlaceholder')}
           value={name}
           onChangeText={setName}
           maxLength={40}
           autoCapitalize="words"
+          className="mb-4"
         />
-        <Text className="text-penn-muted text-xs mb-1">Email or handle (optional)</Text>
-        <TextInput
-          className="bg-penn-card border border-penn-border rounded-xl px-4 py-3 text-penn-text text-[15px] mb-2"
-          placeholder="you@example.com or @handle"
-          placeholderTextColor="#6b6880"
+        <Input
+          label={t('reveal.form.contactLabel')}
+          placeholder={t('reveal.form.contactPlaceholder')}
+          hint={t('reveal.form.contactHint')}
           value={contact}
           onChangeText={setContact}
           maxLength={100}
           autoCapitalize="none"
           autoCorrect={false}
+          className="mb-6"
         />
-        <Text className="text-penn-muted text-[12px] mb-6">
-          Only shared if you both opt in. The chat identity filter doesn't apply here.
-        </Text>
-        <TouchableOpacity
-          className={`rounded-2xl py-4 items-center ${
-            name.trim() && !busy ? 'bg-penn-accent' : 'bg-penn-border'
-          }`}
+        <Button
+          label={status.my_opted_in ? t('reveal.form.save') : t('reveal.form.optIn')}
+          size="lg"
+          loading={busy}
+          disabled={!canSubmit && !busy}
           onPress={handleOptIn}
-          disabled={!name.trim() || busy}
-        >
-          {busy ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text className="text-white font-semibold text-base">
-              {status.my_opted_in ? 'Save changes' : 'Opt in to reveal'}
-            </Text>
-          )}
-        </TouchableOpacity>
+        />
         {editing && (
-          <TouchableOpacity className="py-4 items-center" onPress={() => setEditing(false)}>
-            <Text className="text-penn-muted">Cancel</Text>
-          </TouchableOpacity>
+          <View className="mt-3">
+            <Button label={t('reveal.form.cancel')} variant="ghost" onPress={() => setEditing(false)} />
+          </View>
         )}
       </>
     );
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-penn-bg">
-      <ScrollView className="flex-1 px-6 pt-6" contentContainerStyle={{ paddingBottom: 40 }}>
-        {Header}
-        {body}
-      </ScrollView>
-    </SafeAreaView>
+    <Screen scroll keyboard>
+      <View className="py-2">
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back')}
+          className="min-w-touch min-h-touch items-start justify-center"
+        >
+          <Icon name="back" />
+        </Pressable>
+      </View>
+      {body}
+    </Screen>
   );
 }
