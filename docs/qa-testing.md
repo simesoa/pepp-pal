@@ -308,3 +308,29 @@ Prereq: migrations 004 and 006 applied. Keep DevTools → Console open; every fa
 | 13M | Insert policy hardening (006) | In SQL/REST as a user, insert own row with `is_admin=true` | Rejected by RLS |
 
 Debugging tip: `select id, email, raw_user_meta_data from auth.users where id not in (select id from public.users);` lists orphaned auth users. Migration 006 backfills those that have a valid `grad_year` in metadata.
+
+---
+
+## 14. Graduation Reveal
+
+Prereq: migration 008 applied; seed scenario 7 loaded. Accounts (password `password123`): grace@test.edu / heidi@test.edu (class of 2025, reveal open; Grace already opted in), ivan@test.edu / judy@test.edu (class of 2040, not yet available).
+
+| # | Scenario | Steps | Expected |
+|---|----------|-------|----------|
+| 14A | Not available yet | Sign in as Ivan → chat menu → Graduation reveal | Explainer shows "opens on May 1, 2040"; no opt-in form; no chat banner |
+| 14B | Menu entry | Any chat → ⋯ | "Graduation reveal" row opens `/reveal` |
+| 14C | Banner | Sign in as Heidi | Chat shows reveal banner with "Learn more" |
+| 14D | No leak before opt-in | As Heidi (not opted in) call `get_reveal_status` | `waiting_for_partner` null, partner fields null; UI never hints Grace has opted in |
+| 14E | Required name | Heidi on reveal screen, empty name | "Opt in" disabled |
+| 14F | Opt in + waiting | Heidi opts in with name only | Screen switches to "Waiting for them" with her shared info |
+| 14G | Mutual reveal | Grace (already in) opens reveal after Heidi opts in | Shows Heidi's name (+ contact if given); Heidi sees "@grace_test". Banner says details ready; "Got it" hides banner |
+| 14H | Withdraw | Before mutual: opt in as Ivan-pair user (set grad year ≤ current) → Withdraw | Returns to opt-in form; partner learns nothing; can opt in again |
+| 14I | Edit | While waiting, "Edit what I share" → save | New values stored |
+| 14J | Final | After 14G, call `withdraw_reveal` / `request_reveal` | Error "Reveal is already final" |
+| 14K | Filter inside flow | Enter an email in the contact field | Accepted (identity filter not applied) |
+| 14L | Filter relaxed after mutual | After 14G send "my email is a@b.com" in chat | Sent. A different pair still blocks it |
+| 14M | Filter not relaxed one-sided | Only one user opted in; send an email in chat | Blocked as usual |
+| 14N | Membership | As a third user call `get_reveal_status` for the pair | Error "Not a member of this pair" |
+| 14O | Direct table access | `select * from pair_reveals` via client | No rows / permission denied |
+| 14P | Early opt-in | Call `request_reveal` on Ivan/Judy pair | Error "Reveal is not available yet" |
+

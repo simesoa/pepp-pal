@@ -19,9 +19,10 @@ import { MessageBubble } from '@/components/MessageBubble';
 import { SafetyModal } from '@/components/SafetyModal';
 import { IdentityWarningBanner } from '@/components/IdentityWarningBanner';
 import { ChatMenuModal } from '@/components/ChatMenuModal';
+import { RevealBanner } from '@/components/RevealBanner';
 import { StarterPrompts } from '@/components/StarterPrompts';
 import { ErrorState } from '@/components/ErrorState';
-import { filterMessage } from '@/lib/identityFilter';
+import { filterMessage, FilterResult } from '@/lib/identityFilter';
 import { SILENCE_NUDGE_MINUTES } from '@/lib/starterPrompts';
 import { track } from '@/lib/analytics';
 import { Message } from '@/types';
@@ -43,6 +44,7 @@ export default function ChatScreen() {
   const [warningVisible, setWarningVisible] = useState(false);
   const [warningText, setWarningText] = useState('');
   const [showSilenceNudge, setShowSilenceNudge] = useState(false);
+  const [filterRelaxed, setFilterRelaxed] = useState(false); // graduation reveal: both opted in
   const hasTrackedConversation = useRef(false);
   const hasTrackedFirstMessage = useRef(false);
 
@@ -104,7 +106,7 @@ export default function ChatScreen() {
     const content = input.trim();
     if (!content || sending) return;
 
-    const filterResult = filterMessage(content);
+    const filterResult: FilterResult = filterRelaxed ? { blocked: false } : filterMessage(content);
     if (filterResult.blocked) {
       showWarning(filterResult.reason ?? 'Identity sharing is not allowed until graduation.');
       return;
@@ -128,7 +130,7 @@ export default function ChatScreen() {
     }
 
     setSending(false);
-  }, [input, sending, sendMessage, showWarning]);
+  }, [input, sending, sendMessage, showWarning, filterRelaxed]);
 
   const handleInputChange = useCallback((text: string) => {
     setInput(text);
@@ -191,6 +193,8 @@ export default function ChatScreen() {
           </TouchableOpacity>
         </View>
       </View>
+
+      {pairId && <RevealBanner pairId={pairId} onRelaxedChange={setFilterRelaxed} />}
 
       {/* ── Inactive pair banner ─────────────────────────────────────────── */}
       {isInactive && (

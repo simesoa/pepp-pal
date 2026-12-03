@@ -195,3 +195,50 @@ values (
   'Harassment and inappropriate language',
   'open'
 ) on conflict do nothing;
+
+-- ──────────────────────────────────────────────────────────────
+-- Scenario 7: Reveal-eligible pair (grad_year 2025 → reveal opened May 1 2025)
+-- Password: password123. Grace has already opted in; Heidi has not, so
+-- Heidi opting in completes the reveal. Also a not-yet-available pair
+-- (Ivan/Judy, class of 2040) to test the "opens on May 1, 2040" state.
+-- Requires migration 008.
+-- ──────────────────────────────────────────────────────────────
+do $$
+declare
+  v_pair  uuid := '10000000-0000-0000-0000-000000000007';
+  v_pair2 uuid := '10000000-0000-0000-0000-000000000008';
+begin
+  insert into auth.users (id, email, encrypted_password, email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data, aud, role)
+  values
+    ('00000000-0000-0000-0000-000000000009', 'grace@test.edu', crypt('password123', gen_salt('bf')), now(), now(), now(), '{"provider":"email"}'::jsonb, '{}'::jsonb, 'authenticated', 'authenticated'),
+    ('00000000-0000-0000-0000-000000000010', 'heidi@test.edu', crypt('password123', gen_salt('bf')), now(), now(), now(), '{"provider":"email"}'::jsonb, '{}'::jsonb, 'authenticated', 'authenticated'),
+    ('00000000-0000-0000-0000-000000000011', 'ivan@test.edu',  crypt('password123', gen_salt('bf')), now(), now(), now(), '{"provider":"email"}'::jsonb, '{}'::jsonb, 'authenticated', 'authenticated'),
+    ('00000000-0000-0000-0000-000000000012', 'judy@test.edu',  crypt('password123', gen_salt('bf')), now(), now(), now(), '{"provider":"email"}'::jsonb, '{}'::jsonb, 'authenticated', 'authenticated')
+  on conflict do nothing;
+
+  insert into public.users (id, email, grad_year, status)
+  values
+    ('00000000-0000-0000-0000-000000000009', 'grace@test.edu', 2025, 'waiting'),
+    ('00000000-0000-0000-0000-000000000010', 'heidi@test.edu', 2025, 'waiting'),
+    ('00000000-0000-0000-0000-000000000011', 'ivan@test.edu',  2040, 'waiting'),
+    ('00000000-0000-0000-0000-000000000012', 'judy@test.edu',  2040, 'waiting')
+  on conflict (id) do nothing;
+
+  insert into public.pairs (id, user1_id, user2_id, active, last_message_at)
+  values
+    (v_pair,  '00000000-0000-0000-0000-000000000009', '00000000-0000-0000-0000-000000000010', true, now()),
+    (v_pair2, '00000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000012', true, now())
+  on conflict do nothing;
+
+  update public.users set status = 'matched', pair_id = v_pair
+   where id in ('00000000-0000-0000-0000-000000000009', '00000000-0000-0000-0000-000000000010');
+  update public.users set status = 'matched', pair_id = v_pair2
+   where id in ('00000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000012');
+
+  -- Grace has opted in (only if migration 008 has been applied).
+  if to_regclass('public.pair_reveals') is not null then
+    insert into public.pair_reveals (pair_id, user_id, share_name, share_contact)
+    values (v_pair, '00000000-0000-0000-0000-000000000009', 'Grace', '@grace_test')
+    on conflict do nothing;
+  end if;
+end $$;
