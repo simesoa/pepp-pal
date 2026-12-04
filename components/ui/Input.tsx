@@ -15,7 +15,7 @@ export interface InputProps extends Omit<TextInputProps, 'style'> {
 }
 
 /** Labelled text field: label above, hint/error below, 3:1 boundary, visible focus state. */
-export const Input = forwardRef<TextInput, InputProps>(function Input(
+export const Input = forwardRef<React.ElementRef<typeof TextInput>, InputProps>(function Input(
   { label, hint, error, password, multiline, className = '', accessibilityLabel, onFocus, onBlur, ...rest }, ref,
 ) {
   const { colors } = useTheme();

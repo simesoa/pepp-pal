@@ -27,7 +27,8 @@ export async function configureNotifications(): Promise<void> {
   // The user is already looking at the app; don't pop a banner.
   N.setNotificationHandler({
     handleNotification: async () => ({
-      shouldShowAlert: false,
+      shouldShowBanner: false,
+      shouldShowList: false,
       shouldPlaySound: false,
       shouldSetBadge: false,
     }),

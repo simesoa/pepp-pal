@@ -77,7 +77,7 @@ export async function downloadMyData(): Promise<string | null> {
 
   // Native: write to cache then open the share sheet. Required lazily so the
   // web bundle never loads these modules.
-  const FileSystem = require('expo-file-system');
+  const FileSystem = require('expo-file-system/legacy');
   const Sharing = require('expo-sharing');
   const path = `${FileSystem.cacheDirectory}${filename}`;
   await FileSystem.writeAsStringAsync(path, json);
