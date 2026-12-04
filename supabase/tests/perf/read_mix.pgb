@@ -1,0 +1,13 @@
+-- App-open / chat-screen read path for one matched user, under RLS.
+\set n random(1, 16000)
+select user_id, pair_id from perf.actors where n = :n \gset
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', ':user_id', true);
+select status, pair_id from public.users where id = ':user_id';
+select * from public.pairs where id = ':pair_id';
+select public.get_unread_count(null);
+select * from public.messages where pair_id = ':pair_id' order by created_at desc limit 50;
+select public.mark_read(':pair_id');
+select public.touch_push_presence();
+commit;

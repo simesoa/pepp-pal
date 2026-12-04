@@ -1,0 +1,10 @@
+-- Client-equivalent message insert: RLS (authenticated), all triggers on (rate limit,
+-- moderation, crisis detection, last_message_at, push trigger w/ stubbed pg_net).
+\set n random(1, 16000)
+select user_id, pair_id from perf.actors where n = :n \gset
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', ':user_id', true);
+insert into public.messages(pair_id, sender_id, content, client_id)
+values (':pair_id', ':user_id', 'load test message number ' || :n, gen_random_uuid()::text);
+commit;
