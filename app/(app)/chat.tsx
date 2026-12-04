@@ -1,11 +1,9 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   View,
-  Text,
   TextInput,
-  TouchableOpacity,
+  Pressable,
   FlatList,
-  SafeAreaView,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
@@ -27,6 +25,10 @@ import { filterMessage, FilterResult } from '@/lib/identityFilter';
 import { SILENCE_NUDGE_MINUTES } from '@/lib/starterPrompts';
 import { track } from '@/lib/analytics';
 import { ChatMessage } from '@/types/chat';
+import { Banner, Icon, PairMark, Screen, Skeleton, Text } from '@/components/ui';
+import { TypingIndicator } from '@/components/ui/MessageBubble';
+import { useTheme } from '@/lib/theme/ThemeContext';
+import { t } from '@/lib/i18n';
 
 const INACTIVE_DAYS = 14;
 
@@ -55,6 +57,7 @@ export default function ChatScreen() {
     retry,
   } = useChat(pairId ?? null, userId);
   const { pair } = usePairInfo(pairId ?? null);
+  const { colors } = useTheme();
 
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
@@ -144,7 +147,7 @@ export default function ChatScreen() {
 
     const filterResult: FilterResult = filterRelaxed ? { blocked: false } : filterMessage(content);
     if (filterResult.blocked) {
-      showWarning(filterResult.reason ?? 'Identity sharing is not allowed until graduation.');
+      showWarning(filterResult.reason ?? t('chat.identityBlocked'));
       return;
     }
 
@@ -251,63 +254,77 @@ export default function ChatScreen() {
 
   const keyExtractor = useCallback((item: ChatMessage) => item.id, []);
 
+  const canSend = !!input.trim() && !sending;
+
   return (
-    <SafeAreaView className="flex-1 bg-penn-bg">
+    <Screen padded={false} testID="chat-screen">
       {/* ── Header ─────────────────────────────────────────────────────── */}
-      <View className="flex-row items-center justify-between px-5 py-3 border-b border-penn-border">
-        <View>
-          <Text className="text-penn-text text-base font-semibold">Your Penn Pal</Text>
-          <Text className="text-penn-muted text-xs">Anonymous until graduation</Text>
+      <View className="flex-row items-center pl-4 pr-2 py-2 border-b-2 border-line bg-surface">
+        <View className="mr-3"><PairMark seed={pairId ?? 'default'} size={40} /></View>
+        <View className="flex-1 pr-2">
+          <Text variant="bodyBold" numberOfLines={1} accessibilityRole="header">{t('chat.header.title')}</Text>
+          <Text variant="caption" tone="secondary" numberOfLines={1}>{t('chat.header.subtitle')}</Text>
         </View>
-        <View className="flex-row items-center gap-x-5">
-          <TouchableOpacity
-            onPress={handleSupportOpen}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <Text className="text-penn-muted text-sm">Support</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => setReceiptsVisible(true)}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <Text className="text-penn-muted text-sm">Seen</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => router.push('/(app)/settings')}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <Text className="text-penn-muted text-sm">Settings</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => setMenuVisible(true)}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            className="w-8 h-8 items-center justify-center"
-          >
-            <Text className="text-penn-muted text-xl leading-none">⋯</Text>
-          </TouchableOpacity>
-        </View>
+        <Pressable
+          onPress={handleSupportOpen}
+          accessibilityRole="button"
+          accessibilityLabel={t('chat.header.support')}
+          accessibilityHint={t('chat.header.supportHint')}
+          className="min-h-touch min-w-touch items-center justify-center px-1"
+        >
+          <Icon name="shield" />
+          <Text variant="caption" tone="secondary" maxFontSizeMultiplier={1.3}>{t('chat.header.support')}</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setReceiptsVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t('chat.header.seen')}
+          accessibilityHint={t('chat.header.seenHint')}
+          className="min-h-touch min-w-touch items-center justify-center"
+        >
+          <Icon name="eye" />
+        </Pressable>
+        <Pressable
+          onPress={() => router.push('/(app)/settings')}
+          accessibilityRole="button"
+          accessibilityLabel={t('chat.header.settings')}
+          className="min-h-touch min-w-touch items-center justify-center"
+        >
+          <Icon name="user" />
+        </Pressable>
+        <Pressable
+          onPress={() => setMenuVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t('chat.header.more')}
+          accessibilityHint={t('chat.header.moreHint')}
+          className="min-h-touch min-w-touch items-center justify-center"
+        >
+          <Icon name="more" />
+        </Pressable>
       </View>
 
       {connection === 'reconnecting' && (
-        <View className="px-5 py-1.5 bg-penn-surface border-b border-penn-border flex-row items-center gap-x-2">
-          <ActivityIndicator size="small" color="#6b6880" />
-          <Text className="text-penn-muted text-[12px]">Reconnecting…</Text>
+        <View
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          className="px-5 py-2 bg-warning-soft border-b-2 border-line flex-row items-center"
+          style={{ gap: 8 }}
+        >
+          <ActivityIndicator size="small" color={colors.ink} />
+          <Text variant="caption" tone="inherit" className="text-ink">{t('chat.reconnecting')}</Text>
         </View>
       )}
       {pairId && <RevealBanner pairId={pairId} onRelaxedChange={setFilterRelaxed} />}
 
       {/* ── Inactive pair banner ─────────────────────────────────────────── */}
       {isInactive && (
-        <View className="mx-4 mt-3 bg-penn-surface border border-penn-border rounded-2xl px-4 py-3 flex-row items-center justify-between">
-          <Text className="text-penn-muted text-[13px] flex-1 leading-5">
-            No messages in {INACTIVE_DAYS} days. Looking for a fresh start?
-          </Text>
-          <TouchableOpacity
-            className="ml-3 bg-penn-accent rounded-xl px-3 py-2"
-            onPress={() => setMenuVisible(true)}
-          >
-            <Text className="text-white text-[12px] font-semibold">Rematch</Text>
-          </TouchableOpacity>
+        <View className="mx-4 mt-3">
+          <Banner
+            tone="info"
+            message={t('chat.inactive.text', { days: INACTIVE_DAYS })}
+            actionLabel={t('chat.inactive.rematch')}
+            onAction={() => setMenuVisible(true)}
+          />
         </View>
       )}
 
@@ -318,15 +335,24 @@ export default function ChatScreen() {
       >
         {/* ── Message list / states ────────────────────────────────────── */}
         {isLoading ? (
-          <View className="flex-1 items-center justify-center gap-y-3">
-            <ActivityIndicator color="#7c6af7" />
-            <Text className="text-penn-muted text-[13px]">Loading conversation…</Text>
+          <View
+            className="flex-1 px-4 pt-4 justify-end"
+            style={{ gap: 12 }}
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={t('chat.loading')}
+          >
+            <View className="self-start w-[60%]"><Skeleton variant="block" height={52} /></View>
+            <View className="self-end w-[45%]"><Skeleton variant="block" height={44} /></View>
+            <View className="self-start w-[70%]"><Skeleton variant="block" height={64} /></View>
+            <View className="self-end w-[55%]"><Skeleton variant="block" height={44} /></View>
+            <Text variant="caption" tone="secondary" className="text-center pb-3">{t('chat.loading')}</Text>
           </View>
         ) : fetchError ? (
           <ErrorState
-            title="Could not load messages"
+            title={t('chat.error.title')}
             message={fetchError}
-            retryLabel="Reload"
+            retryLabel={t('chat.error.reload')}
             onRetry={retry}
           />
         ) : messages.length === 0 ? (
@@ -351,8 +377,13 @@ export default function ChatScreen() {
             maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
             ListHeaderComponent={
               loadingOlder ? (
-                <View className="py-2">
-                  <ActivityIndicator size="small" color="#6b6880" />
+                <View
+                  className="py-2 items-center"
+                  accessible
+                  accessibilityLabel={t('chat.loadingOlder')}
+                  accessibilityLiveRegion="polite"
+                >
+                  <ActivityIndicator size="small" color={colors['text-2']} />
                 </View>
               ) : null
             }
@@ -360,8 +391,8 @@ export default function ChatScreen() {
         )}
 
         {partnerTyping && (
-          <View className="px-5 pb-2">
-            <Text className="text-penn-muted text-[13px] italic">Penn Pal is typing…</Text>
+          <View className="px-5">
+            <TypingIndicator />
           </View>
         )}
 
@@ -373,21 +404,30 @@ export default function ChatScreen() {
         <IdentityWarningBanner visible={warningVisible} message={warningText} />
 
         {editing && (
-          <View className="flex-row items-center justify-between px-5 py-2 border-t border-penn-border">
-            <Text className="text-penn-muted text-[12px]">Editing message</Text>
-            <TouchableOpacity onPress={cancelEdit}>
-              <Text className="text-penn-accent text-[12px] font-semibold">Cancel</Text>
-            </TouchableOpacity>
+          <View className="flex-row items-center justify-between pl-5 pr-2 border-t-2 border-line bg-accent-soft">
+            <Text variant="footnote" tone="inherit" className="text-ink">{t('chat.editing.label')}</Text>
+            <Pressable
+              onPress={cancelEdit}
+              accessibilityRole="button"
+              accessibilityLabel={t('chat.editing.cancel')}
+              accessibilityHint={t('chat.editing.cancelHint')}
+              className="min-h-touch min-w-touch items-center justify-center px-3"
+            >
+              <Text variant="footnote" tone="inherit" className="text-ink underline">{t('chat.editing.cancel')}</Text>
+            </Pressable>
           </View>
         )}
 
         {/* ── Input bar ────────────────────────────────────────────────── */}
-        <View className="flex-row items-end px-4 py-3 border-t border-penn-border gap-x-3">
+        <View className="flex-row items-end px-4 py-3 border-t-2 border-line bg-surface" style={{ gap: 12 }}>
           <TextInput
-            className="flex-1 bg-penn-surface rounded-2xl px-4 py-3 text-penn-text text-[15px] border border-penn-border"
+            className="flex-1 bg-bg rounded-field px-4 py-3 text-primary font-body-bold text-body border-[2.5px] border-field-border min-h-[48px]"
             style={{ maxHeight: 120 }}
-            placeholder="Message your Penn Pal…"
-            placeholderTextColor="#6b6880"
+            placeholder={t('chat.input.placeholder')}
+            placeholderTextColor={colors['text-2']}
+            selectionColor={colors.accent}
+            accessibilityLabel={t('chat.input.label')}
+            maxFontSizeMultiplier={2}
             value={input}
             onChangeText={handleInputChange}
             multiline
@@ -395,19 +435,23 @@ export default function ChatScreen() {
             onSubmitEditing={handleSend}
             blurOnSubmit={false}
           />
-          <TouchableOpacity
+          <Pressable
             onPress={handleSend}
-            disabled={!input.trim() || sending}
-            className={`w-11 h-11 rounded-2xl items-center justify-center ${
-              input.trim() && !sending ? 'bg-penn-accent' : 'bg-penn-border'
+            disabled={!canSend}
+            accessibilityRole="button"
+            accessibilityLabel={editing ? t('chat.input.sendEdit') : t('chat.input.send')}
+            accessibilityState={{ disabled: !canSend, busy: sending }}
+            className={`w-12 h-12 rounded-2xl border-[2.5px] border-line items-center justify-center ${
+              canSend ? 'bg-accent' : 'bg-surface-2'
             }`}
+            style={{ opacity: canSend ? 1 : 0.6 }}
           >
             {sending ? (
-              <ActivityIndicator size="small" color="#fff" />
+              <ActivityIndicator size="small" color={colors['on-accent']} />
             ) : (
-              <Text className="text-white text-base font-bold">↑</Text>
+              <Icon name={editing ? 'check' : 'send'} color={canSend ? 'on-accent' : 'text-2'} />
             )}
-          </TouchableOpacity>
+          </Pressable>
         </View>
       </KeyboardAvoidingView>
 
@@ -436,6 +480,6 @@ export default function ChatScreen() {
           onPairDeactivated={handlePairDeactivated}
         />
       )}
-    </SafeAreaView>
+    </Screen>
   );
 }

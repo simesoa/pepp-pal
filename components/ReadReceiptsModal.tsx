@@ -1,5 +1,8 @@
 import React from 'react';
-import { Modal, View, Text, Switch, TouchableOpacity, Pressable } from 'react-native';
+import { Switch, View } from 'react-native';
+import { Button, Sheet, Text } from '@/components/ui';
+import { useTheme } from '@/lib/theme/ThemeContext';
+import { t } from '@/lib/i18n';
 
 interface Props {
   visible: boolean;
@@ -10,25 +13,21 @@ interface Props {
 
 /** Opt-in "Seen" indicator. Receipts only appear when BOTH users enable them. */
 export function ReadReceiptsModal({ visible, enabled, onChange, onClose }: Props) {
+  const { colors } = useTheme();
   return (
-    <Modal transparent animationType="fade" visible={visible} onRequestClose={onClose}>
-      <Pressable className="flex-1 bg-black/60 items-center justify-center px-8" onPress={onClose}>
-        <Pressable className="w-full max-w-[340px] bg-penn-surface border border-penn-border rounded-2xl p-5">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-penn-text text-[15px] font-semibold flex-1 pr-3">
-              Read receipts
-            </Text>
-            <Switch value={enabled} onValueChange={onChange} />
-          </View>
-          <Text className="text-penn-muted text-[13px] leading-5 mt-3">
-            Off by default. When on, your Penn Pal can see when you've read their messages, and you
-            can see when they've read yours — but only if they turn it on too.
-          </Text>
-          <TouchableOpacity className="mt-4" onPress={onClose}>
-            <Text className="text-penn-accent text-[15px] font-semibold">Done</Text>
-          </TouchableOpacity>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    <Sheet visible={visible} onClose={onClose} title={t('chat.receipts.title')}>
+      <View className="flex-row items-center justify-between min-h-touch">
+        <Text variant="bodyBold" className="flex-1 pr-3">{t('chat.receipts.toggle')}</Text>
+        <Switch
+          value={enabled}
+          onValueChange={onChange}
+          accessibilityLabel={t('chat.receipts.toggle')}
+          trackColor={{ false: colors['text-2'], true: colors.accent }}
+          thumbColor={colors.surface}
+        />
+      </View>
+      <Text variant="footnote" tone="secondary" className="mt-3 mb-5">{t('chat.receipts.body')}</Text>
+      <Button label={t('chat.receipts.done')} onPress={onClose} />
+    </Sheet>
   );
 }
