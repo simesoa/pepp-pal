@@ -571,5 +571,168 @@
       "crisisHeading": "Crisis support",
       "crisisBody": "Penn Pal is peer connection, not a mental health service. If you are in crisis: call or text 988 (Suicide and Crisis Lifeline), text HOME to 741741 (Crisis Text Line), or call 911 in an emergency."
     }
+  },
+  "admin": {
+    "common": {
+      "back": "Back",
+      "refresh": "Refresh",
+      "retry": "Retry",
+      "error": "Error",
+      "done": "Done",
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "classOf": "Class of {{year}}",
+      "exportCsv": "Export CSV",
+      "noData": "No data",
+      "loading": "Loading admin data",
+      "exportA11y": "Export {{name}} as CSV"
+    },
+    "status": {
+      "open": "Open",
+      "reviewed": "Reviewed",
+      "resolved": "Resolved",
+      "dismissed": "Dismissed",
+      "handled": "Handled",
+      "waiting": "waiting",
+      "matched": "matched"
+    },
+    "dashboard": {
+      "title": "Admin",
+      "analytics": "Analytics",
+      "analyticsA11y": "Open analytics",
+      "refreshA11y": "Refresh all admin data",
+      "tabs": {
+        "stats": "Stats",
+        "reports": "Reports",
+        "users": "Users",
+        "safety": "Safety"
+      },
+      "filter": {
+        "open": "Open only",
+        "all": "All"
+      },
+      "filterA11y": "Filter reports",
+      "stats": {
+        "overview": "Overview",
+        "allTime": "All-time",
+        "totalUsers": "Total users",
+        "activePairs": "Active pairs",
+        "waiting": "Waiting",
+        "matched": "Matched",
+        "openReports": "Open reports",
+        "totalMessages": "Total messages",
+        "inactivePairs": "Inactive pairs",
+        "bannedUsers": "Banned users",
+        "waitingByYear": "Waiting by graduation year",
+        "matchedByYear": "Matched by graduation year",
+        "events": "Events (last 30 days)",
+        "noEvents": "No events logged yet",
+        "loadFailedTitle": "Could not load stats",
+        "loadFailedBody": "Pull to refresh or retry."
+      },
+      "reports": {
+        "emptyOpen": "No open reports",
+        "emptyAll": "No reports yet",
+        "emptyBody": "New reports will show up here.",
+        "from": "From: {{email}}",
+        "rowA11y": "{{status}} report from {{date}}. {{reason}}"
+      },
+      "users": {
+        "empty": "No users",
+        "banned": "Banned",
+        "muted": "Muted",
+        "admin": "Admin",
+        "joined": "{{status}} · joined {{date}}",
+        "ban": "Ban",
+        "unban": "Unban",
+        "banA11y": "Ban user {{email}}",
+        "unbanA11y": "Unban user {{email}}"
+      },
+      "ban": {
+        "banTitle": "Ban user",
+        "unbanTitle": "Unban user",
+        "banBody": "Are you sure you want to ban this user?",
+        "unbanBody": "Are you sure you want to unban this user?",
+        "banDone": "User banned successfully.",
+        "unbanDone": "User unbanned successfully."
+      }
+    },
+    "analytics": {
+      "title": "Analytics",
+      "range": "Date range",
+      "lastDays": "Last {{n}} days",
+      "medianMatch": "Median time-to-match",
+      "medianMatchN": "Median time-to-match (n={{n}})",
+      "reportRate": "Report rate",
+      "reportRateDetail": "Report rate ({{reports}} reports / {{pairs}} active pairs)",
+      "dailySignups": "Daily signups",
+      "matches": "Matches created",
+      "activePairs": "Active pairs (≥1 message)",
+      "messages": "Messages per day",
+      "reports": "Reports per day",
+      "chartSummary": "{{title}}: {{total}} total, peak {{peak}}, {{from}} to {{to}}",
+      "peakTotal": "peak {{peak}} · total {{total}}",
+      "funnel": "Funnel (signups in range)",
+      "funnelRow": "{{stage}}: {{users}} users, {{pct}} percent",
+      "retention": "Retention by signup week",
+      "weekOf": "Week of",
+      "users": "Users",
+      "day7": "7-day",
+      "day30": "30-day",
+      "noCohorts": "No cohorts",
+      "retentionNote": "Retained = sent a message 7–14 (or 30–37) days after signup. “—” = window not elapsed yet.",
+      "summary": "Summary",
+      "p90": "p90 time-to-match: {{value}}",
+      "exportFailedTitle": "Export failed",
+      "exportFailedBody": "Could not export CSV.",
+      "daily": "daily",
+      "funnelName": "funnel",
+      "retentionName": "retention",
+      "summaryName": "summary",
+      "loadFailed": "Could not load analytics."
+    },
+    "report": {
+      "title": "Report",
+      "reason": "Reason",
+      "reporter": "Reporter",
+      "pairId": "Pair ID",
+      "updateStatus": "Update status",
+      "markReviewed": "Mark reviewed",
+      "markResolved": "Mark resolved",
+      "dismiss": "Dismiss",
+      "messages": "Recent messages (newest first)",
+      "fromSnapshot": " · from report snapshot",
+      "noMessages": "No messages found for this pair.",
+      "reported": "Reported message",
+      "statusNow": "Status: {{status}}",
+      "updating": "Updating status",
+      "reporterWho": "reporter",
+      "reportedWho": "reported",
+      "messageA11y": "{{reported}}{{who}}, {{date}}. {{content}}"
+    },
+    "moderation": {
+      "actions": "Actions",
+      "warn": "Warn user",
+      "mute24": "Mute 24h",
+      "mute7": "Mute 7 days",
+      "unmute": "Unmute",
+      "close": "Close conversation",
+      "delete": "Delete conversation",
+      "confirmBody": "Apply \"{{label}}\"? This is recorded in the audit log.",
+      "applied": "{{label}} applied.",
+      "defaultWarning": "A report was filed about your recent conversation. Please keep messages respectful and follow the community guidelines. Further violations may lead to a suspension."
+    },
+    "safety": {
+      "title": "Safety flags",
+      "empty": "No safety flags",
+      "emptyBody": "Crisis-flagged messages awaiting review appear here.",
+      "pair": "pair {{id}}",
+      "pairDeleted": "(deleted)",
+      "markHandled": "Mark handled",
+      "dismiss": "Dismiss",
+      "reopen": "Reopen",
+      "flagA11y": "{{status}} safety flag, {{date}}. {{excerpt}}",
+      "filterA11y": "Filter safety flags"
+    }
   }
 }

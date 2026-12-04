@@ -3,18 +3,15 @@
  * Shows report metadata, recent messages in the pair, and status controls.
  */
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  SafeAreaView,
-  ScrollView,
-  TouchableOpacity,
-  ActivityIndicator,
-  Alert,
-} from 'react-native';
+import { View, ScrollView, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { ModerationActions } from '@/components/admin/ModerationActions';
+import { ActionButton, AdminHeader, CenterLoading, Panel, Pill, PillTone, formatDateTime } from '@/components/admin/AdminUi';
+import { Icon, Text, useToast } from '@/components/ui';
+import { useTheme } from '@/lib/theme/ThemeContext';
+import { t } from '@/lib/i18n';
 import type { ReportEvidence } from '@/lib/moderation';
 
 type ReportStatus = 'open' | 'reviewed' | 'resolved' | 'dismissed';
@@ -28,20 +25,21 @@ interface AdminMessage {
   created_at: string;
 }
 
-const STATUS_ACTIONS: { label: string; value: ReportStatus; color: string }[] = [
-  { label: 'Mark reviewed',  value: 'reviewed',  color: 'bg-blue-900/50 border-blue-800'  },
-  { label: 'Mark resolved',  value: 'resolved',  color: 'bg-green-900/50 border-green-800' },
-  { label: 'Dismiss',        value: 'dismissed', color: 'bg-penn-surface border-penn-border' },
+const STATUS_ACTIONS: { label: () => string; value: ReportStatus; tone: 'neutral' | 'success' }[] = [
+  { label: () => t('admin.report.markReviewed'), value: 'reviewed', tone: 'neutral' },
+  { label: () => t('admin.report.markResolved'), value: 'resolved', tone: 'success' },
+  { label: () => t('admin.report.dismiss'), value: 'dismissed', tone: 'neutral' },
 ];
 
-function formatDateFull(iso: string) {
-  return new Date(iso).toLocaleString([], {
-    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
-  });
-}
+const STATUS_TONE: Record<ReportStatus, PillTone> = {
+  open: 'open', reviewed: 'accent', resolved: 'success', dismissed: 'neutral',
+};
+const STATUS_LABEL = (s: ReportStatus) => t(`admin.status.${s}`);
 
 export default function ReportDetailScreen() {
   const router = useRouter();
+  const toast = useToast();
+  const { colors } = useTheme();
   const { id, pairId, reason, status: initialStatus, reporterEmail } =
     useLocalSearchParams<{
       id: string;
@@ -96,116 +94,105 @@ export default function ReportDetailScreen() {
     setUpdating(false);
 
     if (error) {
-      Alert.alert('Error', error.message);
+      toast({ message: error.message, tone: 'danger' });
     } else {
       setCurrentStatus(newStatus);
     }
   }
 
-  const statusColor =
-    currentStatus === 'open'      ? 'text-orange-400'  :
-    currentStatus === 'reviewed'  ? 'text-blue-400'    :
-    currentStatus === 'resolved'  ? 'text-green-400'   :
-    'text-penn-muted';
+  const field = (label: string, value: string | undefined, mono?: boolean) => (
+    <View className="mb-3" accessible accessibilityLabel={`${label}: ${value ?? ''}`}>
+      <Text variant="caption" tone="secondary" className="uppercase tracking-wider mb-0.5">{label}</Text>
+      <Text variant="body" className={mono ? 'font-mono text-footnote' : ''} selectable>{value}</Text>
+    </View>
+  );
 
   return (
-    <SafeAreaView className="flex-1 bg-penn-bg">
-      {/* Header */}
-      <View className="flex-row items-center justify-between px-5 py-3 border-b border-penn-border">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Text className="text-penn-accent text-base">← Back</Text>
-        </TouchableOpacity>
-        <Text className="text-penn-text font-bold text-base">Report</Text>
-        <View className="w-12" />
-      </View>
+    <SafeAreaView className="flex-1 bg-bg">
+      <View className="flex-1 w-full self-center px-4" style={{ maxWidth: 720 }}>
+        <AdminHeader title={t('admin.report.title')} onBack={() => router.back()} />
 
-      <ScrollView className="flex-1" contentContainerStyle={{ padding: 20 }} showsVerticalScrollIndicator={false}>
-        {/* Report metadata */}
-        <View className="bg-penn-surface rounded-2xl p-4 mb-4">
-          <View className="flex-row items-center justify-between mb-3">
-            <Text className={`text-xs font-bold uppercase tracking-wider ${statusColor}`}>
-              {currentStatus}
-            </Text>
-            {updating && <ActivityIndicator size="small" color="#7c6af7" />}
-          </View>
-
-          <View className="gap-y-2">
-            <View>
-              <Text className="text-penn-muted text-xs uppercase tracking-wider mb-0.5">Reason</Text>
-              <Text className="text-penn-text text-[14px] leading-5">{reason}</Text>
+        <ScrollView className="flex-1" contentContainerStyle={{ paddingVertical: 16 }} showsVerticalScrollIndicator={false}>
+          <Panel>
+            <View className="flex-row items-center justify-between mb-3" accessibilityLiveRegion="polite">
+              <Pill label={STATUS_LABEL(currentStatus)} tone={STATUS_TONE[currentStatus]} />
+              {updating ? (
+                <View accessibilityLabel={t('admin.report.updating')}>
+                  <ActivityIndicator size="small" color={colors.accent} />
+                </View>
+              ) : null}
             </View>
-            <View>
-              <Text className="text-penn-muted text-xs uppercase tracking-wider mb-0.5">Reporter</Text>
-              <Text className="text-penn-text text-[14px]">{reporterEmail}</Text>
-            </View>
-            <View>
-              <Text className="text-penn-muted text-xs uppercase tracking-wider mb-0.5">Pair ID</Text>
-              <Text className="text-penn-muted text-[12px] font-mono">{pairId}</Text>
-            </View>
-          </View>
-        </View>
+            {field(t('admin.report.reason'), reason)}
+            {field(t('admin.report.reporter'), reporterEmail)}
+            {field(t('admin.report.pairId'), pairId, true)}
+          </Panel>
 
-        {/* Status actions */}
-        {currentStatus === 'open' || currentStatus === 'reviewed' ? (
-          <View className="mb-4 gap-y-2">
-            <Text className="text-penn-muted text-xs uppercase tracking-wider mb-1">
-              Update status
-            </Text>
-            {STATUS_ACTIONS.filter((a) => a.value !== currentStatus).map((action) => (
-              <TouchableOpacity
-                key={action.value}
-                className={`rounded-xl py-3 items-center border ${action.color}`}
-                onPress={() => updateStatus(action.value)}
-                disabled={updating}
-              >
-                <Text className="text-penn-text text-[14px] font-medium">{action.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        ) : null}
-
-        <ModerationActions
-          userId={evidence?.reported_user_id ?? null}
-          pairId={evidence?.pair_id ?? (pairId || null)}
-          onDone={() => router.back()}
-        />
-
-        {/* Messages */}
-        <Text className="text-penn-muted text-xs uppercase tracking-wider mb-3">
-          Recent messages (newest first){evidence?.captured_at ? ' · from report snapshot' : ''}
-        </Text>
-
-        {loadingMsgs ? (
-          <ActivityIndicator color="#7c6af7" />
-        ) : messages.length === 0 ? (
-          <Text className="text-penn-muted text-[14px]">No messages found for this pair.</Text>
-        ) : (
-          <View className="gap-y-3">
-            {messages.map((msg) => {
-              const highlighted = msg.id === reportedMessageId;
-              return (
-              <View
-                key={msg.id}
-                className={`rounded-xl p-3 ${highlighted ? 'bg-red-900/30 border border-red-700' : 'bg-penn-surface'}`}
-              >
-                {highlighted && (
-                  <Text className="text-red-400 text-[11px] font-bold uppercase mb-1">Reported message</Text>
-                )}
-                <Text className="text-penn-muted text-[11px] mb-1 font-mono">
-                  {msg.who ?? `${msg.sender_id.slice(0, 8)}…`} · {formatDateFull(msg.created_at)}
-                </Text>
-                <Text className="text-penn-text text-[14px] leading-5">{msg.content}</Text>
+          {currentStatus === 'open' || currentStatus === 'reviewed' ? (
+            <View className="mb-4">
+              <Text variant="overline" tone="secondary" className="mb-2">{t('admin.report.updateStatus')}</Text>
+              <View className="flex-row flex-wrap gap-2">
+                {STATUS_ACTIONS.filter((a) => a.value !== currentStatus).map((a) => (
+                  <ActionButton
+                    key={a.value}
+                    label={a.label()}
+                    tone={a.tone}
+                    disabled={updating}
+                    onPress={() => updateStatus(a.value)}
+                  />
+                ))}
               </View>
-              );
-            })}
-          </View>
-        )}
+            </View>
+          ) : null}
 
-        <View className="h-10" />
-      </ScrollView>
+          <ModerationActions
+            userId={evidence?.reported_user_id ?? null}
+            pairId={evidence?.pair_id ?? (pairId || null)}
+            onDone={() => router.back()}
+          />
+
+          <Text variant="overline" tone="secondary" className="mb-3">
+            {t('admin.report.messages')}{evidence?.captured_at ? t('admin.report.fromSnapshot') : ''}
+          </Text>
+
+          {loadingMsgs ? (
+            <View className="py-8"><CenterLoading label={t('admin.common.loading')} /></View>
+          ) : messages.length === 0 ? (
+            <Text variant="body" tone="secondary">{t('admin.report.noMessages')}</Text>
+          ) : (
+            <View className="gap-y-2">
+              {messages.map((msg) => {
+                const highlighted = msg.id === reportedMessageId;
+                const who = msg.who
+                  ? (msg.who === 'reporter' ? t('admin.report.reporterWho') : t('admin.report.reportedWho'))
+                  : `${msg.sender_id.slice(0, 8)}…`;
+                return (
+                  <View
+                    key={msg.id}
+                    accessible
+                    accessibilityLabel={t('admin.report.messageA11y', {
+                      reported: highlighted ? `${t('admin.report.reported')}. ` : '',
+                      who, date: formatDateTime(msg.created_at), content: msg.content,
+                    })}
+                    className={`rounded-xl p-3 border-2 ${highlighted ? 'bg-danger-soft border-danger' : 'bg-surface border-border'}`}
+                  >
+                    {highlighted ? (
+                      <View className="flex-row items-center mb-1">
+                        <Icon name="flag" size={14} color="danger" />
+                        <Text variant="caption" tone="danger" className="uppercase ml-1">{t('admin.report.reported')}</Text>
+                      </View>
+                    ) : null}
+                    <Text variant="caption" tone="secondary" className="mb-1 font-mono">
+                      {who} · {formatDateTime(msg.created_at)}
+                    </Text>
+                    <Text variant="body" selectable>{msg.content}</Text>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+          <View className="h-8" />
+        </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }
