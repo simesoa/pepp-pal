@@ -1,17 +1,10 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  SafeAreaView,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-} from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { getResetRedirectUrl } from '@/lib/passwordReset';
+import { Button, Input, PairMark, Screen, ScreenHeader, Text } from '@/components/ui';
+import { t } from '@/lib/i18n';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -22,9 +15,9 @@ export default function ForgotPasswordScreen() {
 
   async function handleSubmit() {
     const value = email.trim().toLowerCase();
-    if (!value) return setError('Email is required');
+    if (!value) return setError(t('auth.forgot.errorRequired'));
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) || !value.endsWith('.edu')) {
-      return setError('Please use your .edu email address');
+      return setError(t('auth.forgot.errorEdu'));
     }
     setError('');
     setLoading(true);
@@ -35,7 +28,7 @@ export default function ForgotPasswordScreen() {
         redirectTo: getResetRedirectUrl(),
       });
       if (err && (err.status === 429 || /rate limit/i.test(err.message))) {
-        setError('Too many requests. Please wait a few minutes and try again.');
+        setError(t('auth.forgot.errorRateLimit'));
         return;
       }
       setSent(true);
@@ -47,84 +40,44 @@ export default function ForgotPasswordScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-penn-bg">
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
-        <View className="flex-1 px-6 pt-4 pb-10 justify-between">
-          <View>
-            <TouchableOpacity
-              onPress={() => router.back()}
-              className="mb-10"
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            >
-              <Text className="text-penn-accent text-base">← Back</Text>
-            </TouchableOpacity>
+    <Screen scroll keyboard>
+      <ScreenHeader title={t('auth.forgot.title')} onBack={() => router.back()} />
 
-            <Text className="text-penn-text text-3xl font-bold mb-2">Reset password</Text>
-
-            {sent ? (
-              <Text className="text-penn-muted text-base">
-                If an account exists for that email, we've sent a link to reset your
-                password. Check your inbox (and spam folder).
-              </Text>
-            ) : (
-              <>
-                <Text className="text-penn-muted text-base mb-10">
-                  Enter your .edu email and we'll send you a reset link.
-                </Text>
-                <Text className="text-penn-muted text-xs uppercase tracking-wider mb-2">
-                  Email
-                </Text>
-                <TextInput
-                  className={`bg-penn-surface rounded-xl px-4 py-4 text-penn-text text-base border ${
-                    error ? 'border-red-600' : 'border-penn-border'
-                  }`}
-                  placeholder="you@university.edu"
-                  placeholderTextColor="#6b6880"
-                  value={email}
-                  onChangeText={(t) => {
-                    setEmail(t);
-                    if (error) setError('');
-                  }}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="email"
-                />
-                {error ? <Text className="text-red-400 text-xs mt-1">{error}</Text> : null}
-              </>
-            )}
+      {sent ? (
+        <View className="items-center pt-8" accessibilityLiveRegion="polite">
+          <View className="mb-6">
+            <PairMark seed="forgot-sent" size={96} />
           </View>
-
-          <View>
-            {sent ? (
-              <TouchableOpacity
-                className="rounded-2xl py-4 items-center bg-penn-accent"
-                onPress={() => router.replace('/(auth)/login')}
-              >
-                <Text className="text-white font-semibold text-base">Back to sign in</Text>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity
-                className={`rounded-2xl py-4 items-center ${
-                  loading ? 'bg-penn-accent-muted' : 'bg-penn-accent'
-                }`}
-                onPress={handleSubmit}
-                disabled={loading}
-                activeOpacity={0.85}
-              >
-                {loading ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <Text className="text-white font-semibold text-base">Send reset link</Text>
-                )}
-              </TouchableOpacity>
-            )}
-          </View>
+          <Text variant="title" className="text-center">{t('auth.forgot.sentTitle')}</Text>
+          <Text variant="body" tone="secondary" className="text-center mt-2 mb-8">
+            {t('auth.forgot.sentBody')}
+          </Text>
+          <Button label={t('auth.forgot.backToSignIn')} onPress={() => router.replace('/(auth)/login')} />
         </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      ) : (
+        <View className="pt-2">
+          <Text variant="body" tone="secondary" className="mb-6">{t('auth.forgot.subtitle')}</Text>
+          <Input
+            label={t('auth.forgot.emailLabel')}
+            placeholder={t('auth.forgot.emailPlaceholder')}
+            value={email}
+            onChangeText={(v) => {
+              setEmail(v);
+              if (error) setError('');
+            }}
+            error={error || undefined}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            textContentType="emailAddress"
+            returnKeyType="send"
+            onSubmitEditing={handleSubmit}
+            className="mb-6"
+          />
+          <Button label={t('auth.forgot.submit')} onPress={handleSubmit} loading={loading} size="lg" />
+        </View>
+      )}
+    </Screen>
   );
 }
