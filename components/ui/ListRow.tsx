@@ -4,6 +4,7 @@ import { Text } from './Text';
 import { Icon, IconName } from './Icon';
 import { Card } from './Card';
 import { useTheme } from '@/lib/theme/ThemeContext';
+import { palettes } from '@/lib/theme/theme';
 
 export interface ListRowProps {
   title: string;
@@ -46,7 +47,7 @@ export function ListRow({
           onValueChange={onSwitchChange}
           accessibilityLabel={title}
           trackColor={{ false: colors['field-border'], true: colors.accent }}
-          thumbColor="#FFFFFF"
+          thumbColor={palettes.light.surface}
         />
       ) : value ? (
         <Text variant="footnote" tone="secondary" className="ml-2">{value}</Text>
@@ -56,7 +57,7 @@ export function ListRow({
   );
   if (!onPress || isSwitch) return <View testID={testID} accessible={!isSwitch} accessibilityLabel={isSwitch ? undefined : a11yLabel}>{body}</View>;
   return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={a11yLabel}>
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={a11yLabel} className="min-h-touch">
       {body}
     </Pressable>
   );

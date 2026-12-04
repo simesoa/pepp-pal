@@ -14,7 +14,8 @@ import { supabase } from '@/lib/supabase';
 import { captureError } from '@/lib/monitoring';
 import { toCsv, exportCsv } from '@/lib/csvExport';
 import { Banner, Text, useToast } from '@/components/ui';
-import { AdminHeader, CenterLoading, FilterRow, LinkButton, Panel } from '@/components/admin/AdminUi';
+import { AdminHeader } from '@/components/admin/AdminUi';
+import { ChoiceRow, LinkButton, LoadingState, Panel } from '@/components/ui';
 import { useTheme } from '@/lib/theme/ThemeContext';
 import { t } from '@/lib/i18n';
 
@@ -172,7 +173,7 @@ export default function AdminAnalytics() {
         </View>
 
         <View className="px-4 pt-3 pb-1">
-          <FilterRow
+          <ChoiceRow
             label={t('admin.analytics.range')}
             value={String(days)}
             onChange={(k) => setDays(Number(k))}
@@ -187,7 +188,7 @@ export default function AdminAnalytics() {
         ) : null}
 
         {loading ? (
-          <CenterLoading label={t('admin.common.loading')} />
+          <LoadingState label={t('admin.common.loading')} />
         ) : (
           <ScrollView contentContainerStyle={{ padding: 16 }} showsVerticalScrollIndicator={false}>
             <View className="flex-row gap-x-2 mb-3">

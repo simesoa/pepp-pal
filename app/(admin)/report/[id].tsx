@@ -8,7 +8,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { ModerationActions } from '@/components/admin/ModerationActions';
-import { ActionButton, AdminHeader, CenterLoading, Panel, Pill, PillTone, formatDateTime } from '@/components/admin/AdminUi';
+import { AdminHeader } from '@/components/admin/AdminUi';
+import { ActionButton, LoadingState, Panel, Pill, PillTone } from '@/components/ui';
+import { formatDateTime } from '@/lib/format';
 import { Icon, Text, useToast } from '@/components/ui';
 import { useTheme } from '@/lib/theme/ThemeContext';
 import { t } from '@/lib/i18n';
@@ -155,7 +157,7 @@ export default function ReportDetailScreen() {
           </Text>
 
           {loadingMsgs ? (
-            <View className="py-8"><CenterLoading label={t('admin.common.loading')} /></View>
+            <View className="py-8"><LoadingState label={t('admin.common.loading')} /></View>
           ) : messages.length === 0 ? (
             <Text variant="body" tone="secondary">{t('admin.report.noMessages')}</Text>
           ) : (

@@ -1,11 +1,8 @@
-import { Platform } from 'react-native';
+import { getResetRedirectUrl as buildResetRedirectUrl } from '@/lib/authLinks';
 
 /** Where the password-reset email link should send the user. */
 export function getResetRedirectUrl(): string {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    return `${window.location.origin}/auth/reset-password`;
-  }
-  return 'pennpal://auth/reset-password';
+  return buildResetRedirectUrl();
 }
 
 /** Same rule as signup: at least 8 characters. */

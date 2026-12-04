@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["REPLACE_WITH_APPLE_TEAM_ID.com.pennpal.app"],
+        "components": [
+          { "/": "/auth/callback*" },
+          { "/": "/auth/reset-password*" }
+        ]
+      }
+    ]
+  }
+}
