@@ -20,11 +20,11 @@ export const CONSENT_VERSIONS = { analytics: 'analytics-v1', research: 'research
 export type ConsentKind = keyof typeof CONSENT_VERSIONS;
 
 /**
- * Where "Do you want to talk to someone?" sends users. The crisis-resources
- * screen is owned by the safety work; change this ONE constant if its route
- * differs. (Until then the app's existing 988 line is shown next to it.)
+ * Where "Do you want to talk to someone?" sends users: the Resources screen
+ * (migration 023). The route constant lives in lib/resources.ts and is
+ * re-exported here so there is exactly ONE definition.
  */
-export const RESOURCES_ROUTE = '/(app)/resources';
+export { RESOURCES_ROUTE } from '@/lib/resources';
 export const CRISIS_PHONE = 'tel:988';
 
 export const MAX_FREE_TEXT = 500;

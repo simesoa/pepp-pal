@@ -334,10 +334,11 @@ export default function ChatScreen() {
           <Text variant="caption" tone="inherit" className="text-ink">{t('chat.reconnecting')}</Text>
         </View>
       )}
-      {pairId && <RevealBanner pairId={pairId} onRelaxedChange={setFilterRelaxed} />}
+      {/* Banner order = priority: partner state first, then the graduation moment (reveal OR countdown),
+          then the inactive-pair prompt; the optional research check-in card is always last. */}
       <PausePartnerBanner pairId={pairId} onInactiveGraceChange={setInactiveGrace} />
+      {pairId && <RevealBanner pairId={pairId} onRelaxedChange={setFilterRelaxed} />}
       {pairId && <GraduationBanner pairId={pairId} />}
-      <CheckinCard />
 
       {/* ── Inactive pair banner ─────────────────────────────────────────── */}
       {isInactive && !inactiveGrace && (
@@ -350,6 +351,7 @@ export default function ChatScreen() {
           />
         </View>
       )}
+      <CheckinCard />
 
       <KeyboardAvoidingView
         className="flex-1"

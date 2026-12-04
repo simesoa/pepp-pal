@@ -6,6 +6,7 @@ import { View, Pressable, FlatList, ScrollView, RefreshControl } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/context/AuthContext';
 import { SafetyTab } from '@/components/admin/SafetyTab';
 import { ModerationActions } from '@/components/admin/ModerationActions';
 import { AdminHeader } from '@/components/admin/AdminUi';
@@ -248,6 +249,8 @@ function UserRow({ item, onBanToggle, onChanged }: { item: AdminUser; onBanToggl
 
 export default function AdminDashboard() {
   const router = useRouter();
+  const { adminRole } = useAuth();
+  const isAdminRole = adminRole === 'admin';   // team + campus resources are admin-only RPCs (019/023/024)
   const confirm = useConfirm();
   const toast = useToast();
   const { colors } = useTheme();
@@ -344,10 +347,10 @@ export default function AdminDashboard() {
             onBack={() => router.back()}
             right={
               <>
-                <LinkButton label={t('trust.team.title')} tone="secondary" icon="shield" onPress={() => router.push('/(admin)/team')} />
+                {isAdminRole && <LinkButton label={t('trust.team.title')} tone="secondary" icon="shield" onPress={() => router.push('/(admin)/team')} />}
                 <LinkButton label={t('trust.schools.title')} tone="secondary" icon="info" onPress={() => router.push('/(admin)/schools')} />
-                <LinkButton label={t('resources.admin.dashboardLink')} tone="secondary" icon="heart" onPress={() => router.push('/(admin)/resources')} />
-                <LinkButton label={t('support.admin.title')} tone="secondary" icon="chat" onPress={() => router.push('/(admin)/support')} />
+                {isAdminRole && <LinkButton label={t('resources.admin.dashboardLink')} tone="secondary" icon="heart" onPress={() => router.push('/(admin)/campus-resources')} />}
+                <LinkButton label={t('support.admin.title')} tone="secondary" icon="chat" onPress={() => router.push('/(admin)/support-queue')} />
                 <LinkButton label={t('admin.dashboard.alerts')} accessibilityLabel={t('admin.dashboard.alertsA11y')} tone="secondary" icon="info" onPress={() => router.push('/(admin)/alerts')} />
                 <LinkButton label={t('research.admin.link')} accessibilityLabel={t('research.admin.linkA11y')} tone="secondary" icon="info" onPress={() => router.push('/(admin)/research' as never)} />
                 <LinkButton label={t('admin.dashboard.analytics')} accessibilityLabel={t('admin.dashboard.analyticsA11y')} icon="chat" onPress={() => router.push('/(admin)/analytics')} />

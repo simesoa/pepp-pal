@@ -21,7 +21,7 @@ A mobile-first app that pairs each college student with **one anonymous classmat
 
 | Layer | Choice |
 |---|---|
-| App framework | Expo SDK 51 / React Native 0.74 / Expo Router 3 (file-based routes) |
+| App framework | Expo SDK 58 / React Native 0.88 / Expo Router 58 (file-based routes) |
 | Styling | NativeWind v4 (Tailwind) with the **Sunroom** design system: semantic tokens as CSS variables, light + dark + system (§19) |
 | Backend | Supabase — Auth, Postgres + RLS, Realtime, RPCs |
 | Web hosting | Vercel (static export via `expo export --platform web`) |
@@ -79,7 +79,16 @@ Project ref in use during development: `oifcgldvfpyqwxuptyix`.
    13. `migrations/012_account.sql` — onboarding flag, data export (§15)
    14. `migrations/013_admin_analytics.sql` — admin analytics RPCs (§10b)
    15. `migrations/014_security_fixes.sql` — **security hardening**: no client UPDATE on `public.users` (privilege escalation), EXECUTE sweep on every function, match exclusions (blocks / previous partners), own-token-only push unregister, audit-logged admin settings, edit_message mute/rate-limit/crisis checks. Idempotent and safe on a live database.
-   16. `migrations/020_support_pause_matching.sql` — in-app support queue (support_requests/messages, canned replies, admin queue at `/(admin)/support`), take-a-break pause mode (pause_me/resume_me; paused pairs are never stale), soft matching preferences (tie-break only; admin max wait `matching_settings.soft_pref_max_wait_hours`), rematch waitlist. Redefines `match_user`, `get_my_pair_staleness`, `auto_rematch_inactive`, `send_push_to_user` — merge if other migrations touch them.
+   16. `migrations/015_launch_gaps.sql` — 18+ confirmation, moderation alerts, retention settings/purge, report resolved_at
+   17. `migrations/016_content_safety.sql` — layered content safety: rule scanner, categories, **server blocking OFF by default (monitor mode)**, optional external provider (OFF)
+   18. `migrations/017_identity_pseudonyms.sql` — generated aliases + optional school visibility (`get_partner_card`)
+   19. `migrations/018_graduation.sql` — graduation journey summary + one generic reminder push
+   20. `migrations/019_trust_safety.sql` — terms acceptance record, **staff roles (`assert_role`)**, ban-evasion hash/flags, appeals, school waitlist/launch gating
+   21. `migrations/020_support_pause_matching.sql` — in-app support queue (support_requests/messages, canned replies, admin queue at `/(admin)/support-queue`), take-a-break pause mode (pause_me/resume_me; paused pairs are never stale), soft matching preferences (tie-break only; admin max wait `matching_settings.soft_pref_max_wait_hours`), rematch waitlist. Redefines `match_user`, `get_my_pair_staleness`, `auto_rematch_inactive`, `send_push_to_user` — merge if other migrations touch them.
+   22. `migrations/021_research_surveys.sql` — analytics/research consent, check-ins, surveys (redefines `log_event` to honour analytics consent)
+   23. `migrations/022_perf_indexes.sql` — load-test indexes, rate-limit purge, `match_user` concurrency fix (**superseded by 024's merged definition**)
+   24. `migrations/023_campus_resources_care.sql` — campus resources + "worried about your Pal" care alerts
+   25. `migrations/024_integration_fixes.sql` — **merged `match_user` (014 + 020 + 022), moderator/analyst roles for RPCs added after 019, full `export_my_data`**. Run it LAST; 015–023 were written in isolation and 022 silently dropped 020's pause/soft-preference logic.
    Every file is idempotent: re-running the whole sequence is safe. Test it with `supabase/tests/run.sh` (needs a local Postgres; see the header of that script).
 
 2. **Authentication → URL Configuration:**

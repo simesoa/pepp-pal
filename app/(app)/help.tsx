@@ -48,13 +48,13 @@ export default function HelpScreen() {
       </Section>
       <Section title={t('support.contact.title')}>
         <Card>
-          <ListRow icon="chat" tile="pink" title={t('support.contact.cta')} onPress={() => router.push('/(app)/support?new=1')} />
-          <ListRow icon="flag" tile="butter" title={t('support.contact.bugCta')} onPress={() => router.push('/(app)/support?new=1&category=bug')} />
+          <ListRow icon="chat" tile="pink" title={t('support.contact.cta')} onPress={() => router.push('/(app)/my-support?new=1')} />
+          <ListRow icon="flag" tile="butter" title={t('support.contact.bugCta')} onPress={() => router.push('/(app)/my-support?new=1&category=bug')} />
           <ListRow
             icon="info"
             tile="mint"
             title={unread > 0 ? t('support.contact.myRequestsUnread', { count: unread }) : t('support.contact.myRequests')}
-            onPress={() => router.push('/(app)/support')}
+            onPress={() => router.push('/(app)/my-support')}
           />
           <ListRow icon="phone" tile="butter" title={t('settings.support.crisis')} subtitle={t('settings.support.crisisSub')} onPress={() => Linking.openURL('tel:988')} last />
         </Card>

@@ -12,6 +12,20 @@ type NotificationsModule = typeof import('expo-notifications');
 const TOKEN_KEY = 'pennpal.pushToken';
 const PROMPTED_KEY = 'pennpal.pushPrompted';
 
+/**
+ * Where a notification tap goes. The push payload carries only a generic `type`
+ * (never message text, names or ids) so routing is decided on the device.
+ * Unknown / missing types fall back to the chat (status router handles users
+ * without a pair).
+ */
+export function routeForNotificationType(type: unknown): string {
+  switch (type) {
+    case 'graduation': return '/(app)/graduation';
+    case 'support': return '/(app)/my-support';
+    default: return '/chat';
+  }
+}
+
 export const isPushSupported = Platform.OS === 'ios' || Platform.OS === 'android';
 
 function mod(): NotificationsModule | null {

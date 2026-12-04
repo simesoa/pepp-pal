@@ -28,7 +28,7 @@ export default function SupportScreen() {
   if (params.id) {
     return (
       <Screen scroll keyboard>
-        <ScreenHeader title={t('support.title')} onBack={() => router.replace('/(app)/support')} />
+        <ScreenHeader title={t('support.title')} onBack={() => router.replace('/(app)/my-support')} />
         <SupportThread requestId={params.id} />
       </Screen>
     );
@@ -41,7 +41,7 @@ export default function SupportScreen() {
           initialCategory={preset}
           onSubmitted={(id) => {
             toast({ tone: 'success', message: t('support.contact.sent') });
-            router.replace({ pathname: '/(app)/support', params: { id } });
+            router.replace({ pathname: '/(app)/my-support', params: { id } });
           }}
         />
       </Screen>
@@ -61,14 +61,14 @@ export default function SupportScreen() {
               title={t(CATEGORY_LABEL[r.category])}
               subtitle={r.preview ?? undefined}
               value={r.unread > 0 ? t('support.thread.unread', { count: r.unread }) : t(STATUS_LABEL[r.status])}
-              onPress={() => router.push({ pathname: '/(app)/support', params: { id: r.id } })}
+              onPress={() => router.push({ pathname: '/(app)/my-support', params: { id: r.id } })}
               last={i === list.length - 1}
             />
           ))}
         </Card>
       )}
       <View className="mt-4">
-        <Button label={t('support.contact.new')} leftIcon="plus" onPress={() => router.push('/(app)/support?new=1')} />
+        <Button label={t('support.contact.new')} leftIcon="plus" onPress={() => router.push('/(app)/my-support?new=1')} />
       </View>
     </Screen>
   );

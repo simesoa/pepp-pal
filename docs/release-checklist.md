@@ -55,6 +55,16 @@ SQL Editor → run each file fully, one at a time. Every file is idempotent (re-
 | 13 | `migrations/012_account.sql` | `onboarding_completed`, `complete_onboarding()`, `export_my_data()` |
 | 14 | `migrations/013_admin_analytics.sql` | Admin-only analytics aggregates (daily/retention/funnel/summary) |
 | 15 | `migrations/014_security_fixes.sql` | **Security hardening** (see below) |
+| 16 | `migrations/015_launch_gaps.sql` | 18+ confirmation record, moderation alert config/triggers, retention settings + purge, `reports.resolved_at` |
+| 17 | `migrations/016_content_safety.sql` | Rule-based content safety (categories/severity), blocking thresholds (**shipped OFF = monitor mode**), optional external provider (**OFF**) |
+| 18 | `migrations/017_identity_pseudonyms.sql` | Generated aliases, optional school visibility, `get_partner_card()` |
+| 19 | `migrations/018_graduation.sql` | Graduation journey summary, one generic reminder push |
+| 20 | `migrations/019_trust_safety.sql` | Terms acceptance record, staff roles (`assert_role`), ban-evasion hash/flags, appeals, school waitlist/launch gating |
+| 21 | `migrations/020_support_pause_matching.sql` | Support queue, take-a-break, soft matching preferences, rematch waitlist (redefines `match_user`, `get_my_pair_staleness`, `auto_rematch_inactive`, `send_push_to_user`) |
+| 22 | `migrations/021_research_surveys.sql` | Analytics/research consent, check-ins and surveys (redefines `log_event`) |
+| 23 | `migrations/022_perf_indexes.sql` | Load-test indexes, rate-limit purge, `match_user` concurrency fix (superseded by 024) |
+| 24 | `migrations/023_campus_resources_care.sql` | Campus resources, care alerts |
+| 25 | `migrations/024_integration_fixes.sql` | **Run last.** Merged `match_user`, roles for RPCs added after 019, full `export_my_data()` |
 
 > ⚠️ **Never run `supabase/seed.sql` in production.** It creates fake users with predictable UUIDs and is local/dev only.
 

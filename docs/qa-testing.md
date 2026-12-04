@@ -518,3 +518,22 @@ Prereq: migrations 008 + 018 applied; seed scenario 11 loaded (all `grad-*@test.
 | 23O | Access control | As a normal user: `select * from graduation_reminders`, `select send_graduation_reminders()`, `select get_journey_summary('<other pair id>')` | permission denied / permission denied / "Not a member of this pair" |
 
 Scheduling: the reminder needs a daily `pg_cron` job (comment at the bottom of `018_graduation.sql`); without it only the admin RPC sends reminders.
+
+## 24. Integration of #24–#37 (migration 024)
+
+Prereq: `schema.sql` + `001`–`024` applied in order. Automated: `supabase/tests/run.sh` (suite `98_integration.sql`) and `npx jest`. Manual rows need two real accounts.
+
+| # | Scenario | Steps | Expected |
+|---|----------|-------|----------|
+| 24A | One `match_user` | `select pg_get_functiondef('public.match_user(uuid)'::regprocedure);` | Contains the requester `FOR UPDATE` (022), `_is_paused` + `soft_pref_max_wait_hours` (020), the blocks / previous-pairs exclusions (014) and `not u.is_banned` |
+| 24B | Paused user is not matched | A pauses (Settings → Take a break); B signs up | B is not paired with A; after A resumes, A is matched on the next attempt |
+| 24C | Banned waiting user is never handed out | Ban a waiting user; new user signs up in the same class | New user is not paired with the banned user |
+| 24D | Moderator access | Assign `moderator` (Team screen) → sign in | Reports, safety flags + counts, care alerts and the support queue load; **Team**, **Campus resources**, research export show Forbidden / are hidden |
+| 24E | Analyst access | Assign `read_only_analyst` | Analytics, schools, waitlist summary and research aggregates load; care alerts / support / reports are Forbidden |
+| 24F | Data export | Settings → Download my data after using support, a pause, soft prefs, consent, a check-in, a care alert | JSON has `alias`, `alias_history`, `matching_preferences`, `pause`, `terms_acceptances`, `consents`, `survey_responses`, `support_requests` (with replies), `care_alerts_filed`, `ban_appeals`; **no** partner alias/email/ids/messages, no pair id, no staff notes, no research respondent id, no warning text |
+| 24G | Account deletion with data everywhere | As a matched user with rows in every feature (support, care alert, consent, survey answers, terms, alias history), Settings → Delete account | Succeeds; partner returns to waiting (or is re-matched); `select t.refs_to(...)`-style sweep (see `98_integration.sql`) finds no remaining reference to the user; ban-evasion hash (if any) remains with `banned_user_id` null |
+| 24H | Notification taps | Receive a graduation reminder / support reply push on a device | Opens Graduation / My support (not the chat); push text stays generic |
+| 24I | Route names | Logged out, open `/support`, `/resources` on web | `/support` = public support page; no in-app screen shadows it (in-app: `/my-support`; admin: `/support-queue`, `/campus-resources`) |
+| 24J | Chat banner order | Chat with partner paused + reveal open + due check-in + stale pair | Order top → bottom: reconnecting, partner paused, reveal, graduation countdown, inactive prompt, check-in card; composer nudge / crisis card sit above the input |
+| 24K | Content-safety defaults | Fresh DB: `select category, block_min_rank from safety_category_settings;` | All `block_min_rank` NULL (monitor mode); external provider `enabled = false` |
+| 24L | Signup | `/signup` | One required checkbox: 18+ and Terms/Privacy; error if unticked; terms version stored as metadata and recorded after sign-in |

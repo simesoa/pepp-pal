@@ -7,6 +7,7 @@ import {
   configureNotifications,
   isPushSupported,
   registerIfGranted,
+  routeForNotificationType,
   requestAndRegister,
   touchPresence,
   unregisterToken,
@@ -17,7 +18,7 @@ import {
  *  - Registers the push token after login. The permission prompt is deferred
  *    until the user is matched (has a pair), not shown on first launch.
  *  - Heartbeats presence while foregrounded.
- *  - Deep-links notification taps to /chat.
+ *  - Deep-links notification taps by generic payload type (chat by default; graduation, support).
  *  - Removes the token on sign-out.
  */
 export function useNotifications() {
@@ -30,9 +31,10 @@ export function useNotifications() {
     configureNotifications().catch(() => {});
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const N = require('expo-notifications') as typeof import('expo-notifications');
-    const open = () => router.push('/chat');
+    const open = (r?: import('expo-notifications').NotificationResponse | null) =>
+      router.push(routeForNotificationType(r?.notification?.request?.content?.data?.type) as never);
     N.getLastNotificationResponseAsync()
-      .then((r) => { if (r) open(); })
+      .then((r) => { if (r) open(r); })
       .catch(() => {});
     const sub = N.addNotificationResponseReceivedListener(open);
     return () => sub.remove();
