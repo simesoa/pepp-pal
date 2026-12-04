@@ -777,5 +777,32 @@
     "title": "Something went wrong",
     "body": "Sorry about that. Your messages are safe. Please try again.",
     "retry": "Try again"
+  },
+  "identity": {
+    "header": {
+      "markLabel": "{{alias}}, your Penn Pal",
+      "schoolLabel": "School shared by you both: {{school}}"
+    },
+    "settings": {
+      "title": "Your Penn Pal identity",
+      "markLabel": "Your anonymous mark",
+      "aliasHint": "This is the name and mark your Penn Pal sees. It is made up for you and isn't based on your name or email.",
+      "regen": "Get a new name",
+      "regenLeft": "{{left}} of {{limit}} new names left this month",
+      "regenConfirmTitle": "Get a new name?",
+      "regenConfirmBody": "Your Penn Pal will see the new name and mark right away. You can only do this a few times a month.",
+      "regenConfirmAction": "Get a new name",
+      "regenDone": "You're now {{alias}}",
+      "regenLimit": "You've used all your new names for this month.",
+      "regenFailed": "Couldn't change your name. Please try again.",
+      "schoolTitle": "Show my school",
+      "modeOff": "Never",
+      "modeMutual": "If we both agree",
+      "modeReveal": "At reveal",
+      "schoolHintOff": "Your school is never shown to your Penn Pal.",
+      "schoolHintMutual": "Your school is shown only if your Penn Pal also agrees, and only for schools with at least {{count}} students on Penn Pal.",
+      "schoolHintReveal": "Your school is shown only after you both choose to meet at graduation, and only for schools with at least {{count}} students on Penn Pal.",
+      "schoolFailed": "Couldn't save that. Please try again."
+    }
   }
 }
