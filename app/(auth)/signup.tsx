@@ -1,17 +1,8 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  SafeAreaView,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-  Alert,
-} from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Banner, Button, Card, Chip, Input, Screen, ScreenHeader, Text } from '@/components/ui';
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { track } from '@/lib/analytics';
 import {
@@ -33,23 +24,24 @@ export default function SignupScreen() {
   const [prompt, setPrompt] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   function validate(): boolean {
     const newErrors: Record<string, string> = {};
 
     if (!email.trim()) {
-      newErrors.email = 'Email is required';
+      newErrors.email = t('auth.signup.emailRequired');
     } else {
       const problem = localEmailProblem(email);
       if (problem) newErrors.email = domainProblemMessage(problem);
     }
 
     if (!password || password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters';
+      newErrors.password = t('auth.signup.passwordShort');
     }
 
     if (!gradYear) {
-      newErrors.gradYear = 'Please select your graduation year';
+      newErrors.gradYear = t('auth.signup.gradYearRequired');
     }
 
     setErrors(newErrors);
@@ -60,6 +52,7 @@ export default function SignupScreen() {
     if (!validate()) return;
 
     setLoading(true);
+    setSubmitError(null);
     try {
       const cleanEmail = email.trim().toLowerCase();
       const cleanPrompt = prompt.trim();
@@ -111,202 +104,135 @@ export default function SignupScreen() {
       track('signup_completed', { grad_year: gradYear });
       // Router redirect happens automatically via AuthContext listener
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Something went wrong';
-      Alert.alert('Sign up failed', message);
+      setSubmitError(err instanceof Error ? err.message : t('auth.signup.failedFallback'));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-penn-bg">
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
-      >
-        <ScrollView
-          className="flex-1"
-          contentContainerStyle={{ flexGrow: 1 }}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+    <Screen scroll keyboard>
+      <ScreenHeader title="" onBack={() => router.back()} />
+      <Text variant="display" className="mb-2">{t('auth.signup.title')}</Text>
+      <Text variant="body" tone="secondary" className="mb-8">{t('auth.signup.subtitle')}</Text>
+
+      {submitError ? (
+        <View className="mb-5">
+          <Banner tone="danger" title={t('auth.signup.failedTitle')} message={submitError} onDismiss={() => setSubmitError(null)} />
+        </View>
+      ) : null}
+
+      <Input
+        className="mb-5"
+        label={t('auth.signup.email')}
+        placeholder={t('auth.signup.emailPlaceholder')}
+        value={email}
+        onChangeText={(v) => {
+          setEmail(v);
+          if (errors.email) setErrors((e) => ({ ...e, email: '' }));
+        }}
+        error={errors.email || undefined}
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="email"
+        textContentType="username"
+      />
+
+      <Input
+        className="mb-5"
+        label={t('auth.signup.password')}
+        placeholder={t('auth.signup.passwordPlaceholder')}
+        value={password}
+        onChangeText={(v) => {
+          setPassword(v);
+          if (errors.password) setErrors((e) => ({ ...e, password: '' }));
+        }}
+        error={errors.password || undefined}
+        password
+        autoComplete="new-password"
+        textContentType="newPassword"
+      />
+
+      {/* Graduation year */}
+      <View className="mb-5">
+        <Text variant="footnote" className="mb-2">{t('auth.signup.gradYear')}</Text>
+        <View className="flex-row flex-wrap gap-2">
+          {GRAD_YEARS.map((year) => (
+            <Chip
+              key={year}
+              label={String(year)}
+              selected={gradYear === year}
+              onPress={() => {
+                setGradYear(year);
+                if (errors.gradYear) setErrors((e) => ({ ...e, gradYear: '' }));
+              }}
+            />
+          ))}
+        </View>
+        {errors.gradYear ? (
+          <Text variant="caption" tone="danger" className="mt-1.5" accessibilityLiveRegion="polite">
+            {errors.gradYear}
+          </Text>
+        ) : null}
+      </View>
+
+      {/* Optional prompt */}
+      <Input
+        className="mb-6"
+        label={t('auth.signup.prompt')}
+        placeholder={t('auth.signup.promptPlaceholder')}
+        value={prompt}
+        onChangeText={setPrompt}
+        multiline
+        numberOfLines={3}
+        maxLength={200}
+        hint={t('auth.signup.promptCount', { count: prompt.length, max: 200 })}
+      />
+
+      {/* Community notice */}
+      <Card tone="accentSoft" variant="flat" className="mb-6">
+        <View className="p-4">
+          <Text variant="overline" tone="accent" className="mb-2">{t('auth.signup.noteTitle')}</Text>
+          <Text variant="footnote" tone="secondary" className="font-body">{t('auth.signup.noteBody')}</Text>
+        </View>
+      </Card>
+
+      <Button size="lg" label={t('auth.signup.submit')} onPress={handleSignup} loading={loading} />
+
+      <View className="flex-row flex-wrap items-center justify-center mt-4">
+        <Text variant="footnote" tone="secondary">{t('auth.signup.haveAccount')} </Text>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={t('auth.signup.signIn')}
+          onPress={() => router.push('/(auth)/login')}
+          className="min-h-touch justify-center px-1"
         >
-          <View className="flex-1 px-6 pt-4 pb-10">
-            {/* Back button */}
-            <TouchableOpacity
-              onPress={() => router.back()}
-              className="mb-8"
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            >
-              <Text className="text-penn-accent text-base">← Back</Text>
-            </TouchableOpacity>
+          <Text variant="footnote" tone="accent" className="underline">{t('auth.signup.signIn')}</Text>
+        </Pressable>
+      </View>
 
-            <Text className="text-penn-text text-3xl font-bold mb-2">
-              Create account
-            </Text>
-            <Text className="text-penn-muted text-base mb-8">
-              Use your .edu email to get started.
-            </Text>
-
-            {/* Email */}
-            <View className="mb-5">
-              <Text className="text-penn-muted text-xs uppercase tracking-wider mb-2">
-                School email (.edu)
-              </Text>
-              <TextInput
-                className={`bg-penn-surface rounded-xl px-4 py-4 text-penn-text text-base border ${
-                  errors.email ? 'border-red-600' : 'border-penn-border'
-                }`}
-                placeholder="you@university.edu"
-                placeholderTextColor="#6b6880"
-                value={email}
-                onChangeText={(t) => {
-                  setEmail(t);
-                  if (errors.email) setErrors((e) => ({ ...e, email: '' }));
-                }}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="email"
-              />
-              {errors.email ? (
-                <Text className="text-red-400 text-xs mt-1">{errors.email}</Text>
-              ) : null}
-            </View>
-
-            {/* Password */}
-            <View className="mb-5">
-              <Text className="text-penn-muted text-xs uppercase tracking-wider mb-2">
-                Password
-              </Text>
-              <TextInput
-                className={`bg-penn-surface rounded-xl px-4 py-4 text-penn-text text-base border ${
-                  errors.password ? 'border-red-600' : 'border-penn-border'
-                }`}
-                placeholder="At least 8 characters"
-                placeholderTextColor="#6b6880"
-                value={password}
-                onChangeText={(t) => {
-                  setPassword(t);
-                  if (errors.password) setErrors((e) => ({ ...e, password: '' }));
-                }}
-                secureTextEntry
-                autoComplete="new-password"
-              />
-              {errors.password ? (
-                <Text className="text-red-400 text-xs mt-1">{errors.password}</Text>
-              ) : null}
-            </View>
-
-            {/* Grad year */}
-            <View className="mb-5">
-              <Text className="text-penn-muted text-xs uppercase tracking-wider mb-2">
-                Graduation year
-              </Text>
-              <View className="flex-row flex-wrap gap-2">
-                {GRAD_YEARS.map((year) => (
-                  <TouchableOpacity
-                    key={year}
-                    onPress={() => {
-                      setGradYear(year);
-                      if (errors.gradYear) setErrors((e) => ({ ...e, gradYear: '' }));
-                    }}
-                    className={`px-4 py-2.5 rounded-xl border ${
-                      gradYear === year
-                        ? 'bg-penn-accent border-penn-accent'
-                        : 'bg-penn-surface border-penn-border'
-                    }`}
-                  >
-                    <Text
-                      className={`text-sm font-medium ${
-                        gradYear === year ? 'text-white' : 'text-penn-muted'
-                      }`}
-                    >
-                      {year}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-              {errors.gradYear ? (
-                <Text className="text-red-400 text-xs mt-1">{errors.gradYear}</Text>
-              ) : null}
-            </View>
-
-            {/* Optional prompt */}
-            <View className="mb-8">
-              <Text className="text-penn-muted text-xs uppercase tracking-wider mb-2">
-                What are you going through? (optional)
-              </Text>
-              <TextInput
-                className="bg-penn-surface rounded-xl px-4 py-4 text-penn-text text-base border border-penn-border"
-                placeholder="e.g. Feeling overwhelmed by finals…"
-                placeholderTextColor="#6b6880"
-                value={prompt}
-                onChangeText={setPrompt}
-                multiline
-                numberOfLines={3}
-                textAlignVertical="top"
-                maxLength={200}
-                style={{ minHeight: 80 }}
-              />
-              <Text className="text-penn-muted text-xs mt-1 text-right">
-                {prompt.length}/200
-              </Text>
-            </View>
-
-            {/* Community notice */}
-            <View className="bg-penn-surface border border-penn-border rounded-2xl px-4 py-4 mb-6">
-              <Text className="text-penn-accent text-xs font-semibold uppercase tracking-wider mb-2">
-                A note before you join
-              </Text>
-              <Text className="text-penn-muted text-[13px] leading-5">
-                Penn Pal is a private space. Be kind, stay anonymous, and reach out to support if
-                anything feels unsafe. You can report or leave any conversation at any time.
-              </Text>
-            </View>
-
-            {/* Submit */}
-            <TouchableOpacity
-              className={`rounded-2xl py-4 items-center ${
-                loading ? 'bg-penn-accent-muted' : 'bg-penn-accent'
-              }`}
-              onPress={handleSignup}
-              disabled={loading}
-              activeOpacity={0.85}
-            >
-              {loading ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text className="text-white font-semibold text-base">
-                  Find my Penn Pal
-                </Text>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              className="mt-5 items-center"
-              onPress={() => router.push('/(auth)/login')}
-            >
-              <Text className="text-penn-muted text-sm">
-                Already have an account?{' '}
-                <Text className="text-penn-accent">Sign in</Text>
-              </Text>
-            </TouchableOpacity>
-
-            {/* Policy acknowledgement */}
-            <View className="mt-5 flex-row flex-wrap justify-center gap-x-1">
-              <Text className="text-penn-muted text-xs">By signing up you agree to our</Text>
-              <TouchableOpacity onPress={() => router.push('/(app)/policy/terms')}>
-                <Text className="text-penn-accent text-xs">Terms</Text>
-              </TouchableOpacity>
-              <Text className="text-penn-muted text-xs">and</Text>
-              <TouchableOpacity onPress={() => router.push('/(app)/policy/privacy')}>
-                <Text className="text-penn-accent text-xs">Privacy Policy</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      {/* Policy acknowledgement */}
+      <View className="flex-row flex-wrap items-center justify-center mt-1">
+        <Text variant="caption" tone="secondary">{t('auth.signup.agree')} </Text>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={t('auth.signup.terms')}
+          onPress={() => router.push('/(app)/policy/terms')}
+          className="min-h-touch justify-center px-1"
+        >
+          <Text variant="caption" tone="accent" className="underline">{t('auth.signup.terms')}</Text>
+        </Pressable>
+        <Text variant="caption" tone="secondary"> {t('auth.signup.and')} </Text>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={t('auth.signup.privacy')}
+          onPress={() => router.push('/(app)/policy/privacy')}
+          className="min-h-touch justify-center px-1"
+        >
+          <Text variant="caption" tone="accent" className="underline">{t('auth.signup.privacy')}</Text>
+        </Pressable>
+      </View>
+    </Screen>
   );
 }

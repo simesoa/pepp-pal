@@ -1,120 +1,88 @@
-import React, { useRef, useEffect } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  Animated,
-  Dimensions,
-  SafeAreaView,
-} from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Button, Card, Icon, PairMark, Screen, Text } from '@/components/ui';
+import type { IconName } from '@/components/ui';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { t } from '@/lib/i18n';
 
-const { height } = Dimensions.get('window');
+const PROPS: { icon: IconName; tone: 'butter' | 'mint' | 'pink'; key: 'prop1' | 'prop2' | 'prop3' }[] = [
+  { icon: 'lock', tone: 'butter', key: 'prop1' },
+  { icon: 'heart', tone: 'mint', key: 'prop2' },
+  { icon: 'chat', tone: 'pink', key: 'prop3' },
+];
+
+const POLICY_LINKS = [
+  { key: 'privacy', route: '/(app)/policy/privacy' },
+  { key: 'terms', route: '/(app)/policy/terms' },
+  { key: 'guidelines', route: '/(app)/policy/guidelines' },
+] as const;
 
 export default function WelcomeScreen() {
   const router = useRouter();
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(30)).current;
+  const reduced = useReducedMotion();
+  const fadeAnim = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  const slideAnim = useRef(new Animated.Value(reduced ? 0 : 24)).current;
 
   useEffect(() => {
+    if (reduced) {
+      fadeAnim.setValue(1);
+      slideAnim.setValue(0);
+      return;
+    }
     Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 900,
-        delay: 200,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 900,
-        delay: 200,
-        useNativeDriver: true,
-      }),
+      Animated.timing(fadeAnim, { toValue: 1, duration: 600, delay: 100, useNativeDriver: true }),
+      Animated.timing(slideAnim, { toValue: 0, duration: 600, delay: 100, useNativeDriver: true }),
     ]).start();
-  }, [fadeAnim, slideAnim]);
+  }, [fadeAnim, slideAnim, reduced]);
 
   return (
-    <SafeAreaView className="flex-1 bg-penn-bg">
-      <Animated.View
-        style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}
-        className="flex-1 px-8 justify-between"
-      >
-        {/* Top spacer */}
-        <View style={{ height: height * 0.12 }} />
-
-        {/* Hero content */}
-        <View>
-          {/* Wordmark / logo */}
-          <View className="mb-10">
-            <View className="w-14 h-14 rounded-2xl bg-penn-accent items-center justify-center mb-6">
-              <Text className="text-white text-3xl font-bold">P</Text>
-            </View>
-            <Text className="text-penn-text text-4xl font-bold tracking-tight leading-tight mb-3">
-              Penn Pal
-            </Text>
-            <Text className="text-penn-muted text-lg leading-7">
-              One anonymous partner.{'\n'}
-              Your whole college journey.{'\n'}
-              Revealed at graduation.
-            </Text>
+    <Screen scroll>
+      <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
+        <View className="pt-10 pb-6">
+          <View className="mb-6" accessible accessibilityRole="image" accessibilityLabel={t('auth.welcome.pairA11y')}>
+            <PairMark seed="penn-pal-welcome" size={96} />
           </View>
+          <Text variant="hero" className="mb-3">{t('auth.welcome.title')}</Text>
+          <View accessible accessibilityLabel={t('auth.welcome.tagline')}>
+            <Text variant="bodyBold" tone="secondary" importantForAccessibility="no">{t('auth.welcome.taglineA')}</Text>
+            <Text variant="bodyBold" tone="secondary" importantForAccessibility="no">{t('auth.welcome.taglineB')}</Text>
+            <Text variant="bodyBold" tone="accent" importantForAccessibility="no">{t('auth.welcome.taglineC')}</Text>
+          </View>
+        </View>
 
-          {/* Value props */}
-          <View className="gap-y-4">
-            {[
-              { icon: '🔒', text: 'Completely anonymous until you graduate' },
-              { icon: '🤝', text: 'Matched with someone in your graduating class' },
-              { icon: '💬', text: 'Private 1-on-1 support, no social feed' },
-            ].map(({ icon, text }) => (
-              <View key={text} className="flex-row items-center gap-x-3">
-                <Text className="text-2xl">{icon}</Text>
-                <Text className="text-penn-muted text-[15px] leading-5 flex-1">
-                  {text}
+        <View className="gap-y-3 mb-8">
+          {PROPS.map(({ icon, tone, key }) => (
+            <Card key={key} tone={tone}>
+              <View className="flex-row items-center p-4" accessible accessibilityLabel={t(`auth.welcome.${key}`)}>
+                <View className="mr-3"><Icon name={icon} size={24} color="ink" /></View>
+                <Text variant="footnote" tone="inherit" className="text-ink flex-1" importantForAccessibility="no">
+                  {t(`auth.welcome.${key}`)}
                 </Text>
               </View>
-            ))}
-          </View>
+            </Card>
+          ))}
         </View>
 
-        {/* CTA buttons */}
-        <View className="pb-8 gap-y-3">
-          <TouchableOpacity
-            className="bg-penn-accent rounded-2xl py-4 items-center"
-            onPress={() => router.push('/(auth)/signup')}
-            activeOpacity={0.85}
-          >
-            <Text className="text-white font-semibold text-base">
-              Get started
-            </Text>
-          </TouchableOpacity>
+        <View className="gap-y-3">
+          <Button size="lg" label={t('auth.welcome.getStarted')} onPress={() => router.push('/(auth)/signup')} />
+          <Button size="lg" variant="secondary" label={t('auth.welcome.signIn')} onPress={() => router.push('/(auth)/login')} />
+        </View>
 
-          <TouchableOpacity
-            className="rounded-2xl py-4 items-center border border-penn-border"
-            onPress={() => router.push('/(auth)/login')}
-            activeOpacity={0.85}
-          >
-            <Text className="text-penn-text font-medium text-base">
-              Sign in
-            </Text>
-          </TouchableOpacity>
-
-          {/* Policy links */}
-          <View className="flex-row justify-center flex-wrap gap-x-4 gap-y-1 pt-2">
-            {[
-              { label: 'Privacy', route: '/(app)/policy/privacy' },
-              { label: 'Terms', route: '/(app)/policy/terms' },
-              { label: 'Guidelines', route: '/(app)/policy/guidelines' },
-            ].map(({ label, route }) => (
-              <TouchableOpacity
-                key={label}
-                onPress={() => router.push(route as Parameters<typeof router.push>[0])}
-              >
-                <Text className="text-penn-muted text-xs">{label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+        <View className="flex-row justify-center flex-wrap gap-x-2 pt-4">
+          {POLICY_LINKS.map(({ key, route }) => (
+            <Pressable
+              key={key}
+              accessibilityRole="link"
+              accessibilityLabel={t(`auth.welcome.${key}`)}
+              onPress={() => router.push(route as Parameters<typeof router.push>[0])}
+              className="min-h-touch min-w-touch items-center justify-center px-2"
+            >
+              <Text variant="caption" tone="secondary" className="underline">{t(`auth.welcome.${key}`)}</Text>
+            </Pressable>
+          ))}
         </View>
       </Animated.View>
-    </SafeAreaView>
+    </Screen>
   );
 }
