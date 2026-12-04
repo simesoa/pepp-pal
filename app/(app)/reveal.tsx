@@ -6,6 +6,8 @@ import { track } from '@/lib/analytics';
 import { useRevealStatus, RevealStatus } from '@/hooks/useRevealStatus';
 import { Banner, Button, Card, Icon, Input, Screen, Skeleton, Text, useConfirm } from '@/components/ui';
 import { RevealHero, RevealHeroState } from '@/components/RevealHero';
+import { RevealMoment } from '@/components/RevealMoment';
+import { RevealExplainer, RevealPreview } from '@/components/RevealExplainer';
 import { t } from '@/lib/i18n';
 
 function formatDate(iso: string): string {
@@ -121,6 +123,7 @@ export default function RevealScreen() {
       <>
         <Intro hero="revealed" overline={t('reveal.revealed.overline')} title={t('reveal.revealed.title')} body={t('reveal.revealed.body')} />
         {errorBanner}
+        <RevealMoment>
         <Card tone="butter" className="mb-4">
           <View className="p-5" accessible accessibilityLabel={`${t('reveal.revealed.firstName')}: ${status.partner_first_name}. ${t('reveal.revealed.contact')}: ${status.partner_contact || t('reveal.revealed.noContact')}`}>
             <Text variant="overline" tone="inherit" className="text-ink mb-1">{t('reveal.revealed.firstName')}</Text>
@@ -131,15 +134,29 @@ export default function RevealScreen() {
             </Text>
           </View>
         </Card>
+        </RevealMoment>
         <Text variant="footnote" tone="secondary" className="mb-6">{t('reveal.revealed.note')}</Text>
-        {!status.confirmed && (
+        <Card variant="flat" tone="mint" className="mb-6">
+          <View className="p-4">
+            <Text variant="bodyBold" tone="inherit" className="text-ink mb-1">{t('graduation.alumni.title')}</Text>
+            <Text variant="footnote" tone="inherit" className="text-ink font-body">{t('graduation.alumni.body')}</Text>
+          </View>
+        </Card>
+        <View style={{ gap: 12 }}>
+          {!status.confirmed && (
+            <Button
+              label={t('reveal.revealed.gotIt')}
+              size="lg"
+              loading={busy}
+              onPress={() => pairId && call('confirm_reveal', { p_pair_id: pairId }, 'confirm')}
+            />
+          )}
           <Button
-            label={t('reveal.revealed.gotIt')}
-            size="lg"
-            loading={busy}
-            onPress={() => pairId && call('confirm_reveal', { p_pair_id: pairId }, 'confirm')}
+            label={t('graduation.alumni.cta')}
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/(app)/graduation', params: { pairId: pairId ?? '' } })}
           />
-        )}
+        </View>
       </>
     );
   } else if (!status.available) {
@@ -174,7 +191,14 @@ export default function RevealScreen() {
             {!!status.my_contact && <Text variant="bodyBold" tone="secondary" className="mt-1">{status.my_contact}</Text>}
           </View>
         </Card>
+        <Card variant="flat" tone="accentSoft" className="mb-6">
+          <View className="p-4">
+            <Text variant="bodyBold" tone="inherit" className="text-ink mb-1">{t('graduation.oneSided.title')}</Text>
+            <Text variant="footnote" tone="inherit" className="text-ink font-body">{t('graduation.oneSided.body')}</Text>
+          </View>
+        </Card>
         <View style={{ gap: 12 }}>
+          <Button label={t('graduation.oneSided.cta')} variant="butter" onPress={() => router.back()} />
           <Button label={t('reveal.waiting.edit')} variant="secondary" onPress={() => setEditing(true)} disabled={busy} />
           <Button label={t('reveal.waiting.withdraw')} variant="ghost" loading={busy} onPress={handleWithdraw} />
         </View>
@@ -185,6 +209,7 @@ export default function RevealScreen() {
     body = (
       <>
         <Intro hero="open" overline={t('reveal.form.overline')} title={t('reveal.form.title')} body={t('reveal.form.body')} />
+        <RevealExplainer />
         {withdrawn && !editing ? (
           <View className="mb-4">
             <Banner tone="info" title={t('reveal.withdrawn.title')} message={t('reveal.withdrawn.body')} onDismiss={() => setWithdrawn(false)} />
@@ -209,8 +234,9 @@ export default function RevealScreen() {
           maxLength={100}
           autoCapitalize="none"
           autoCorrect={false}
-          className="mb-6"
+          className="mb-4"
         />
+        <RevealPreview name={name} contact={contact} />
         <Button
           label={status.my_opted_in ? t('reveal.form.save') : t('reveal.form.optIn')}
           size="lg"

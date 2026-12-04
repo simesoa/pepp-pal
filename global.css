@@ -6,7 +6,7 @@
  * Theme variables (Sunroom). Source of truth: lib/theme/tokens.js — keep in sync
  * (tests/theme/tokens.test.ts enforces it). At runtime ThemeProvider also sets
  * these through nativewind `vars()`; this block covers the web first paint
- * before JS runs. `.dark` is toggled by NativeWind (darkMode: 'class').
+ * before JS runs (the media query covers dark-mode systems). `.dark` is toggled by NativeWind (darkMode: 'class').
  */
 :root {
   --c-bg: 255 248 231;
@@ -67,5 +67,38 @@
   --c-warning: 255 200 87;
   --c-warning-soft: 74 58 24;
   --c-overlay: 12 10 24;
+}
+/* Pre-JS first paint for dark-mode systems (ThemeProvider takes over once running). */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-bg: 27 23 48;
+    --c-surface: 38 32 64;
+    --c-surface-2: 47 40 80;
+    --c-line: 12 10 24;
+    --c-border: 58 50 98;
+    --c-field-border: 140 128 189;
+    --c-text: 255 243 209;
+    --c-text-2: 179 169 214;
+    --c-accent: 164 141 255;
+    --c-on-accent: 20 16 42;
+    --c-accent-soft: 58 48 112;
+    --c-accent-deep: 91 73 176;
+    --c-bubble-me: 255 216 77;
+    --c-on-bubble-me: 38 32 58;
+    --c-bubble-them: 74 63 140;
+    --c-on-bubble-them: 255 243 209;
+    --c-butter: 255 216 77;
+    --c-mint: 88 217 160;
+    --c-pink: 255 143 182;
+    --c-ink: 38 32 58;
+    --c-danger: 255 138 122;
+    --c-on-danger: 42 11 7;
+    --c-danger-soft: 74 32 48;
+    --c-success: 88 217 160;
+    --c-success-soft: 31 74 60;
+    --c-warning: 255 200 87;
+    --c-warning-soft: 74 58 24;
+    --c-overlay: 12 10 24;
+  }
 }
 html, body { background-color: rgb(var(--c-bg)); }
