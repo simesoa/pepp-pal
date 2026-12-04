@@ -17,7 +17,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#1B1730"
+        "backgroundColor": "#6A48F0"
       },
       "package": "com.pennpal.app",
       "versionCode": 1
