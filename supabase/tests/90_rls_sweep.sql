@@ -69,7 +69,9 @@ insert into sweep_map values
  ('safety_category_settings','false'),
  ('moderation_provider_config','false'),
  ('moderation_provider_queue','false'),
- ('user_warnings',       'user_id = {u}');
+ ('user_warnings',       'user_id = {u}'),
+ ('school_resources',    'false'),
+ ('care_alerts',         'false');
 grant select on sweep_map to public;
 
 do $$
@@ -120,7 +122,7 @@ select t.as_super();
 do $$
 declare
   v_allowed_auth text[] := array[
-   'register_and_match','record_age_confirmation','register_from_metadata','get_my_status','report_conversation','deactivate_pair_and_rematch','log_event',
+   'register_and_match','record_age_confirmation','get_my_resources','submit_care_alert','register_from_metadata','get_my_status','report_conversation','deactivate_pair_and_rematch','log_event',
    'delete_my_account_full','assert_admin','check_rate_limit','edit_message','delete_message','mark_read','get_unread_count',
    'set_read_receipts','get_read_state','identity_filter_blocked','detect_crisis_text','register_push_token','unregister_push_token',
    'get_push_prefs','set_push_prefs','touch_push_presence','get_reveal_status','request_reveal','withdraw_reveal','confirm_reveal',
