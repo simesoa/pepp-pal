@@ -391,7 +391,7 @@ export default function ChatScreen() {
                 >
                   <ActivityIndicator size="small" color={colors['text-2']} />
                 </View>
-              ) : null
+              ) : undefined
             }
           />
         )}
