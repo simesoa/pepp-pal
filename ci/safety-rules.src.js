@@ -185,12 +185,12 @@ const leet = { from: '013457@$', to: 'oieastaas' };
 
 const categories = ['self_harm', 'sexual_solicitation', 'sexual_harassment', 'threat', 'bullying_hate', 'grooming', 'spam_drugs'];
 
-/** Defaults for public.safety_category_settings: flag at >= flagMin rank, block at >= blockMin rank (null = never). */
+/** Defaults for public.safety_category_settings. SHIPPED IN MONITOR MODE: flag at >= flagMin rank, blockMin null = never block (all categories). */
 const defaultSettings = {
   self_harm: { flagMin: 2, blockMin: null },
-  sexual_solicitation: { flagMin: 2, blockMin: 3 },
-  sexual_harassment: { flagMin: 2, blockMin: 3 },
-  threat: { flagMin: 2, blockMin: 3 },
+  sexual_solicitation: { flagMin: 2, blockMin: null },
+  sexual_harassment: { flagMin: 2, blockMin: null },
+  threat: { flagMin: 2, blockMin: null },
   bullying_hate: { flagMin: 2, blockMin: null },
   grooming: { flagMin: 2, blockMin: null },
   spam_drugs: { flagMin: 2, blockMin: null },
