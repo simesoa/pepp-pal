@@ -36,7 +36,7 @@ export default function OnboardingScreen() {
   const { replay } = useLocalSearchParams<{ replay?: string }>();
   const { width } = useWindowDimensions();
   const reduced = useReducedMotion();
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<React.ElementRef<typeof ScrollView>>(null);
   const [index, setIndex] = useState(0);
   const last = index === CARDS.length - 1;
   // Phone layout is the target: cap the pager width on wide web.

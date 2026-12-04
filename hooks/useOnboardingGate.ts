@@ -14,7 +14,7 @@ export const onboardingKey = (userId: string) => `@pennpal:onboarding_completed:
 export function useOnboardingGate() {
   const { userId, isBanned } = useAuth();
   const router = useRouter();
-  const segments = useSegments();
+  const segments: string[] = useSegments();
   const checked = useRef<string | null>(null);
   const screen = segments[0] === '(app)' ? segments[1] : undefined;
   // Only gate the main entry screens, not settings/policy/banned.
