@@ -344,6 +344,7 @@ export default function AdminDashboard() {
             onBack={() => router.back()}
             right={
               <>
+                <LinkButton label={t('resources.admin.dashboardLink')} tone="secondary" icon="heart" onPress={() => router.push('/(admin)/resources')} />
                 <LinkButton label={t('admin.dashboard.alerts')} accessibilityLabel={t('admin.dashboard.alertsA11y')} tone="secondary" icon="info" onPress={() => router.push('/(admin)/alerts')} />
                 <LinkButton label={t('admin.dashboard.analytics')} accessibilityLabel={t('admin.dashboard.analyticsA11y')} icon="chat" onPress={() => router.push('/(admin)/analytics')} />
                 <LinkButton label={t('admin.common.refresh')} accessibilityLabel={t('admin.dashboard.refreshA11y')} tone="secondary" icon="refresh" onPress={load} />

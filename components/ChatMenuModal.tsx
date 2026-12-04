@@ -5,10 +5,12 @@ import { supabase } from '@/lib/supabase';
 import { track } from '@/lib/analytics';
 import { SUPPORT_EMAIL } from '@/lib/config';
 import { Sheet, Text, Button, Banner, Chip, Input, ListGroup, ListRow, useToast } from '@/components/ui';
+import { WorriedAboutPal } from '@/components/WorriedAboutPal';
+import { RESOURCES_ROUTE } from '@/lib/resources';
 import { t } from '@/lib/i18n';
 import type { TranslationKey } from '@/lib/i18n';
 
-type MenuView = 'menu' | 'report' | 'confirmBlock' | 'confirmRematch';
+type MenuView = 'menu' | 'report' | 'confirmBlock' | 'confirmRematch' | 'worried';
 
 // `value` is the English string sent to the backend (unchanged); `key` is the display label.
 const REPORT_REASONS: { value: string; key: TranslationKey }[] = [
@@ -120,6 +122,8 @@ export function ChatMenuModal({
   const title =
     view === 'menu'
       ? t('safety.menu.title')
+      : view === 'worried'
+        ? t('resources.worried.menuTitle')
       : view === 'report'
         ? t('safety.menu.report.title')
         : view === 'confirmBlock'
@@ -149,6 +153,24 @@ export function ChatMenuModal({
               }}
             />
             <ListRow
+              icon="heart"
+              tile="mint"
+              title={t('resources.worried.menuTitle')}
+              subtitle={t('resources.worried.menuSubtitle')}
+              onPress={() => !loading && goTo('worried')}
+            />
+            <ListRow
+              icon="phone"
+              tile="butter"
+              title={t('resources.menu.title')}
+              subtitle={t('resources.menu.subtitle')}
+              onPress={() => {
+                if (loading) return;
+                resetAndClose();
+                router.push(RESOURCES_ROUTE);
+              }}
+            />
+            <ListRow
               icon="flag"
               tile="pink"
               title={t('safety.menu.report.title')}
@@ -172,6 +194,8 @@ export function ChatMenuModal({
           </ListGroup>
           <Button label={t('common.cancel')} variant="ghost" onPress={resetAndClose} />
         </>
+      ) : view === 'worried' ? (
+        <WorriedAboutPal pairId={pairId} onBack={() => goTo('menu')} onClose={resetAndClose} />
       ) : view === 'report' ? (
         <>
           <Text variant="body" tone="secondary" className="mb-4">
