@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { useTheme } from '@/lib/theme/ThemeContext';
 
 /**
  * Public, unauthenticated pages (store-required policy / support / deletion
@@ -7,11 +8,12 @@ import { Stack } from 'expo-router';
  * ("Public pages") in app/_layout.tsx.
  */
 export default function PublicLayout() {
+  const { colors } = useTheme();
   return (
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: '#0e0e12' },
+        contentStyle: { backgroundColor: colors.bg },
       }}
     />
   );

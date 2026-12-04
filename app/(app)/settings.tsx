@@ -1,15 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  SafeAreaView,
-  ScrollView,
-  Alert,
-  ActivityIndicator,
-  Linking,
-  TextInput,
-} from 'react-native';
+import { ActivityIndicator, Linking, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { supabase } from '@/lib/supabase';
@@ -21,6 +11,12 @@ import {
   validateEmailChange, requestEmailChange, downloadMyData,
 } from '@/lib/account';
 import { signOutWithCleanup } from '@/lib/notifications';
+import {
+  Banner, Button, Card, Input, ListRow, Screen, ScreenHeader, Tabs, Text, useConfirm, useToast,
+} from '@/components/ui';
+import { useTheme } from '@/lib/theme/ThemeContext';
+import type { ThemePreference } from '@/lib/theme/theme';
+import { t } from '@/lib/i18n';
 
 // Pull version info from app.json / app.config.js at build time
 const APP_VERSION    = Constants.expoConfig?.version ?? '1.0.0';
@@ -29,73 +25,31 @@ const ANDROID_BUILD  = String(Constants.expoConfig?.android?.versionCode ?? 1);
 
 const SUPPORT_EMAIL = 'support@pennpal.app';
 
-function openSupport(subject = 'Penn Pal Support') {
+function openSupport(subject = t('settings.support.subject')) {
   Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}`);
 }
 
-// ── Shared components ─────────────────────────────────────────────────────────
-
-interface RowProps {
-  label: string;
-  sublabel?: string;
-  onPress: () => void;
-  destructive?: boolean;
-  rightLabel?: string;
-  disabled?: boolean;
-}
-
-function SettingsRow({
-  label, sublabel, onPress, destructive = false, rightLabel, disabled,
-}: RowProps) {
+// Local presentation helpers (no shared primitive exists for these yet).
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <TouchableOpacity
-      className="flex-row items-center justify-between py-4 border-b border-penn-border last:border-0"
-      onPress={onPress}
-      activeOpacity={0.7}
-      disabled={disabled}
-    >
-      <View className="flex-1 pr-2">
-        <Text
-          className={`text-[15px] font-medium ${destructive ? 'text-red-400' : 'text-penn-text'} ${disabled ? 'opacity-40' : ''}`}
-        >
-          {label}
-        </Text>
-        {sublabel ? (
-          <Text className="text-penn-muted text-xs mt-0.5 leading-4">{sublabel}</Text>
-        ) : null}
-      </View>
-      {rightLabel !== undefined ? (
-        <Text className="text-penn-muted text-sm shrink-0">{rightLabel}</Text>
-      ) : (
-        <Text className="text-penn-muted text-base ml-2 shrink-0">›</Text>
-      )}
-    </TouchableOpacity>
+    <View className="mb-5">
+      <Text variant="overline" tone="secondary" className="mb-2 ml-2">{title}</Text>
+      <Card>{children}</Card>
+    </View>
   );
 }
 
-function SectionHeader({ title }: { title: string }) {
-  return (
-    <Text className="text-penn-muted text-xs uppercase tracking-wider mt-7 mb-2 px-0">
-      {title}
-    </Text>
-  );
-}
-
-function Field(props: React.ComponentProps<typeof TextInput>) {
-  return (
-    <TextInput
-      placeholderTextColor="#6b6b80"
-      autoCapitalize="none"
-      className="bg-penn-card border border-penn-border rounded-xl px-4 py-3 text-penn-text mb-2"
-      {...props}
-    />
-  );
+function FormPanel({ children }: { children: React.ReactNode }) {
+  return <View className="px-4 pt-2 pb-4 border-b-2 border-line bg-surface-2" style={{ gap: 12 }}>{children}</View>;
 }
 
 // ── Screen ────────────────────────────────────────────────────────────────────
 
 export default function SettingsScreen() {
   const router = useRouter();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const { colors, preference, setPreference } = useTheme();
   const { isAdmin } = useAuth();
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [email, setEmail] = useState('');
@@ -129,7 +83,7 @@ export default function SettingsScreen() {
     setBusy(false);
     if (err) return setFormError(err);
     togglePanel('password');
-    Alert.alert('Password updated', 'Your password has been changed.');
+    toast({ tone: 'success', message: `${t('settings.account.passwordUpdatedTitle')}. ${t('settings.account.passwordUpdatedBody')}` });
   }
 
   async function submitEmail() {
@@ -141,44 +95,44 @@ export default function SettingsScreen() {
     if (err) return setFormError(err);
     setPendingEmail(newEmail.trim().toLowerCase());
     togglePanel('email');
-    Alert.alert('Check your inbox', 'We sent a confirmation link. Your email changes once you confirm it.');
+    toast({ tone: 'success', message: t('settings.account.checkInbox'), durationMs: 8000 });
   }
 
   async function handleDownloadData() {
     setBusy(true);
     try {
       const err = await downloadMyData();
-      if (err) Alert.alert('Could not export data', err);
+      if (err) toast({ tone: 'danger', message: `${t('settings.account.exportFailed')}: ${err}` });
     } catch (e: unknown) {
-      Alert.alert('Could not export data', e instanceof Error ? e.message : 'Please try again.');
+      toast({
+        tone: 'danger',
+        message: `${t('settings.account.exportFailed')}: ${e instanceof Error ? e.message : t('settings.account.exportRetry')}`,
+      });
     } finally {
       setBusy(false);
     }
   }
 
   async function handleSignOut() {
-    Alert.alert('Sign out', 'Are you sure?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Sign out',
-        style: 'destructive',
-        onPress: async () => {
-          await signOutWithCleanup();
-          router.replace('/(auth)/welcome');
-        },
-      },
-    ]);
+    const ok = await confirm({
+      title: t('settings.account.signOutConfirmTitle'),
+      message: t('settings.account.signOutConfirmBody'),
+      confirmLabel: t('settings.account.signOut'),
+      destructive: true,
+    });
+    if (!ok) return;
+    await signOutWithCleanup();
+    router.replace('/(auth)/welcome');
   }
 
   async function handleDeleteAccount() {
-    Alert.alert(
-      'Delete account',
-      'This permanently removes your account.\n\nYour conversation with your current Penn Pal will be deleted, and they will be matched with someone new. This cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete my account', style: 'destructive', onPress: confirmDelete },
-      ],
-    );
+    const ok = await confirm({
+      title: t('settings.account.deleteConfirmTitle'),
+      message: t('settings.account.deleteConfirmBody'),
+      confirmLabel: t('settings.account.deleteConfirmAction'),
+      destructive: true,
+    });
+    if (ok) await confirmDelete();
   }
 
   async function confirmDelete() {
@@ -200,180 +154,213 @@ export default function SettingsScreen() {
       await signOutWithCleanup();
       router.replace('/(auth)/welcome');
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Deletion failed. Please try again or contact support.';
-      Alert.alert('Could not delete account', message, [
-        { text: 'OK' },
-        { text: 'Contact support', onPress: () => openSupport('Account Deletion Issue') },
-      ]);
+      const message = err instanceof Error ? err.message : t('settings.account.deleteFailedFallback');
+      toast({
+        tone: 'danger',
+        message: `${t('settings.account.deleteFailedTitle')}: ${message}`,
+        durationMs: 10000,
+        actionLabel: t('settings.account.contactSupport'),
+        onAction: () => openSupport(t('settings.support.deletionSubject')),
+      });
     } finally {
       setDeletingAccount(false);
     }
   }
 
+  const themeItems: { key: ThemePreference; label: string }[] = [
+    { key: 'system', label: t('settings.appearance.system') },
+    { key: 'light', label: t('settings.appearance.light') },
+    { key: 'dark', label: t('settings.appearance.dark') },
+  ];
+
   return (
-    <SafeAreaView className="flex-1 bg-penn-bg">
-      <ScrollView
-        className="flex-1 px-6"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 40 }}
-      >
-        {/* Header */}
-        <View className="flex-row items-center pt-4 pb-2">
-          <TouchableOpacity
-            onPress={() => router.back()}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            className="mr-4"
-          >
-            <Text className="text-penn-accent text-base">← Back</Text>
-          </TouchableOpacity>
-          <Text className="text-penn-text text-xl font-bold">Settings</Text>
-        </View>
+    <>
+      <Screen scroll keyboard>
+        <ScreenHeader title={t('settings.title')} size="large" onBack={() => router.back()} />
 
         {/* Account */}
-        <SectionHeader title="Account" />
-        <View className="bg-penn-surface rounded-2xl px-4">
-          <SettingsRow
-            label="Change password"
+        <Group title={t('settings.sections.account')}>
+          <ListRow
+            icon="lock"
+            title={t('settings.account.changePassword')}
             onPress={() => togglePanel('password')}
           />
           {panel === 'password' && (
-            <View className="pb-4">
-              <Field placeholder="Current password" secureTextEntry value={curPw} onChangeText={setCurPw} autoComplete="current-password" />
-              <Field placeholder="New password (8+ characters)" secureTextEntry value={newPw} onChangeText={setNewPw} autoComplete="new-password" />
-              <Field placeholder="Confirm new password" secureTextEntry value={confPw} onChangeText={setConfPw} autoComplete="new-password" />
-              {formError ? <Text className="text-red-400 text-xs mb-2">{formError}</Text> : null}
-              <TouchableOpacity className="bg-penn-accent rounded-xl py-3 items-center" onPress={submitPassword} disabled={busy}>
-                <Text className="text-white font-semibold">{busy ? 'Saving…' : 'Update password'}</Text>
-              </TouchableOpacity>
-            </View>
+            <FormPanel>
+              <Input label={t('settings.account.currentPassword')} password value={curPw} onChangeText={setCurPw} autoComplete="current-password" autoCapitalize="none" />
+              <Input label={t('settings.account.newPassword')} hint={t('settings.account.newPasswordHint')} password value={newPw} onChangeText={setNewPw} autoComplete="new-password" autoCapitalize="none" />
+              <Input label={t('settings.account.confirmPassword')} password value={confPw} onChangeText={setConfPw} autoComplete="new-password" autoCapitalize="none" />
+              {formError ? <Banner tone="danger" title={t('settings.account.errorTitle')} message={formError} /> : null}
+              <Button
+                label={busy ? t('settings.account.saving') : t('settings.account.updatePassword')}
+                onPress={submitPassword}
+                loading={busy}
+              />
+            </FormPanel>
           )}
-          <SettingsRow
-            label="Change email"
-            sublabel={pendingEmail ? `Pending confirmation: ${pendingEmail}` : email || undefined}
+          <ListRow
+            icon="user"
+            title={t('settings.account.changeEmail')}
+            subtitle={pendingEmail ? t('settings.account.pendingEmail', { email: pendingEmail }) : email || undefined}
             onPress={() => togglePanel('email')}
           />
           {panel === 'email' && (
-            <View className="pb-4">
-              <Field placeholder="you@university.edu" keyboardType="email-address" value={newEmail} onChangeText={setNewEmail} autoComplete="email" />
-              {formError ? <Text className="text-red-400 text-xs mb-2">{formError}</Text> : null}
-              <TouchableOpacity className="bg-penn-accent rounded-xl py-3 items-center" onPress={submitEmail} disabled={busy}>
-                <Text className="text-white font-semibold">{busy ? 'Sending…' : 'Send confirmation link'}</Text>
-              </TouchableOpacity>
-            </View>
+            <FormPanel>
+              <Input
+                label={t('settings.account.newEmail')}
+                placeholder={t('settings.account.newEmailPlaceholder')}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                value={newEmail}
+                onChangeText={setNewEmail}
+                autoComplete="email"
+              />
+              {formError ? <Banner tone="danger" title={t('settings.account.errorTitle')} message={formError} /> : null}
+              <Button
+                label={busy ? t('settings.account.sending') : t('settings.account.sendLink')}
+                onPress={submitEmail}
+                loading={busy}
+              />
+            </FormPanel>
           )}
-          <NotificationSettings />
-          <SettingsRow
-            label="Download my data"
-            sublabel="A JSON copy of your profile, messages you sent, reports and activity"
-            onPress={handleDownloadData}
-            disabled={busy}
+          <ListRow
+            icon="logout"
+            title={t('settings.account.signOut')}
+            onPress={handleSignOut}
+            last
           />
-          <SettingsRow label="Sign out" onPress={handleSignOut} />
-          <SettingsRow
-            label="Delete account"
-            sublabel="Deletes your data and login permanently"
+        </Group>
+
+        {/* Appearance */}
+        <Group title={t('settings.sections.appearance')}>
+          <View className="px-4 py-4" style={{ gap: 10 }}>
+            <View>
+              <Text variant="bodyBold">{t('settings.appearance.theme')}</Text>
+              <Text variant="caption" tone="secondary">{t('settings.appearance.themeHint')}</Text>
+            </View>
+            <Tabs items={themeItems} value={preference} onChange={setPreference} />
+          </View>
+        </Group>
+
+        {/* Notifications (native only; renders nothing on web) */}
+        <NotificationSettings />
+
+        {/* Your data */}
+        <Group title={t('settings.sections.privacy')}>
+          <ListRow
+            icon="shield"
+            tile="mint"
+            title={t('settings.account.download')}
+            subtitle={busy ? t('settings.account.exportBusy') : t('settings.account.downloadSub')}
+            onPress={busy ? undefined : handleDownloadData}
+          />
+          <ListRow
+            icon="trash"
+            title={t('settings.account.delete')}
+            subtitle={t('settings.account.deleteSub')}
             onPress={handleDeleteAccount}
             destructive
+            last
           />
-        </View>
+        </Group>
 
         {/* Legal & Safety */}
-        <SectionHeader title="Legal & Safety" />
-        <View className="bg-penn-surface rounded-2xl px-4">
-          <SettingsRow
-            label="Privacy Policy"
-            onPress={() => router.push('/(app)/policy/privacy')}
-          />
-          <SettingsRow
-            label="Terms of Service"
-            onPress={() => router.push('/(app)/policy/terms')}
-          />
-          <SettingsRow
-            label="Community Guidelines"
-            onPress={() => router.push('/(app)/policy/guidelines')}
-          />
-        </View>
+        <Group title={t('settings.sections.legal')}>
+          <ListRow title={t('settings.legal.privacy')} onPress={() => router.push('/(app)/policy/privacy')} />
+          <ListRow title={t('settings.legal.terms')} onPress={() => router.push('/(app)/policy/terms')} />
+          <ListRow title={t('settings.legal.guidelines')} onPress={() => router.push('/(app)/policy/guidelines')} last />
+        </Group>
 
         {/* Support */}
-        <SectionHeader title="Support" />
-        <View className="bg-penn-surface rounded-2xl px-4">
-          <SettingsRow
-            label="Contact support"
-            sublabel={SUPPORT_EMAIL}
+        <Group title={t('settings.sections.support')}>
+          <ListRow
+            icon="chat"
+            tile="pink"
+            title={t('settings.support.contact')}
+            subtitle={SUPPORT_EMAIL}
             onPress={() => openSupport()}
           />
-          <SettingsRow
-            label="Crisis resources"
-            sublabel="Call or text 988 · Text HOME to 741741"
+          <ListRow
+            icon="phone"
+            tile="butter"
+            title={t('settings.support.crisis')}
+            subtitle={t('settings.support.crisisSub')}
             onPress={() => Linking.openURL('tel:988')}
+            last
           />
-        </View>
+        </Group>
 
         {/* Admin panel – only visible to admins */}
         {isAdmin && (
-          <>
-            <SectionHeader title="Admin" />
-            <View className="bg-penn-surface rounded-2xl px-4">
-              <SettingsRow
-                label="Admin dashboard"
-                sublabel="Stats, reports, users, moderation"
-                onPress={() => router.push('/(admin)/')}
-              />
-            </View>
-          </>
+          <Group title={t('settings.sections.admin')}>
+            <ListRow
+              icon="shield"
+              title={t('settings.admin.dashboard')}
+              subtitle={t('settings.admin.dashboardSub')}
+              onPress={() => router.push('/(admin)/')}
+              last
+            />
+          </Group>
         )}
 
         {/* About */}
-        <SectionHeader title="About Penn Pal" />
-        <View className="bg-penn-surface rounded-2xl px-4">
-          <SettingsRow
-            label="How Penn Pal works"
-            sublabel="Anonymity, the identity filter, safety and the reveal"
+        <Group title={t('settings.sections.about')}>
+          <ListRow
+            icon="sparkle"
+            title={t('settings.about.howItWorks')}
+            subtitle={t('settings.about.howItWorksSub')}
             onPress={() => router.push('/(app)/onboarding?replay=1')}
           />
-          <SettingsRow
-            label="What is Penn Pal?"
-            sublabel="One anonymous partner. Your whole college journey."
+          <ListRow
+            icon="heart"
+            tile="pink"
+            title={t('settings.about.what')}
+            subtitle={t('settings.about.whatSub')}
             onPress={() => router.push('/(app)/policy/privacy')}
-            rightLabel=""
           />
-        </View>
-        <View className="bg-penn-surface rounded-2xl px-4 mt-1">
-          <View className="py-4 border-b border-penn-border flex-row justify-between">
-            <Text className="text-penn-text text-[15px] font-medium">Version</Text>
-            <Text className="text-penn-muted text-sm">{APP_VERSION}</Text>
-          </View>
-          <View className="py-4 flex-row justify-between">
-            <Text className="text-penn-text text-[15px] font-medium">Build</Text>
-            <Text className="text-penn-muted text-sm">
-              iOS {IOS_BUILD} · Android {ANDROID_BUILD}
-            </Text>
-          </View>
-        </View>
+          <ListRow title={t('settings.about.version')} value={APP_VERSION} />
+          <ListRow
+            title={t('settings.about.build')}
+            value={t('settings.about.buildValue', { ios: IOS_BUILD, android: ANDROID_BUILD })}
+            last
+          />
+        </Group>
 
         {/* Feedback nudge */}
-        <View className="mt-6 bg-penn-card rounded-2xl px-4 py-4 border border-penn-border">
-          <Text className="text-penn-muted text-[13px] leading-5 text-center">
-            Penn Pal is in early pilot.{'\n'}
-            Questions or feedback?{' '}
+        <Card variant="flat" tone="butter" className="px-4 py-4 mb-4">
+          <Text variant="footnote" tone="inherit" className="text-ink text-center leading-5">
+            {t('settings.feedback.pilot')}{' '}
             <Text
-              className="text-penn-accent"
-              onPress={() => openSupport('Penn Pal Feedback')}
+              variant="footnote"
+              tone="inherit"
+              className="text-ink underline"
+              accessibilityRole="link"
+              onPress={() => openSupport(t('settings.support.feedbackSubject'))}
             >
-              Drop us a note.
+              {t('settings.feedback.cta')}
             </Text>
           </Text>
-        </View>
-      </ScrollView>
+        </Card>
+      </Screen>
 
       {deletingAccount && (
-        <View className="absolute inset-0 bg-black/60 items-center justify-center">
-          <View className="bg-penn-surface rounded-2xl px-8 py-6 items-center">
-            <ActivityIndicator color="#7c6af7" />
-            <Text className="text-penn-text text-[15px] mt-3">Deleting account…</Text>
+        <View
+          className="absolute inset-0 items-center justify-center"
+          style={{ backgroundColor: `${colors.overlay}99` }}
+          accessibilityViewIsModal
+          accessibilityLiveRegion="assertive"
+        >
+          <View
+            className="bg-surface border-[2.5px] border-line rounded-card px-8 py-6 items-center"
+            accessible
+            accessibilityLabel={t('settings.account.deleting')}
+            accessibilityState={{ busy: true }}
+          >
+            <ActivityIndicator color={colors.accent} />
+            <Text variant="bodyBold" className="mt-3">{t('settings.account.deleting')}</Text>
           </View>
         </View>
       )}
-    </SafeAreaView>
+    </>
   );
 }
