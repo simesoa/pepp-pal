@@ -21,6 +21,7 @@ import { ReadReceiptsModal } from '@/components/ReadReceiptsModal';
 import { RevealBanner } from '@/components/RevealBanner';
 import { PartnerHeader } from '@/components/PartnerHeader';
 import { PausePartnerBanner } from '@/components/PausePartnerBanner';
+import { GraduationBanner } from '@/components/GraduationBanner';
 import { StarterPrompts } from '@/components/StarterPrompts';
 import { ErrorState } from '@/components/ErrorState';
 import { filterMessage, FilterResult } from '@/lib/identityFilter';
@@ -334,6 +335,7 @@ export default function ChatScreen() {
       )}
       {pairId && <RevealBanner pairId={pairId} onRelaxedChange={setFilterRelaxed} />}
       <PausePartnerBanner pairId={pairId} onInactiveGraceChange={setInactiveGrace} />
+      {pairId && <GraduationBanner pairId={pairId} />}
 
       {/* ── Inactive pair banner ─────────────────────────────────────────── */}
       {isInactive && !inactiveGrace && (

@@ -1297,5 +1297,114 @@
       "waitlist": "Waiting by class year",
       "row": "{{year}}: {{waiting}} waiting, {{waitlisted}} on waitlist"
     }
+  },
+  "graduation": {
+    "back": "Back",
+    "loading": "Gathering your journey…",
+    "overline": "Graduation",
+    "title": "Your Penn Pal journey",
+    "intro": "Congratulations, graduate. Whatever happens next, you spent this time with someone who showed up for you.",
+    "heroA11y": "Two classmates, celebrating",
+    "loadError": {
+      "title": "Couldn't load your journey",
+      "body": "Check your connection and try again."
+    },
+    "noPair": {
+      "title": "No journey to show right now",
+      "body": "Your conversation has ended, so there's nothing to summarise. Thank you for being part of Penn Pal."
+    },
+    "locked": {
+      "title": "Your graduation is on its way",
+      "body": "Your journey opens on {{date}}. Until then, keep chatting at your own pace.",
+      "countdown": "Days to go: {{days}}"
+    },
+    "ended": "This conversation has ended, but your journey still counts.",
+    "started": "You were matched on {{date}}",
+    "stats": {
+      "days": "Days together",
+      "sent": "You sent",
+      "received": "They sent",
+      "exchanges": "Back-and-forths",
+      "streak": "Longest daily reply streak",
+      "silences": "Quiet stretches you got through"
+    },
+    "silenceNote": "At one point you went quiet for {{days}} days, and found your way back.",
+    "milestones": {
+      "title": "Milestones",
+      "first_message": "Your first message",
+      "messages_100": "100 messages shared",
+      "messages_500": "500 messages shared",
+      "messages_1000": "1,000 messages shared",
+      "days_30": "One month together",
+      "days_100": "100 days together",
+      "days_365": "A full year together",
+      "none": "Your milestones will appear here as you keep chatting."
+    },
+    "earlier": "Before this, you had earlier conversations: {{pairs}} in total, with {{messages}} messages. Only counts are kept, never names or content.",
+    "privacy": "This summary is only counts and dates. It never includes message text or who your Penn Pal is.",
+    "cta": {
+      "reveal": "Continue to the reveal",
+      "chat": "Back to chat",
+      "revealHint": "Opens the graduation reveal, where you choose whether to meet"
+    },
+    "banner": {
+      "title": "Graduation is coming",
+      "message": "Your Penn Pal reveal opens on {{date}}. There's no pressure, just a heads-up.",
+      "cta": "See what's ahead"
+    },
+    "explainer": {
+      "title": "How the reveal works",
+      "optIn": "It only happens if you both opt in. If only one of you does, the other person is never told.",
+      "share": "You choose what to share: a first name (required) and, if you like, an email or handle.",
+      "withdraw": "Until you're both in, you can change what you share or withdraw. Once you're both in, it's final.",
+      "date": "The reveal opens on May 1 of the later of your two graduation years.",
+      "alumni": "After the reveal your chat carries on, and the identity filter is relaxed for the two of you only.",
+      "noPressure": "No pressure. Saying no, or not answering, is a perfectly fine ending."
+    },
+    "preview": {
+      "toggleShow": "Preview what they'll see",
+      "toggleHide": "Hide preview",
+      "title": "Practice preview",
+      "body": "This is how your Penn Pal would see what you share. Nothing is sent.",
+      "nameEmpty": "Your first name will appear here",
+      "contactEmpty": "No contact shared"
+    },
+    "oneSided": {
+      "title": "Not hearing back? That's okay",
+      "body": "If your Penn Pal doesn't opt in, nothing happens and they'll never know you did. Your chat carries on as always. You can withdraw any time before they opt in.",
+      "cta": "Close for now"
+    },
+    "alumni": {
+      "title": "Alumni mode",
+      "body": "Your chat continues, and the identity filter is relaxed for the two of you only.",
+      "cta": "Open your journey"
+    },
+    "moment": {
+      "a11y": "Revealed"
+    },
+    "keepsake": {
+      "title": "Keep your words",
+      "body": "Save a text file of your conversation. It's created on your device from messages you can already read.",
+      "scopeLabel": "What to include",
+      "mine": "Just my messages",
+      "both": "Both sides",
+      "bothNote": "This includes your Penn Pal's messages. Only share a file like this with people you trust.",
+      "button": "Export keepsake",
+      "confirm": {
+        "title": "Export your conversation?",
+        "mine": "The file will contain only the messages you sent, in plain text. Anyone who gets the file can read it.",
+        "both": "The file will contain both sides of the conversation, in plain text. Anyone who gets the file can read it.",
+        "confirm": "Export",
+        "cancel": "Not now"
+      },
+      "done": "Your keepsake is ready.",
+      "empty": "There are no messages to export.",
+      "error": "Couldn't create the keepsake. Please try again.",
+      "fileTitle": "My Penn Pal conversation",
+      "exported": "Exported on {{date}}",
+      "you": "Me",
+      "partner": "Penn Pal",
+      "filename": "penn-pal-keepsake-{{date}}.txt"
+    }
   }
 }
