@@ -50,6 +50,14 @@ insert into sweep_map values
  ('push_config',         'false'),
  ('alert_config',        'false'),
  ('retention_settings',  'false'),
+ ('trust_settings',      'false'),
+ ('terms_config',        'false'),
+ ('terms_acceptances',   'false'),
+ ('user_roles',          'false'),
+ ('banned_emails',       'false'),
+ ('ban_evasion_flags',   'false'),
+ ('ban_appeals',         'false'),
+ ('school_waitlist',     'false'),
  ('push_prefs',          'user_id = {u}'),
  ('push_tokens',         'user_id = {u}'),
  ('rate_limit_events',   'false'),
@@ -116,8 +124,10 @@ declare
    'get_push_prefs','set_push_prefs','touch_push_presence','get_reveal_status','request_reveal','withdraw_reveal','confirm_reveal',
    'check_email_domain','set_match_prefs','get_my_match_prefs','get_wait_estimate','try_match_me','get_my_pair_staleness',
    'rematch_if_stale','get_my_pending_warnings','acknowledge_warning','get_my_mute_until','complete_onboarding','export_my_data',
-   'normalize_school_domain','email_domain_problem','_analytics_check_range'];
-  v_allowed_anon text[] := array['check_email_domain','normalize_school_domain','email_domain_problem','detect_crisis_text','identity_filter_blocked'];
+   'normalize_school_domain','email_domain_problem','_analytics_check_range']
+   || array['get_terms_version','get_terms_status','accept_terms','get_my_admin_role','submit_appeal','get_my_appeal','join_school_waitlist']; -- 019
+  v_allowed_anon text[] := array['check_email_domain','normalize_school_domain','email_domain_problem','detect_crisis_text','identity_filter_blocked']
+   || array['get_terms_version','join_school_waitlist']; -- 019: pre-login signup form
   v_bad_auth text; v_bad_anon text;
 begin
   select string_agg(p.proname, ', ' order by p.proname) into v_bad_auth

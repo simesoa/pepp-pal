@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { track } from '@/lib/analytics';
 import { MIN_SIGNUP_AGE } from '@/lib/config';
 import {
-  checkEmailAllowed,
+  checkEmailAllowedDetail,
   localEmailProblem,
   domainProblemMessage,
   logSupabaseError,
@@ -16,6 +16,8 @@ import {
   recordAgeConfirmation,
   AGE_CONFIRMED_META_KEY,
 } from '@/lib/registration';
+import { getCurrentTermsVersion, recordPendingTermsAcceptance, TERMS_ACCEPTED_META_KEY } from '@/lib/consent';
+import { joinSchoolWaitlist } from '@/lib/trust';
 
 const CURRENT_YEAR = new Date().getFullYear();
 const GRAD_YEARS = Array.from({ length: 8 }, (_, i) => CURRENT_YEAR + i);
@@ -30,6 +32,9 @@ export default function SignupScreen() {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [waitlistOffer, setWaitlistOffer] = useState(false);
+  const [waitlistContact, setWaitlistContact] = useState(false);
+  const [waitlistState, setWaitlistState] = useState<'idle' | 'busy' | 'done' | 'failed'>('idle');
 
   function validate(): boolean {
     const newErrors: Record<string, string> = {};
@@ -50,7 +55,7 @@ export default function SignupScreen() {
     }
 
     if (!ageConfirmed) {
-      newErrors.age = t('age.required', { age: MIN_SIGNUP_AGE });
+      newErrors.age = t('trust.consent.required', { age: MIN_SIGNUP_AGE });
     }
 
     setErrors(newErrors);
@@ -67,11 +72,15 @@ export default function SignupScreen() {
       const cleanPrompt = prompt.trim();
 
       // 0. Server-side .edu / blocklist / allowlist pre-check (friendly error)
-      const domainError = await checkEmailAllowed(cleanEmail);
+      const { message: domainError, reason: domainReason } = await checkEmailAllowedDetail(cleanEmail);
       if (domainError) {
         setErrors((prev) => ({ ...prev, email: domainError }));
+        setWaitlistOffer(domainReason === 'not_allowlisted');
+        setWaitlistState('idle');
         return;
       }
+      setWaitlistOffer(false);
+      const termsVersion = await getCurrentTermsVersion();
 
       // 1. Create auth account. grad_year/prompt are also stored in auth
       // user metadata so the status screen can finish registration even if
@@ -81,7 +90,7 @@ export default function SignupScreen() {
         password,
         options: {
           emailRedirectTo: getConfirmRedirectUrl(),
-          data: { grad_year: gradYear, prompt: cleanPrompt || null, [AGE_CONFIRMED_META_KEY]: MIN_SIGNUP_AGE },
+          data: { grad_year: gradYear, prompt: cleanPrompt || null, [AGE_CONFIRMED_META_KEY]: MIN_SIGNUP_AGE, [TERMS_ACCEPTED_META_KEY]: termsVersion },
         },
       });
 
@@ -112,6 +121,7 @@ export default function SignupScreen() {
           logSupabaseError('rpc register_and_match (signup; status screen will retry)', rpcError);
         } else {
           await recordAgeConfirmation(MIN_SIGNUP_AGE);
+          await recordPendingTermsAcceptance();
         }
       }
 
@@ -221,7 +231,7 @@ export default function SignupScreen() {
           }}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: ageConfirmed }}
-          accessibilityLabel={t('age.confirmLabel', { age: MIN_SIGNUP_AGE })}
+          accessibilityLabel={t('trust.consent.agreeLabel', { age: MIN_SIGNUP_AGE })}
           accessibilityHint={t('age.confirmHint')}
           testID="age-confirm-checkbox"
           className="min-h-touch flex-row items-center"
@@ -231,7 +241,7 @@ export default function SignupScreen() {
           >
             {ageConfirmed ? <Icon name="check" size={16} color="ink" /> : null}
           </View>
-          <Text variant="footnote" className="flex-1">{t('age.confirmLabel', { age: MIN_SIGNUP_AGE })}</Text>
+          <Text variant="footnote" className="flex-1">{t('trust.consent.agreeLabel', { age: MIN_SIGNUP_AGE })}</Text>
         </Pressable>
         {errors.age ? (
           <Text variant="caption" tone="danger" className="mt-1.5" accessibilityLiveRegion="polite">
@@ -239,6 +249,45 @@ export default function SignupScreen() {
           </Text>
         ) : null}
       </View>
+
+      {waitlistOffer ? (
+        <Card tone="accentSoft" variant="flat" className="mb-6">
+          <View className="p-4" accessibilityLiveRegion="polite">
+            <Text variant="title" className="mb-1">{t('trust.waitlist.title')}</Text>
+            {waitlistState === 'done' ? (
+              <Text variant="footnote">{t('trust.waitlist.joined')}</Text>
+            ) : (
+              <>
+                <Text variant="footnote" tone="secondary" className="mb-2">{t('trust.waitlist.body')}</Text>
+                <Pressable
+                  onPress={() => setWaitlistContact((v) => !v)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: waitlistContact }}
+                  accessibilityLabel={t('trust.waitlist.notifyLabel')}
+                  className="min-h-touch flex-row items-center"
+                >
+                  <View className={`w-7 h-7 rounded-lg border-[2.5px] border-line items-center justify-center mr-3 ${waitlistContact ? 'bg-accent' : 'bg-surface'}`}>
+                    {waitlistContact ? <Icon name="check" size={16} color="ink" /> : null}
+                  </View>
+                  <Text variant="footnote" className="flex-1">{t('trust.waitlist.notifyLabel')}</Text>
+                </Pressable>
+                {waitlistState === 'failed' ? <Text variant="caption" tone="danger" className="mb-2">{t('trust.waitlist.failed')}</Text> : null}
+                <Button
+                  label={t('trust.waitlist.join')}
+                  accessibilityHint={t('trust.waitlist.joinHint')}
+                  variant="secondary"
+                  loading={waitlistState === 'busy'}
+                  onPress={async () => {
+                    setWaitlistState('busy');
+                    const ok = await joinSchoolWaitlist(email.trim().toLowerCase(), waitlistContact);
+                    setWaitlistState(ok ? 'done' : 'failed');
+                  }}
+                />
+              </>
+            )}
+          </View>
+        </Card>
+      ) : null}
 
       <Button size="lg" label={t('auth.signup.submit')} onPress={handleSignup} loading={loading} />
 

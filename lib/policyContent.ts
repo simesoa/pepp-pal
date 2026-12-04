@@ -64,6 +64,11 @@ export const PRIVACY_SECTIONS: PolicySection[] = [
     body: `Penn Pal is intended for adult college students. You must confirm that you are ${MIN_SIGNUP_AGE} or older when you sign up, and we record that confirmation with the date. We do not knowingly collect information from anyone under ${MIN_SIGNUP_AGE}. If you believe a minor has created an account, please contact ${SUPPORT_EMAIL} and we will review and remove it.`,
   },
   {
+    // [LEGAL REVIEW REQUIRED] acceptance record, ban hash retention (no fixed deletion date), waitlist data, "no device fingerprinting" claim; mirrors migration 019_trust_safety.sql.
+    heading: '8a. Terms acceptance, removed accounts and school waitlists',
+    body: 'We record which version of these Terms and this Privacy Policy you accepted, when, and on which platform (iOS, Android or web), and we may ask you to accept a new version when it changes. If an account is removed for breaking the Community Guidelines, we keep a one-way, salted hash of the normalized email address (lower-case, without any "+tag") so the same address cannot simply register again; this hash is kept after account deletion, cannot be turned back into your address, and is removed if the ban is lifted. We do not use device fingerprinting for this. A removed user can send us one appeal at a time, which administrators and moderators can read. If your school is not open yet and you join its waitlist, we count you toward that school and store a salted hash of your email only to avoid double counting; we store your readable email address only if you tick the box asking to be told when your school opens.',
+  },
+  {
     heading: '9. Changes to this policy',
     body: 'We may update this policy from time to time. We will notify you of significant changes via the app. Continued use of Penn Pal after changes constitutes acceptance of the updated policy.',
   },

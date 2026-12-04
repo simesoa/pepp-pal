@@ -10,6 +10,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '@/lib/supabase';
 import { MIN_SIGNUP_AGE } from '@/lib/config';
+import { recordPendingTermsAcceptance } from '@/lib/consent';
 
 export const PENDING_GRAD_YEAR_KEY = '@pennpal:pending_grad_year';
 export const PENDING_PROMPT_KEY = '@pennpal:pending_prompt';
@@ -56,6 +57,11 @@ export function classifyError(err: unknown): ClassifiedError {
   if (msg.includes('email_domain_not_allowed')) {
     const reason = msg.split('email_domain_not_allowed:')[1]?.trim().split(/\s/)[0];
     return { kind: 'domain', title: 'Email not accepted', message: domainProblemMessage(reason) };
+  }
+
+  // Ban evasion (migration 019): deliberately generic, never says why.
+  if (msg.includes('signup_unavailable')) {
+    return { kind: 'domain', title: 'Signup unavailable', message: "We couldn't complete signup with this email. Please contact support if you think this is a mistake." };
   }
 
   // Permission / auth: RLS violation, expired JWT, 401/403
@@ -144,7 +150,7 @@ export function domainProblemMessage(reason?: string | null): string {
     case 'blocked':
       return "That email domain isn't accepted. Please use your official school email.";
     case 'not_allowlisted':
-      return "Your school isn't part of the Penn Pal pilot yet. We're adding more schools soon.";
+      return "Penn Pal isn't open at your school yet — join the waitlist.";
     default:
       return "We couldn't verify that email. Please use your official school email.";
   }
@@ -178,15 +184,22 @@ export function localEmailProblem(email: string): string | null {
  * Returns a friendly message, or null if OK.
  */
 export async function checkEmailAllowed(email: string): Promise<string | null> {
+  return (await checkEmailAllowedDetail(email)).message;
+}
+
+/** As checkEmailAllowed, plus the reason code ('not_allowlisted' => offer the waitlist). */
+export async function checkEmailAllowedDetail(email: string): Promise<{ message: string | null; reason: string | null }> {
   const local = localEmailProblem(email);
-  if (local) return domainProblemMessage(local);
+  if (local) return { message: domainProblemMessage(local), reason: local };
   const { data, error } = await supabase.rpc('check_email_domain', { p_email: email.trim() });
   if (error) {
     logSupabaseError('rpc check_email_domain (ignored; server re-checks)', error);
-    return null;
+    return { message: null, reason: null };
   }
   const res = data as { ok?: boolean; reason?: string | null } | null;
-  return res && res.ok === false ? domainProblemMessage(res.reason) : null;
+  return res && res.ok === false
+    ? { message: domainProblemMessage(res.reason), reason: res.reason ?? null }
+    : { message: null, reason: null };
 }
 
 export function isValidGradYear(y: number | null | undefined): y is number {
@@ -271,6 +284,7 @@ async function recordPendingAgeConfirmation(): Promise<void> {
   } catch {
     /* non-fatal */
   }
+  await recordPendingTermsAcceptance(); // migration 019: same checkbox, same moment
 }
 
 export async function registerUser(

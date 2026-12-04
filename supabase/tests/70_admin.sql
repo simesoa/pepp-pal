@@ -30,7 +30,7 @@ begin
       from unnest(string_to_array(nullif(r.args, ''), ', ')) a;
     v_sql := format('select * from public.%I(%s)', r.proname, v_args);
     if r.proname <> 'assert_admin' then
-      perform t.record('admin fn calls assert_admin(): ' || r.proname, r.prosrc like '%assert_admin()%', null);
+      perform t.record('admin fn calls assert_admin(): ' || r.proname, r.prosrc like '%assert_admin()%' or r.prosrc like '%assert_role(%', null);
     end if;
     v_n := v_n + 1;
     -- non-admin authenticated
