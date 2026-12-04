@@ -58,6 +58,8 @@ insert into sweep_map values
  ('ban_evasion_flags',   'false'),
  ('ban_appeals',         'false'),
  ('school_waitlist',     'false'),
+ ('identity_settings',   'false'),
+ ('alias_history',       'false'),
  ('push_prefs',          'user_id = {u}'),
  ('push_tokens',         'user_id = {u}'),
  ('rate_limit_events',   'false'),
@@ -124,7 +126,8 @@ declare
    'get_push_prefs','set_push_prefs','touch_push_presence','get_reveal_status','request_reveal','withdraw_reveal','confirm_reveal',
    'check_email_domain','set_match_prefs','get_my_match_prefs','get_wait_estimate','try_match_me','get_my_pair_staleness',
    'rematch_if_stale','get_my_pending_warnings','acknowledge_warning','get_my_mute_until','complete_onboarding','export_my_data',
-   'normalize_school_domain','email_domain_problem','_analytics_check_range']
+   'normalize_school_domain','email_domain_problem','_analytics_check_range',
+   'get_partner_card','get_my_identity','set_show_school','regenerate_my_alias']
    || array['get_terms_version','get_terms_status','accept_terms','get_my_admin_role','submit_appeal','get_my_appeal','join_school_waitlist']; -- 019
   v_allowed_anon text[] := array['check_email_domain','normalize_school_domain','email_domain_problem','detect_crisis_text','identity_filter_blocked']
    || array['get_terms_version','join_school_waitlist']; -- 019: pre-login signup form
