@@ -64,6 +64,25 @@ Open **SQL Editor** and run each file sequentially:
 
 > ⚠️ **Never run `supabase/seed.sql` in production.** It is for local development only.
 
+### 2b-i. Auth redirect URLs & native deep links
+
+Supabase dashboard → **Authentication → URL Configuration**. Set **Site URL** to `{{SITE_URL}}` and add these under **Redirect URLs** (a link whose `redirectTo` is not allow-listed silently falls back to the Site URL, i.e. the web page):
+
+| Purpose | URL |
+|---|---|
+| Web confirm / reset | `{{SITE_URL}}/auth/callback`, `{{SITE_URL}}/auth/reset-password` |
+| Native (dev build + production, scheme `pennpal`) | `pennpal://auth/callback`, `pennpal://auth/reset-password` |
+| Expo Go (dev only; URL = your LAN IP/tunnel) | `exp://*/--/auth/callback`, `exp://*/--/auth/reset-password` |
+| Local web dev | `http://localhost:8081/auth/callback`, `http://localhost:8081/auth/reset-password` |
+
+Notes: Expo Go uses `exp://<host>:<port>/--/…` (not `pennpal://`); dev builds and store builds use `pennpal://`. `lib/authLinks.ts` builds the right URL at runtime via `expo-linking`, so no code change per environment. Remove the `exp://` entries from the production Supabase project. Also update the **Confirm signup** / **Reset password** email templates only if they hard-code a URL; the default `{{ .ConfirmationURL }}` is correct.
+
+Universal / app links (optional but recommended; the `pennpal://` scheme works without them):
+1. Set `EXPO_PUBLIC_SITE_URL=https://<your-domain>` in the EAS build env (`eas.json` `env` or EAS secrets). `app.config.js` then adds `ios.associatedDomains` (`applinks:<domain>`) and an Android `autoVerify` intent filter for `/auth`. Unset/placeholder = no domains added.
+2. Edit `public/.well-known/apple-app-site-association`: replace `REPLACE_WITH_APPLE_TEAM_ID` with your Apple Team ID (**human must supply**).
+3. Edit `public/.well-known/assetlinks.json`: replace the fingerprint with the SHA-256 of your **Play App Signing** certificate (Play Console → Setup → App signing) and add the upload-key one if testing sideloaded builds (**human must supply**).
+4. Deploy web, then verify `curl -i {{SITE_URL}}/.well-known/apple-app-site-association` returns 200 `application/json` with no redirect. Not verifiable in CI/sandbox: test on real devices (iOS caches AASA via Apple's CDN; reinstall to refresh).
+
 ### 2c. Enable Realtime
 
 In the Supabase dashboard → **Database → Replication**, confirm `messages` is listed under `supabase_realtime`. The schema already runs `alter publication supabase_realtime add table public.messages` but verify it is active.

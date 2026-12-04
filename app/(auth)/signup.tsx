@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Banner, Button, Card, Chip, Icon, Input, Screen, ScreenHeader, Text } from '@/components/ui';
 import { t } from '@/lib/i18n';
+import { getConfirmRedirectUrl } from '@/lib/authLinks';
 import { supabase } from '@/lib/supabase';
 import { track } from '@/lib/analytics';
 import { MIN_SIGNUP_AGE } from '@/lib/config';
@@ -79,6 +80,7 @@ export default function SignupScreen() {
         email: cleanEmail,
         password,
         options: {
+          emailRedirectTo: getConfirmRedirectUrl(),
           data: { grad_year: gradYear, prompt: cleanPrompt || null, [AGE_CONFIRMED_META_KEY]: MIN_SIGNUP_AGE },
         },
       });
