@@ -55,6 +55,10 @@ insert into sweep_map values
  ('rate_limit_events',   'false'),
  ('report_evidence',     'false'),
  ('safety_flags',        'false'),
+ ('safety_rules',        'false'),
+ ('safety_category_settings','false'),
+ ('moderation_provider_config','false'),
+ ('moderation_provider_queue','false'),
  ('user_warnings',       'user_id = {u}');
 grant select on sweep_map to public;
 

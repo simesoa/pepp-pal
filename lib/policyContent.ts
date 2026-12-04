@@ -33,8 +33,15 @@ export const PRIVACY_SECTIONS: PolicySection[] = [
   },
   {
     // [LEGAL REVIEW REQUIRED] crisis-language flagging disclosure (consent, wording, duty-of-care expectations).
+    // [LEGAL REVIEW REQUIRED] (migration 016) automated checks for harassment, threats, sexual content, grooming-like
+    // patterns and spam, incl. blocking of the most serious messages before delivery. Wording, consent basis, and whether
+    // "blocked messages are not stored" should be stated need lawyer review.
+    // [LEGAL REVIEW REQUIRED] EXTERNAL MODERATION PROVIDER (OFF by default, see docs/content-safety.md): if the
+    // operator ever enables it, message text is sent to a third-party moderation API. Before enabling, this section
+    // and the sub-processor list MUST name the provider, purpose, data sent, retention and location, and a DPA is needed.
+    // No such statement is made below because the feature is off.
     heading: '4. Safety flagging of crisis language',
-    body: 'When a message contains certain phrases that may indicate self-harm or suicide, our system automatically records a safety flag that includes the first 300 characters of that message, which administrators can see. This is automatic matching of phrases, not a person reading every message, and it does not catch everything; flagged messages are still delivered to your partner. Penn Pal is not a crisis service and does not monitor messages in real time. If you are in crisis, call or text 988 (US) or contact local emergency services.',
+    body: 'When a message contains certain phrases that may indicate self-harm or suicide, our system automatically records a safety flag that includes the first 300 characters of that message, which administrators can see. This is automatic matching of phrases, not a person reading every message, and it does not catch everything; flagged messages are still delivered to your partner. We use the same kind of automatic matching to look for harassment, threats, sexual content, pressure to move off the app, and spam. These flags also include the first 300 characters and are visible to administrators. If a message contains very serious content (for example explicit sexual requests or threats of violence), it may be blocked before it is delivered; it is not stored, and you can edit it and try again. We may also gently suggest rewording a message before you send it; that suggestion is shown only to you. Penn Pal is not a crisis service and does not monitor messages in real time. If you are in crisis, call or text 988 (US) or contact local emergency services.',
   },
   {
     // [LEGAL REVIEW REQUIRED] retention periods (must match retention_settings defaults), backups, legal holds, deletion statement.
