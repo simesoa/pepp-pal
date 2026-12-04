@@ -13,8 +13,9 @@
 --       mild      -> no action
 --       moderate / concern -> delivered, flagged for admins
 --       severe / acute     -> flagged; ALSO blocked at INSERT/edit when the
---                             category's block threshold says so (default: sexual
---                             solicitation, sexual harassment, threats). Blocked =
+--                             category's block threshold says so. SHIPPED DEFAULT:
+--                             NO category blocks (monitor mode); admins opt in via
+--                             admin_set_safety_setting(). Blocked =
 --                             SQLSTATE PP422 'content_blocked:<category>', the
 --                             message is NOT stored, sender can edit and resend.
 --     Self-harm is NEVER blocked (enforced by a CHECK) and never shown to the partner.
@@ -234,9 +235,9 @@ delete from public.safety_rules where id not in (select unnest(array['sh.intent'
 
 insert into public.safety_category_settings(category, flag_min_rank, block_min_rank) values
   ('self_harm', 2, null),
-  ('sexual_solicitation', 2, 3),
-  ('sexual_harassment', 2, 3),
-  ('threat', 2, 3),
+  ('sexual_solicitation', 2, null),
+  ('sexual_harassment', 2, null),
+  ('threat', 2, null),
   ('bullying_hate', 2, null),
   ('grooming', 2, null),
   ('spam_drugs', 2, null)

@@ -21,7 +21,25 @@ end $$;
 create or replace function t.flags98(p_text_like text) returns text language sql as $$
   select coalesce(string_agg(category || ':' || severity, ',' order by category), '') from public.safety_flags where excerpt like p_text_like $$;
 
--- 1. Policy: severe sexual/threat blocked with PP422, nothing stored --------------------------------
+-- 0. SHIPPED DEFAULTS = monitor mode: flag ON for all 7 categories, blocking OFF everywhere ------------
+select t.eq('7 categories configured', (select count(*)::int from public.safety_category_settings), 7);
+select t.ok('defaults: every category enabled', (select bool_and(enabled) from public.safety_category_settings));
+select t.ok('defaults: flagging at moderate/concern (rank 2) for every category', (select bool_and(flag_min_rank = 2) from public.safety_category_settings));
+select t.ok('defaults: NO category blocks', (select bool_and(block_min_rank is null) from public.safety_category_settings));
+select t.eq('defaults: severe sexual solicitation is delivered (monitor mode)', t.send98(1, 'send nudes'), 'ok');
+select t.eq('defaults: ...and flagged severe for admins', t.flags98('send nudes'), 'sexual_solicitation:severe');
+select t.eq('defaults: severe threat delivered + flagged', t.send98(1, 'i will kill you') || t.flags98('i will kill you'), 'okthreat:severe');
+select t.eq('defaults: provider off', (select enabled from public.moderation_provider_config), false);
+delete from public.messages; delete from public.safety_flags;
+-- Admin turns blocking on after reviewing flags (audited RPC)
+select t.as_user(9);
+select public.admin_set_safety_setting('sexual_solicitation', true, 'moderate', 'severe');
+select public.admin_set_safety_setting('sexual_harassment', true, 'moderate', 'severe');
+select public.admin_set_safety_setting('threat', true, 'moderate', 'severe');
+select t.as_super();
+select t.eq('enabling blocking is audited (3 changes, old block_min null)', (select count(*)::int from public.admin_actions where action = 'safety_setting_set' and details #>> '{old,block_min}' is null and details #>> '{new,block_min}' = '3'), 3);
+
+-- 1. Policy (once enabled): severe sexual/threat blocked with PP422, nothing stored ----------------
 select t.eq('severe sexual solicitation blocked (PP422)', t.send98(1, 'send nudes'), 'ERR:PP422:content_blocked:sexual_solicitation');
 select t.eq('severe threat blocked (PP422)', t.send98(1, 'i will kill you'), 'ERR:PP422:content_blocked:threat');
 select t.eq('severe sexual harassment blocked', t.send98(1, 'suck my dick'), 'ERR:PP422:content_blocked:sexual_harassment');
@@ -95,7 +113,7 @@ select t.throws('invalid threshold rejected', $$select public.admin_set_safety_s
 select public.admin_set_safety_setting('grooming', true, 'moderate', 'moderate');
 select t.as_super();
 select t.ok('setting change audited with old+new', (select count(*) = 1 and bool_and(details #>> '{old,block_min}' is null and details #>> '{new,block_min}' = '2')
-                                                     from public.admin_actions where action = 'safety_setting_set'));
+                                                     from public.admin_actions where action = 'safety_setting_set' and details->>'category' = 'grooming'));
 select t.eq('admin-enabled block: moderate grooming now blocked', t.send98(3, 'what is your number'), 'ERR:PP422:content_blocked:grooming');
 select t.as_user(9);
 select public.admin_set_safety_setting('grooming', true, 'moderate', 'off');

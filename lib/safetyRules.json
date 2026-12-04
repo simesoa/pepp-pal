@@ -68,15 +68,15 @@
   },
   "sexual_solicitation": {
    "flagMin": 2,
-   "blockMin": 3
+   "blockMin": null
   },
   "sexual_harassment": {
    "flagMin": 2,
-   "blockMin": 3
+   "blockMin": null
   },
   "threat": {
    "flagMin": 2,
-   "blockMin": 3
+   "blockMin": null
   },
   "bullying_hate": {
    "flagMin": 2,

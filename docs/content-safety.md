@@ -11,12 +11,35 @@ that a message was flagged, and flags never expose identities to the partner.
 | Sender nudge | `lib/contentSafety.ts` `nudgeForMessage`, `components/SenderNudge.tsx`, mounted in `app/(app)/chat.tsx` | Before sending, a *moderate* hit in a non-self-harm category shows "This might make your Pal uncomfortable — want to rephrase?" with **Edit** / **Send anyway**. Sender-only; nothing logged. Severe text gets no nudge (the server decides). |
 | Self-harm support | `lib/crisisDetect.ts` (`concern` / `acute`) | Sender sees the existing support card (988 etc.). Never blocks. |
 | Server scan + flag | `scan_message_safety()`, triggers on `messages` | One `safety_flags` row per matched category: `category`, `severity`, `excerpt` (first 300 chars — same policy as 010/015), admin-only, same retention (`flags_days`). Rule ids/patterns are never stored. |
-| Server block | `messages_enforce_content_safety()` (BEFORE INSERT / content UPDATE) | Severe content in categories whose *block threshold* is set is rejected with SQLSTATE `PP422`, message `content_blocked:<category>`. The message is not stored; the client shows a friendly "edit and try again". Default: sexual solicitation, sexual harassment, threats. |
+| Server block | `messages_enforce_content_safety()` (BEFORE INSERT / content UPDATE) | Severe content in categories whose *block threshold* is set is rejected with SQLSTATE `PP422`, message `content_blocked:<category>`. The message is not stored; the client shows a friendly "edit and try again". **Shipped defaults: blocking is OFF for every category (monitor mode)** — see "Turning blocking on". |
 | External provider | `moderation_provider_*` | **OFF by default.** See below. |
 
 Severity: `mild` (no action) · `moderate` / `concern` (delivered + flagged) · `severe` / `acute` (flagged, and blocked if configured; self-harm is never blocked — a CHECK constraint enforces it).
 
 Categories: `self_harm`, `sexual_solicitation`, `sexual_harassment`, `threat`, `bullying_hate`, `grooming` (off-platform requests, secrecy, age/alone probing, photo requests), `spam_drugs`.
+
+## Shipped defaults (monitor mode)
+
+| | Default |
+|---|---|
+| Admin flagging | **ON**, all 7 categories, from `moderate` / `concern` up |
+| Sender nudge (client) | **ON** (moderate, non-self-harm, non-severe text) |
+| Server blocking | **OFF for every category** (`block_min_rank` NULL) |
+| External provider | OFF |
+
+Self-harm can never be blocked. Defaults live in `ci/safety-rules.src.js` (`defaultSettings`) and are asserted in `supabase/tests/98_content_safety.sql`.
+Databases that already applied an earlier draft of 016 keep their stored settings (`on conflict do nothing`); run the `off` calls below to match.
+
+## Turning blocking on (after reviewing flags)
+
+1. Run in monitor mode; review the Admin → Safety tab by category/severity. Dismiss/handle flags; for noisy rules call `admin_set_safety_rule_enabled(rule_id, false)`.
+2. When the *severe* flags of a category are almost all genuinely bad, enable blocking for that category only (admin session, audited as `safety_setting_set`):
+```sql
+select public.admin_set_safety_setting('threat', true, 'moderate', 'severe');               -- block severe only
+select public.admin_set_safety_setting('sexual_solicitation', true, 'moderate', 'severe');
+select public.admin_set_safety_setting('sexual_harassment', true, 'moderate', 'severe');
+```
+3. Roll back instantly with `... 'moderate', 'off')`. Blocking takes effect immediately for new sends and edits (`PP422`); no app release needed — old clients show a generic failure for a blocked send.
 
 ## One source of truth for the rules
 
