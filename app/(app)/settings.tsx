@@ -6,6 +6,8 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { track } from '@/lib/analytics';
 import NotificationSettings from '@/components/NotificationSettings';
+import PauseSettings from '@/components/PauseSettings';
+import MatchPrefsSettings from '@/components/MatchPrefsSettings';
 import {
   validatePasswordChange, changePassword,
   validateEmailChange, requestEmailChange, downloadMyData,
@@ -239,6 +241,10 @@ export default function SettingsScreen() {
         {/* Notifications (native only; renders nothing on web) */}
         <NotificationSettings />
 
+        {/* Take a break + soft matching preferences (migration 020) */}
+        <PauseSettings />
+        <MatchPrefsSettings />
+
         {/* Your data */}
         <Group title={t('settings.sections.privacy')}>
           <ListRow
@@ -267,6 +273,7 @@ export default function SettingsScreen() {
 
         {/* Support */}
         <Group title={t('settings.sections.support')}>
+          <ListRow icon="info" tile="mint" title={t('support.title')} onPress={() => router.push('/(app)/help')} />
           <ListRow
             icon="chat"
             tile="pink"

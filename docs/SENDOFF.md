@@ -77,6 +77,7 @@ Project ref in use during development: `oifcgldvfpyqwxuptyix`.
    13. `migrations/012_account.sql` — onboarding flag, data export (§15)
    14. `migrations/013_admin_analytics.sql` — admin analytics RPCs (§10b)
    15. `migrations/014_security_fixes.sql` — **security hardening**: no client UPDATE on `public.users` (privilege escalation), EXECUTE sweep on every function, match exclusions (blocks / previous partners), own-token-only push unregister, audit-logged admin settings, edit_message mute/rate-limit/crisis checks. Idempotent and safe on a live database.
+   16. `migrations/020_support_pause_matching.sql` — in-app support queue (support_requests/messages, canned replies, admin queue at `/(admin)/support`), take-a-break pause mode (pause_me/resume_me; paused pairs are never stale), soft matching preferences (tie-break only; admin max wait `matching_settings.soft_pref_max_wait_hours`), rematch waitlist. Redefines `match_user`, `get_my_pair_staleness`, `auto_rematch_inactive`, `send_push_to_user` — merge if other migrations touch them.
    Every file is idempotent: re-running the whole sequence is safe. Test it with `supabase/tests/run.sh` (needs a local Postgres; see the header of that script).
 
 2. **Authentication → URL Configuration:**

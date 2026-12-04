@@ -19,6 +19,7 @@ import { ChatMenuModal } from '@/components/ChatMenuModal';
 import { ReportMessageModal } from '@/components/ReportMessageModal';
 import { ReadReceiptsModal } from '@/components/ReadReceiptsModal';
 import { RevealBanner } from '@/components/RevealBanner';
+import { PausePartnerBanner } from '@/components/PausePartnerBanner';
 import { StarterPrompts } from '@/components/StarterPrompts';
 import { ErrorState } from '@/components/ErrorState';
 import { filterMessage, FilterResult } from '@/lib/identityFilter';
@@ -128,6 +129,7 @@ export default function ChatScreen() {
     );
   }, [messages, isLoading]);
 
+  const [inactiveGrace, setInactiveGrace] = useState(false); // partner paused / just back (migration 020)
   // Inactive pair: no messages for ≥ 14 days
   const isInactive = (() => {
     if (!pair) return false;
@@ -321,9 +323,10 @@ export default function ChatScreen() {
         </View>
       )}
       {pairId && <RevealBanner pairId={pairId} onRelaxedChange={setFilterRelaxed} />}
+      <PausePartnerBanner pairId={pairId} onInactiveGraceChange={setInactiveGrace} />
 
       {/* ── Inactive pair banner ─────────────────────────────────────────── */}
-      {isInactive && (
+      {isInactive && !inactiveGrace && (
         <View className="mx-4 mt-3">
           <Banner
             tone="info"

@@ -17,6 +17,7 @@ import {
   WaitBucket,
 } from '@/lib/matching';
 import { signOutWithCleanup } from '@/lib/notifications';
+import { MatchPrefsWaiting } from '@/components/MatchPrefsWaiting';
 
 export default function WaitingScreen() {
   const router = useRouter();
@@ -165,6 +166,8 @@ export default function WaitingScreen() {
             </View>
           </Card>
         </View>
+
+        <MatchPrefsWaiting />
 
         {sameSchool !== null && (
           <View className="mt-4 w-full">

@@ -777,5 +777,220 @@
     "title": "Something went wrong",
     "body": "Sorry about that. Your messages are safe. Please try again.",
     "retry": "Try again"
+  },
+  "support": {
+    "title": "Help & support",
+    "helpTitle": "Help",
+    "back": "Back",
+    "faq": {
+      "title": "Common questions",
+      "anonymity": {
+        "q": "How does anonymity work?",
+        "a": "Your Pal never sees your name, email, school or any ID. The only thing they see is what you type in the chat. We never show anyone's identity unless both of you choose the graduation reveal."
+      },
+      "filter": {
+        "q": "What is the identity filter?",
+        "a": "Before a message is sent we check it for things like phone numbers, emails, social handles, links and names, and ask you to rephrase. It protects both of you until you both choose to reveal."
+      },
+      "reveal": {
+        "q": "How does the graduation reveal work?",
+        "a": "Near graduation either of you can offer to reveal. Nothing is shared unless you both say yes, and either of you can withdraw before then."
+      },
+      "safety": {
+        "q": "What if something feels unsafe?",
+        "a": "Use Report or Block in the chat menu. Blocking gives you a new Pal. If you are in crisis, call or text 988 (US) right away; support here is not an emergency service."
+      },
+      "account": {
+        "q": "How do I change my email or delete my account?",
+        "a": "Open Settings. You can change your password and email, download your data, or delete your account there."
+      },
+      "break": {
+        "q": "Can I take a break?",
+        "a": "Yes. In Settings, choose Take a break. Your Pal just sees that you're taking a break, with no reason."
+      }
+    },
+    "contact": {
+      "title": "Contact us",
+      "cta": "Contact support",
+      "bugCta": "Report a bug or send feedback",
+      "myRequests": "My requests",
+      "myRequestsUnread": "My requests ({{count}} new)",
+      "new": "New request",
+      "category": "What is this about?",
+      "message": "Your message",
+      "messageHint": "Please don't include passwords. Don't include your Pal's details; we can't see your chat unless you report it.",
+      "allowEmail": "Also allow a reply by email",
+      "allowEmailSub": "Replies always appear in the app. If you tick this, an admin can see your account email.",
+      "deviceNote": "For bugs and feedback we attach your app version and platform only.",
+      "send": "Send",
+      "sending": "Sending…",
+      "sent": "Sent. We'll reply here in the app.",
+      "notEmergency": "Support is not an emergency service and replies can take a few days.",
+      "crisisTitle": "If you might hurt yourself",
+      "crisisBody": "Please call or text 988 (US) or Crisis Text Line (text HOME to 741741) now. You deserve support right away.",
+      "crisisCall": "Call 988",
+      "errors": {
+        "rate_limited": "You've sent a few requests recently. Please try again later.",
+        "too_many_open": "You already have several open requests. Please wait for a reply.",
+        "closed": "This request is closed.",
+        "invalid": "Please check your message (3 to 2000 characters).",
+        "generic": "Something went wrong. Please try again.",
+        "load": "Couldn't load your requests."
+      },
+      "categories": {
+        "question": "Question",
+        "account": "Account",
+        "safety": "Safety",
+        "bug": "Bug",
+        "feedback": "Feedback",
+        "other": "Other"
+      }
+    },
+    "status": {
+      "open": "Open",
+      "in_progress": "In progress",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    },
+    "thread": {
+      "you": "You",
+      "team": "Penn Pal support",
+      "reply": "Reply",
+      "replyPlaceholder": "Write a reply",
+      "send": "Send reply",
+      "empty": "No requests yet.",
+      "emptyBody": "When you contact us, replies show up here.",
+      "closed": "This request is closed.",
+      "unread": "{{count}} new",
+      "loadFailed": "Couldn't load this request."
+    },
+    "admin": {
+      "title": "Support queue",
+      "filterOpen": "Open",
+      "filterAll": "All",
+      "empty": "Nothing in this queue.",
+      "awaiting": "Awaiting reply",
+      "replyEmail": "User allows email: {{email}}",
+      "device": "App {{version}} · {{platform}}",
+      "canned": "Canned replies",
+      "setStatus": "Set status",
+      "reply": "Reply",
+      "replyHint": "Reply (visible to the user in the app)",
+      "send": "Send reply",
+      "sent": "Reply sent",
+      "statusSaved": "Status updated",
+      "loadFailed": "Couldn't load the queue.",
+      "back": "Back to queue",
+      "messages": "{{count}} messages"
+    }
+  },
+  "pause": {
+    "settings": {
+      "title": "Take a break",
+      "intro": "Need space? Pause for a while. Your Pal sees only that you're taking a break, with no reason. Notifications are muted and you won't be matched or rematched while paused.",
+      "start": "Take a break",
+      "howLong": "How long?",
+      "untilResumed": "Until I resume",
+      "shareReturn": "Let my Pal see my estimated return date",
+      "shareReturnSub": "Only the date is shared, never a reason.",
+      "confirm": "Start break",
+      "confirming": "Starting…",
+      "active": "You're on a break",
+      "activeUntil": "Back automatically on {{date}}",
+      "activeOpen": "Until you resume",
+      "resume": "Resume now",
+      "resuming": "Resuming…",
+      "failed": "Couldn't update your break. Please try again.",
+      "started": "Break started",
+      "resumed": "Welcome back",
+      "weeksOne": "1 week",
+      "weeksOther": "{{count}} weeks"
+    },
+    "partner": {
+      "title": "Your Pal is taking a break",
+      "body": "They'll be back when they're ready. You can keep writing; they'll see your messages when they return.",
+      "bodyDate": "They plan to be back around {{date}}. You can keep writing; they'll see your messages when they return."
+    },
+    "welcome": {
+      "title": "Welcome back",
+      "body": "Your Pal is right where you left them. Nothing was lost while you were away.",
+      "dismiss": "Got it"
+    }
+  },
+  "matchPrefs": {
+    "title": "Matching preferences",
+    "intro": "All optional. These only help choose between people who are already waiting, never make you wait longer, and are never shown to your Pal, except chat style, which you choose below.",
+    "chronotype": "Daily rhythm",
+    "early": "Early bird",
+    "night": "Night owl",
+    "none": "No preference",
+    "timezone": "Use my device time zone",
+    "timezoneSub": "Saves {{offset}}. Used only to prefer nearby time zones.",
+    "interests": "Interests (up to 5)",
+    "interestsHint": "Used only as a tie-break. Your Pal never sees your list.",
+    "interestsCount": "{{count}} of 5 selected",
+    "tags": {
+      "music": "Music",
+      "movies_tv": "Movies & TV",
+      "books": "Books",
+      "gaming": "Gaming",
+      "sports_fitness": "Sports & fitness",
+      "outdoors": "Outdoors",
+      "cooking_food": "Cooking & food",
+      "art_design": "Art & design",
+      "tech_coding": "Tech & coding",
+      "science": "Science",
+      "travel": "Travel",
+      "volunteering": "Volunteering",
+      "fashion": "Fashion",
+      "photography": "Photography",
+      "theater_dance": "Theater & dance",
+      "news_politics": "News & politics",
+      "startups_business": "Startups & business",
+      "wellness": "Wellness",
+      "languages": "Languages",
+      "pets": "Pets"
+    },
+    "style": "Chat style",
+    "styleShared": "This one is shown to your Pal as a gentle hint.",
+    "chatty": "Chatty",
+    "steady": "Slow & steady",
+    "save": "Save preferences",
+    "saving": "Saving…",
+    "saved": "Preferences saved",
+    "failed": "Couldn't save. Please try again.",
+    "hint": {
+      "chatty": "Your Pal likes lively back-and-forth chats.",
+      "steady": "Your Pal prefers slow-and-steady chats. Reply when you can.",
+      "same": "You both like this chat style.",
+      "dismiss": "Dismiss"
+    },
+    "wait": {
+      "title": "Your wait",
+      "median": "Recent matches in your class took about {{time}} (typical).",
+      "noData": "We don't have enough recent matches in your class to estimate a time honestly.",
+      "odd": "Pals are matched one-to-one, so if an odd number of people are waiting, someone waits for the next person to join.",
+      "waitlist": "Keep me first in line",
+      "waitlistSub": "You'll be matched ahead of newer sign-ups as soon as someone is available.",
+      "waitlistFailed": "Couldn't update the waitlist.",
+      "hoursOne": "You've been waiting about 1 hour.",
+      "hoursOther": "You've been waiting about {{count}} hours.",
+      "daysOne": "You've been waiting about 1 day.",
+      "daysOther": "You've been waiting about {{count}} days.",
+      "timeHoursOne": "1 hour",
+      "timeHoursOther": "{{count}} hours",
+      "timeDaysOne": "1 day",
+      "timeDaysOther": "{{count}} days"
+    },
+    "admin": {
+      "title": "Soft matching",
+      "body": "Hours a user may wait before interest and time-zone preferences are ignored (0 turns them off).",
+      "hours": "Max wait (hours)",
+      "save": "Save",
+      "saved": "Saved",
+      "failed": "Couldn't save.",
+      "waitlist": "Waiting by class year",
+      "row": "{{year}}: {{waiting}} waiting, {{waitlisted}} on waitlist"
+    }
   }
 }
