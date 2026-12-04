@@ -45,9 +45,9 @@ select t.ok('authenticated cannot EXECUTE internal functions',
                                    'enforce_rate_limit','log_admin_action','send_push_to_user','check_rate_limit',
                                    '_reveal_available_on','identity_filter_blocked','detect_crisis_text')
                  and has_function_privilege('authenticated', p.oid, 'execute')));
-select t.ok('anon can EXECUTE only check_email_domain',
+select t.ok('anon can EXECUTE only check_email_domain (+ 019 pre-login: get_terms_version, join_school_waitlist)',
   (select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')) = 'check_email_domain');
+    where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')) = 'check_email_domain,get_terms_version,join_school_waitlist');
 select t.as_user(1);
 select t.throws('match_user not callable by client', format($f$select public.match_user(%L)$f$, t.uid(1)), '%permission denied%');
 select t.throws('delete_my_account (internal) not callable by client', $$select public.delete_my_account()$$, '%permission denied%');

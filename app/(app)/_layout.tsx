@@ -3,6 +3,7 @@ import { useTheme } from '@/lib/theme/ThemeContext';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useOnboardingGate } from '@/hooks/useOnboardingGate';
 import { WarningNotice } from '@/components/WarningNotice';
+import { TermsAcceptance } from '@/components/TermsAcceptance';
 
 export default function AppLayout() {
   const { colors } = useTheme();
@@ -11,6 +12,7 @@ export default function AppLayout() {
   return (
     <>
     <WarningNotice />
+    <TermsAcceptance />
     <Stack
       screenOptions={{
         headerShown: false,
