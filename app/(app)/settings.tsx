@@ -18,6 +18,7 @@ import { useTheme } from '@/lib/theme/ThemeContext';
 import type { ThemePreference } from '@/lib/theme/theme';
 import { t } from '@/lib/i18n';
 import { SUPPORT_EMAIL } from '@/lib/config';
+import { RESOURCES_ROUTE } from '@/lib/resources';
 
 // Pull version info from app.json / app.config.js at build time
 const APP_VERSION    = Constants.expoConfig?.version ?? '1.0.0';
@@ -280,6 +281,13 @@ export default function SettingsScreen() {
             title={t('settings.support.crisis')}
             subtitle={t('settings.support.crisisSub')}
             onPress={() => Linking.openURL('tel:988')}
+          />
+          <ListRow
+            icon="heart"
+            tile="mint"
+            title={t('resources.menu.title')}
+            subtitle={t('resources.menu.subtitle')}
+            onPress={() => router.push(RESOURCES_ROUTE)}
             last
           />
         </Group>
