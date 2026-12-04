@@ -5,7 +5,8 @@ import { supabase } from '@/lib/supabase';
 import type { SafetyFlag } from '@/lib/moderation';
 import { Text, useToast } from '@/components/ui';
 import { t } from '@/lib/i18n';
-import { ActionButton, CenterLoading, Empty, FilterRow, LinkButton, Panel, Pill, formatDateTime } from './AdminUi';
+import { ActionButton, ChoiceRow, EmptyState, LinkButton, LoadingState, Panel, Pill } from '@/components/ui';
+import { formatDateTime } from '@/lib/format';
 
 export function SafetyTab({ onCount }: { onCount?: (openCount: number) => void }) {
   const toast = useToast();
@@ -41,7 +42,7 @@ export function SafetyTab({ onCount }: { onCount?: (openCount: number) => void }
   return (
     <View className="flex-1">
       <View className="px-4 pb-1">
-        <FilterRow
+        <ChoiceRow
           label={t('admin.safety.filterA11y')}
           value={showAll ? 'all' : 'open'}
           onChange={(k) => setShowAll(k === 'all')}
@@ -49,13 +50,13 @@ export function SafetyTab({ onCount }: { onCount?: (openCount: number) => void }
         />
       </View>
       {loading ? (
-        <CenterLoading label={t('admin.common.loading')} />
+        <LoadingState label={t('admin.common.loading')} />
       ) : (
         <FlatList
           data={flags}
           keyExtractor={(f) => f.id}
           contentContainerStyle={{ padding: 16, paddingTop: 8 }}
-          ListEmptyComponent={<Empty title={t('admin.safety.empty')} body={t('admin.safety.emptyBody')} />}
+          ListEmptyComponent={<EmptyState compact title={t('admin.safety.empty')} body={t('admin.safety.emptyBody')} />}
           renderItem={({ item }) => (
             <Panel>
               <View className="flex-row items-center justify-between mb-2">

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 import { Sheet, Text, Card, Button, Banner } from '@/components/ui';
+import { useRouter } from 'expo-router';
+import { RESOURCES_HANDOFF_PARAM, RESOURCES_ROUTE } from '@/lib/resources';
 import { t } from '@/lib/i18n';
 
 interface SafetyModalProps {
@@ -13,6 +15,7 @@ const SMS_URL = `sms:741741${Platform.OS === 'ios' ? '&' : '?'}body=HOME`;
 
 /** Calm crisis-resource sheet: flat cards, no alarm colours, tappable actions. */
 export function SafetyModal({ visible, onClose }: SafetyModalProps) {
+  const router = useRouter();
   const [openFailed, setOpenFailed] = useState(false);
 
   function open(url: string) {
@@ -61,6 +64,19 @@ export function SafetyModal({ visible, onClose }: SafetyModalProps) {
           accessibilityHint={t('safety.support.textHint')}
         />
       </Card>
+
+      <View className="mb-3">
+        <Button
+          label={t('resources.menu.title')}
+          variant="secondary"
+          leftIcon="heart"
+          onPress={() => {
+            close();
+            router.push({ pathname: RESOURCES_ROUTE, params: { [RESOURCES_HANDOFF_PARAM]: '1' } });
+          }}
+          accessibilityHint={t('resources.menu.subtitle')}
+        />
+      </View>
 
       <Button label={t('common.close')} variant="ghost" onPress={close} />
     </Sheet>

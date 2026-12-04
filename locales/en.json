@@ -140,6 +140,11 @@
       }
     }
   },
+  "age": {
+    "confirmLabel": "I am {{age}} or older",
+    "confirmHint": "Required. Penn Pal is for adults who are current college students.",
+    "required": "Please confirm you are {{age}} or older to create an account."
+  },
   "auth": {
     "welcome": {
       "title": "Penn Pal",
@@ -274,6 +279,11 @@
       "submit": "Submit report",
       "reportError": "We could not submit your report right now. Please try again or contact %{email}.",
       "reportReceived": "Thank you. Our team will review this conversation within 24 hours."
+    },
+    "crisis": {
+      "title": "Thinking of you",
+      "body": "It sounds like things may feel really heavy right now. You're not alone, and support is available any time. Only you can see this note.",
+      "action": "See support options"
     },
     "support": {
       "title": "Need support?",
@@ -551,7 +561,7 @@
       "removedHeading": "What is removed",
       "removedBody": "Your login credentials and your account record (email, graduation year, match status, and account flags) are permanently deleted. You will not be able to sign back in with the same account.",
       "messagesHeading": "What happens to your messages",
-      "messagesBody": "Your messages are anonymized, not deleted: they remain in your former partner's conversation but are no longer linked to you. To have them removed entirely, email {{email}} after deleting your account.",
+      "messagesBody": "Your conversation is deleted for both you and your former partner. Reports, safety flags and anonymous usage events are kept without your account identifier for the periods in our Privacy Policy. Your partner is returned to the waiting list. Email {{email}} if you have questions.",
       "noAccessHeading": "Can't access the app?",
       "noAccessBody": "Email {{email}} from the .edu address on your account and we will process the deletion manually and confirm when it is done.",
       "againHeading": "Signing up again",
@@ -596,10 +606,38 @@
       "waiting": "waiting",
       "matched": "matched"
     },
+    "alerts": {
+      "title": "Alerts & retention",
+      "saved": "Saved",
+      "flushed": "Digest sent",
+      "purged": "Retention purge finished",
+      "overdueTitle": "Waiting too long",
+      "overdueBody": "{{reports}} open report(s) and {{flags}} open safety flag(s) are older than {{hours}} hours.",
+      "webhookTitle": "Moderator alerts",
+      "webhookHelp": "New reports and safety flags post a short count-only message (no message text, no user identity) to a Slack, Discord or generic JSON webhook. Messages are digested at most once per interval.",
+      "urlSet": "Webhook set ({{host}})",
+      "urlNotSet": "No webhook set",
+      "on": "Alerts on",
+      "off": "Alerts off",
+      "urlLabel": "New webhook URL (https, write-only)",
+      "intervalLabel": "Minimum minutes between alerts",
+      "save": "Save",
+      "enable": "Turn on",
+      "disable": "Turn off",
+      "sendNow": "Send digest now",
+      "clear": "Remove webhook",
+      "retentionTitle": "Data retention",
+      "retentionBody": "Analytics events {{analytics}} days; closed reports and evidence {{evidence}} days after closing; handled safety flags {{flags}} days after handling. Open items are never purged.",
+      "lastRun": "Last purge: {{when}}",
+      "neverRun": "Purge has not been run manually or by schedule yet.",
+      "runPurge": "Run purge now"
+    },
     "dashboard": {
       "title": "Admin",
       "analytics": "Analytics",
       "analyticsA11y": "Open analytics",
+      "alerts": "Alerts",
+      "alertsA11y": "Open alert and retention settings",
       "refreshA11y": "Refresh all admin data",
       "tabs": {
         "stats": "Stats",
@@ -733,6 +771,138 @@
       "reopen": "Reopen",
       "flagA11y": "{{status}} safety flag, {{date}}. {{excerpt}}",
       "filterA11y": "Filter safety flags"
+    }
+  },
+  "appError": {
+    "title": "Something went wrong",
+    "body": "Sorry about that. Your messages are safe. Please try again.",
+    "retry": "Try again"
+  },
+  "resources": {
+    "title": "Campus support",
+    "subtitle": "People who can help, near you and nationwide",
+    "loading": "Finding support options…",
+    "offline": "We couldn't load your campus options right now. Showing national support lines.",
+    "openError": "We couldn't open that. You can dial or text the number from your phone's keypad instead.",
+    "privacy": "Penn Pal never shares your school or any of your details with your Pal. Opening a link or number from this screen is not tracked.",
+    "kind": {
+      "counseling": "Counseling",
+      "crisis_line": "Crisis line",
+      "campus_police": "Campus safety",
+      "health_services": "Health services",
+      "title_ix": "Title IX",
+      "ombuds": "Ombuds",
+      "other": "Other"
+    },
+    "call": "Call {{phone}}",
+    "callHint": "Calls {{name}}",
+    "text": "Text {{number}}",
+    "textKeyword": "Text {{keyword}} to {{number}}",
+    "textHint": "Opens a text message to {{name}}",
+    "website": "Visit website",
+    "websiteHint": "Opens the {{name}} website in your browser",
+    "handoff": {
+      "title": "Talk to someone now",
+      "bodySchool": "Your campus counseling line is the closest help. You don't have to be sure it's an emergency to call.",
+      "bodyNational": "You can reach a trained listener any time, day or night. You don't have to be sure it's an emergency to call."
+    },
+    "campus": {
+      "title": "Campus support near you",
+      "empty": "Your school hasn't added campus contacts yet. The national lines below are always available."
+    },
+    "national": {
+      "title": "National support, any time"
+    },
+    "menu": {
+      "title": "Campus support near you",
+      "subtitle": "Counseling and crisis lines"
+    },
+    "worried": {
+      "menuTitle": "I'm worried about my Pal",
+      "menuSubtitle": "Private. Your Pal won't be told.",
+      "intro": "If your Pal seems to be struggling, here are some ways to respond. Nothing here is shared with your Pal.",
+      "tipsTitle": "Supportive things to try",
+      "tips": {
+        "listen": "Listen first and say you're glad they told you.",
+        "noFix": "You don't have to fix it. Being there matters more than finding the right words.",
+        "ask": "It's okay to ask directly if they're thinking about hurting themselves. Asking doesn't plant the idea.",
+        "encourage": "Encourage them to reach out to campus counseling or a crisis line, and share the numbers if they want."
+      },
+      "emergency": "If you think someone is in immediate danger, call 911 (US) or your campus emergency number.",
+      "concernTitle": "What are you noticing? (optional to tell us)",
+      "concern": {
+        "low_mood": "Seems down",
+        "distress": "Very distressed",
+        "withdrawn": "Pulling away",
+        "mentioned_harm": "Mentioned self-harm",
+        "other": "Something else"
+      },
+      "privacy": "This goes only to the Penn Pal safety team, with your conversation's reference and nothing about who you or your Pal are. Your Pal is never told.",
+      "submit": "Tell Penn Pal privately",
+      "seeResources": "See support options",
+      "sentTitle": "Thank you for caring",
+      "sentBody": "The Penn Pal team has been told. We can't contact your Pal about this, so please share support options if it feels right.",
+      "error": "We couldn't send that. Please try again in a moment.",
+      "rateLimited": "You've sent a few of these recently. The team has them, so please try again later."
+    },
+    "admin": {
+      "title": "Resources & care",
+      "dashboardLink": "Campus resources & care",
+      "tabs": {
+        "resources": "Resources",
+        "care": "Care alerts",
+        "import": "CSV import"
+      },
+      "scopeGlobal": "Everyone (national)",
+      "scopeSchool": "School: {{domain}}",
+      "add": "Add resource",
+      "edit": "Edit",
+      "delete": "Delete",
+      "save": "Save",
+      "cancel": "Cancel",
+      "deleteConfirm": "Delete \"{{name}}\"? This can't be undone.",
+      "deleted": "Resource deleted",
+      "saved": "Resource saved",
+      "inactive": "Hidden",
+      "form": {
+        "domain": "School domain (blank = everyone)",
+        "domainHint": "For example: school.edu",
+        "kind": "Type",
+        "name": "Name",
+        "phone": "Phone",
+        "textNumber": "Text number",
+        "textKeyword": "Text keyword",
+        "url": "Website (https)",
+        "hours": "Hours",
+        "notes": "Notes",
+        "active": "Visible to students",
+        "contactHint": "Add at least a phone, text number or website."
+      },
+      "empty": "No resources yet.",
+      "import": {
+        "intro": "Paste CSV with a header row. Columns: school_domain, kind, name, phone, text_number, text_keyword, url, hours, notes. kind is one of counseling, crisis_line, campus_police, health_services, title_ix, ombuds, other. Quote fields that contain commas. Rows matching an existing school + kind + name are updated. Up to 500 rows; all-or-nothing.",
+        "label": "CSV",
+        "run": "Import",
+        "done": "Imported {{count}} rows"
+      },
+      "care": {
+        "intro": "Private notes from students who are worried about their Pal. You only see the conversation reference, never who sent it or who it's about.",
+        "empty": "No care alerts.",
+        "pair": "Conversation {{id}}",
+        "note": "Internal note",
+        "status": {
+          "open": "Open",
+          "in_progress": "In progress",
+          "resolved": "Resolved",
+          "dismissed": "Dismissed"
+        },
+        "start": "Start",
+        "resolve": "Resolve",
+        "dismiss": "Dismiss",
+        "reopen": "Reopen",
+        "updated": "Updated"
+      },
+      "error": "Something went wrong: {{message}}"
     }
   }
 }

@@ -50,6 +50,10 @@ export const PUBLIC_URLS = {
   deleteAccount: `${SITE_URL}/delete-account`,
 } as const;
 
+// ── Eligibility ─────────────────────────────────────────────────────────────
+/** Minimum age a user must confirm at signup (pilot: adults only). Also sent to the server. */
+export const MIN_SIGNUP_AGE = 18;
+
 // ── Dev warning ─────────────────────────────────────────────────────────────
 const checked: Record<string, string> = {
   EXPO_PUBLIC_SUPPORT_EMAIL: SUPPORT_EMAIL,

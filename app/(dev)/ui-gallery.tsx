@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
-  Banner, Button, Card, Chip, DayDivider, EmptyState, Icon, Input, ListGroup, ListRow, MessageBubble, PairMark,
+  ActionButton, Banner, Button, Card, ChoiceRow, Chip, LinkButton, LoadingState, Panel, Pill, StatTile, DayDivider, EmptyState, Icon, Input, ListGroup, ListRow, MessageBubble, PairMark,
   Screen, ScreenHeader, Sheet, Skeleton, SkeletonLines, SystemNote, Tabs, Text, TypingIndicator, iconNames,
   useConfirm, useToast,
 } from '@/components/ui';
@@ -113,6 +113,16 @@ export default function UiGallery() {
           <Chip label="Mint" tone="mint" onPress={() => {}} />
           <Chip label="Removable" tone="pink" onRemove={() => {}} />
         </View>
+      </Section>
+
+      <Section title="Calm / admin pieces">
+        <Panel title="Panel" right={<LinkButton label="Export" icon="send" onPress={() => {}} />}>
+          <View className="flex-row" style={{ gap: 8 }}><Pill label="open" tone="open" /><Pill label="resolved" tone="success" /><Pill label="banned" tone="danger" /><Pill label="neutral" /></View>
+        </Panel>
+        <View className="flex-row" style={{ gap: 8 }}><StatTile label="Users" value={128} accent /><StatTile label="Pairs" value={54} /></View>
+        <ChoiceRow label="Range" items={[{ key: '7', label: '7 days' }, { key: '30', label: '30 days' }]} value="7" onChange={() => {}} />
+        <View className="flex-row" style={{ gap: 8 }}><ActionButton label="Dismiss" onPress={() => {}} grow /><ActionButton label="Ban" tone="danger" onPress={() => {}} grow /></View>
+        <View style={{ height: 60 }}><LoadingState label="Loading" /></View>
       </Section>
 
       <Section title="Banners & toast">
