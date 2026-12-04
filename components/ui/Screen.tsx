@@ -1,5 +1,5 @@
 import React from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from './Text';
 import { Icon } from './Icon';
@@ -48,6 +48,10 @@ export interface ScreenHeaderProps {
 }
 
 export function ScreenHeader({ title, subtitle, onBack, right, leading, size = 'small' }: ScreenHeaderProps) {
+  // Very narrow viewports (e.g. 200% browser zoom on a phone-width window): drop the large title
+  // a step so words don't break mid-word.
+  const { width } = useWindowDimensions();
+  const large = size === 'large' && width >= 320;
   return (
     <View className="flex-row items-center py-3 min-h-[56px]">
       {onBack ? (
@@ -57,7 +61,7 @@ export function ScreenHeader({ title, subtitle, onBack, right, leading, size = '
       ) : null}
       {leading ? <View className="mr-3">{leading}</View> : null}
       <View className="flex-1">
-        <Text variant={size === 'large' ? 'display' : 'title'} numberOfLines={size === 'large' ? undefined : 1}>{title}</Text>
+        <Text variant={large ? 'display' : 'title'} numberOfLines={large ? undefined : 3}>{title}</Text>
         {subtitle ? <Text variant="caption" tone="secondary">{subtitle}</Text> : null}
       </View>
       {right ? <View className="flex-row items-center">{right}</View> : null}

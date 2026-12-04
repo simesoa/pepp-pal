@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { supabase } from '@/lib/supabase';
 import { Text, useConfirm, useToast } from '@/components/ui';
 import { t } from '@/lib/i18n';
-import { ActionButton } from './AdminUi';
+import { ActionButton } from '@/components/ui';
 
 type Action = { label: string; run: () => Promise<{ message: string } | null> };
 

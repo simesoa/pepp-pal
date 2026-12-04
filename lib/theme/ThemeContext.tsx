@@ -1,7 +1,7 @@
 import React, {
   createContext, useCallback, useContext, useEffect, useMemo, useState,
 } from 'react';
-import { View, useColorScheme as useSystemScheme } from 'react-native';
+import { Platform, View, useColorScheme as useSystemScheme } from 'react-native';
 import { vars, colorScheme as nwColorScheme } from 'nativewind';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -53,6 +53,15 @@ export function ThemeProvider({
   // Keep NativeWind's `dark:` variant + web `.dark` class in sync with our resolved scheme.
   useEffect(() => {
     try { nwColorScheme.set(scheme); } catch { /* not available (tests) */ }
+  }, [scheme]);
+
+  // Web: Modals/portals render outside the wrapper <View>, so mirror the variables (and the
+  // page background / native control scheme) onto <html>.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const root = document.documentElement;
+    Object.entries(cssVars[scheme]).forEach(([k, v]) => root.style.setProperty(k, v));
+    root.style.colorScheme = scheme;
   }, [scheme]);
 
   const setPreference = useCallback((pref: ThemePreference) => {
