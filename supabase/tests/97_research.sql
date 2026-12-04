@@ -26,7 +26,7 @@ select t.ok('clients cannot read research tables directly',
   and t.affected($$select * from public.research_consents$$) like 'ERR:42501%'
   and t.affected($$select * from public.surveys$$) like 'ERR:42501%'
   and t.affected($$insert into public.survey_responses(survey_id,user_id,anchor_ref) select id, auth.uid(), 'x' from public.surveys limit 1$$) like 'ERR:42501%');
-select t.throws('non-admin cannot read aggregates', $$select public.admin_research_aggregate('checkin_2w')$$, '%admin%');
+select t.throws('non-admin cannot read aggregates', $$select public.admin_research_aggregate('checkin_2w')$$, '%Forbidden%');
 select t.throws('non-admin cannot export', $$select public.admin_research_export_dataset()$$, '%admin%');
 select t.throws('non-admin cannot save surveys', $$select public.admin_save_survey('abc', 't', '[]'::jsonb)$$, '%admin%');
 select t.throws('internal k function not callable', $$select public.research_min_cell()$$, '%permission denied%');

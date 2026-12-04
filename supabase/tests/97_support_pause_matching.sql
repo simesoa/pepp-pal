@@ -49,9 +49,9 @@ select t.throws('partner cannot reply to user 1 thread', format($f$select public
 select t.as_anon();
 select t.throws('anon cannot submit', $$select public.submit_support_request('question', 'hello hello')$$, '%permission denied%');
 select t.as_user(1);
-select t.throws('non-admin cannot list queue', $$select public.admin_list_support_requests()$$, '%admin%');
-select t.throws('non-admin cannot reply as admin', format($f$select public.admin_reply_support_request(%L, 'hi')$f$, current_setting('t.req1')), '%admin%');
-select t.throws('non-admin cannot list canned replies', $$select public.admin_list_canned_replies()$$, '%admin%');
+select t.throws('non-admin cannot list queue', $$select public.admin_list_support_requests()$$, '%Forbidden%');
+select t.throws('non-admin cannot reply as admin', format($f$select public.admin_reply_support_request(%L, 'hi')$f$, current_setting('t.req1')), '%Forbidden%');
+select t.throws('non-admin cannot list canned replies', $$select public.admin_list_canned_replies()$$, '%Forbidden%');
 
 -- admin queue + reply + push
 select t.as_super();

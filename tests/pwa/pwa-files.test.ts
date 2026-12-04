@@ -1,4 +1,4 @@
-/** @jest-environment node */
+// NOTE: no `@jest-environment node` docblock: under jest-expo SDK 58 it makes the lazy winter globals throw at teardown.
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';

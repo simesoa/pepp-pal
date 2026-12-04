@@ -21,7 +21,7 @@ select t.as_user(1);
 select t.throws('non-admin cannot create', $$select public.admin_upsert_resource(null,'alpha.edu','counseling','X','555-0100')$$, '%admin%');
 select t.throws('non-admin cannot list', $$select public.admin_list_resources()$$, '%admin%');
 select t.throws('non-admin cannot import', $$select public.admin_import_resources_csv(E'kind,name,phone\ncounseling,Q,555-0100')$$, '%admin%');
-select t.throws('non-admin cannot list care alerts', $$select public.admin_list_care_alerts()$$, '%admin%');
+select t.throws('non-admin cannot list care alerts', $$select public.admin_list_care_alerts()$$, '%Forbidden%');
 select t.as_user(9);
 select set_config('t.rid', public.admin_upsert_resource(null,'ALPHA.edu ','counseling','Alpha Counseling','555-0100',null,null,'https://alpha.example.edu/cc','9-5','notes')::text, false);
 select public.admin_upsert_resource(null,'beta.edu','counseling','Beta Counseling','555-0199');
