@@ -270,6 +270,7 @@ export default function SettingsScreen() {
 
         {/* Legal & Safety */}
         <Group title={t('settings.sections.legal')}>
+          <ListRow icon="lock" title={t('research.consent.settingsRow')} subtitle={t('research.consent.settingsRowSub')} onPress={() => router.push('/(app)/research-consent' as never)} />
           <ListRow title={t('settings.legal.privacy')} onPress={() => router.push('/(app)/policy/privacy')} />
           <ListRow title={t('settings.legal.terms')} onPress={() => router.push('/(app)/policy/terms')} />
           <ListRow title={t('settings.legal.guidelines')} onPress={() => router.push('/(app)/policy/guidelines')} last />

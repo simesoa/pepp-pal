@@ -76,7 +76,10 @@ insert into sweep_map values
  ('support_requests',    'false'),
  ('support_messages',    'false'),
  ('support_canned_replies','false'),
- ('pause_states',        'false');
+ ('pause_states',        'false'),
+ -- 021 research: RPC-only, no direct client access
+ ('research_settings', 'false'), ('research_consents', 'false'), ('research_consent_log', 'false'),
+ ('research_respondents', 'false'), ('surveys', 'false'), ('survey_responses', 'false'), ('survey_dismissals', 'false');
 grant select on sweep_map to public;
 
 do $$
@@ -138,7 +141,8 @@ declare
    -- 020 support / pause / soft matching
    'submit_support_request','get_my_support_requests','get_support_unread_count','get_support_thread','reply_support_request',
    'pause_me','resume_me','get_pause_state','dismiss_welcome_back','get_partner_pause_state',
-   'set_match_soft_prefs','get_my_match_soft_prefs','get_partner_comm_style','join_rematch_waitlist','leave_rematch_waitlist','get_my_wait_info']
+   'set_match_soft_prefs','get_my_match_soft_prefs','get_partner_comm_style','join_rematch_waitlist','leave_rematch_waitlist','get_my_wait_info',
+   'get_my_research_consent','set_my_consent','get_my_due_checkin','submit_checkin','dismiss_checkin','get_my_survey_responses','delete_my_survey_responses']
    || array['get_terms_version','get_terms_status','accept_terms','get_my_admin_role','submit_appeal','get_my_appeal','join_school_waitlist']; -- 019
   v_allowed_anon text[] := array['check_email_domain','normalize_school_domain','email_domain_problem','detect_crisis_text','identity_filter_blocked']
    || array['get_terms_version','join_school_waitlist']; -- 019: pre-login signup form
