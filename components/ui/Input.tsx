@@ -39,7 +39,8 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
           onBlur={(e) => { setFocused(false); onBlur?.(e); }}
           maxFontSizeMultiplier={2}
           className={`flex-1 font-body-bold text-body text-primary py-3 ${multiline ? 'min-h-[96px]' : ''}`}
-          style={[{ textAlignVertical: multiline ? 'top' : 'center' }, ({ outlineStyle: 'none' } as object)]}
+          // minWidth: 0 lets the field shrink inside the flex row (web inputs default to ~20ch and overflow at narrow widths).
+          style={[{ textAlignVertical: multiline ? 'top' : 'center', minWidth: 0 }, ({ outlineStyle: 'none' } as object)]}
           {...rest}
         />
         {password ? (
