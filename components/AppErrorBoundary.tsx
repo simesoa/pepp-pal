@@ -1,12 +1,19 @@
 import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { Appearance, Pressable, Text, View } from 'react-native';
 import { captureError } from '@/lib/monitoring';
+import { t } from '@/lib/i18n';
+import { palettes } from '@/lib/theme/theme';
 
 interface State {
   hasError: boolean;
 }
 
-/** Top-level error boundary: reports the crash and offers a retry. */
+/**
+ * Top-level error boundary: reports the crash and offers a retry.
+ *
+ * It wraps ThemeProvider, so it cannot use useTheme() or NativeWind variables; it
+ * reads the OS scheme directly and styles from the shared token palettes (no hex).
+ */
 export default class AppErrorBoundary extends React.Component<
   { children: React.ReactNode },
   State
@@ -27,28 +34,30 @@ export default class AppErrorBoundary extends React.Component<
 
   render() {
     if (!this.state.hasError) return this.props.children;
+    const c = palettes[Appearance.getColorScheme() === 'light' ? 'light' : 'dark'];
     return (
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: '#0e0e12',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 32,
-        }}
-      >
-        <Text style={{ color: '#e8e6f0', fontSize: 20, fontWeight: '700', marginBottom: 8 }}>
-          Something went wrong
-        </Text>
-        <Text style={{ color: '#6b6880', fontSize: 15, textAlign: 'center', marginBottom: 24 }}>
-          Sorry about that. Your messages are safe. Please try again.
-        </Text>
-        <TouchableOpacity
-          onPress={this.reset}
-          style={{ backgroundColor: '#7c6af7', borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 }}
+      <View style={{ flex: 1, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center', padding: 32 }}>
+        <Text
+          accessibilityRole="header"
+          maxFontSizeMultiplier={2}
+          style={{ color: c.text, fontSize: 22, fontWeight: '800', marginBottom: 8, textAlign: 'center' }}
         >
-          <Text style={{ color: '#fff', fontWeight: '600' }}>Try again</Text>
-        </TouchableOpacity>
+          {t('appError.title')}
+        </Text>
+        <Text maxFontSizeMultiplier={2} style={{ color: c['text-2'], fontSize: 16, textAlign: 'center', marginBottom: 24 }}>
+          {t('appError.body')}
+        </Text>
+        <Pressable
+          onPress={this.reset}
+          accessibilityRole="button"
+          accessibilityLabel={t('appError.retry')}
+          style={{
+            backgroundColor: c.accent, borderColor: c.line, borderWidth: 2.5, borderRadius: 20,
+            minHeight: 44, paddingHorizontal: 24, paddingVertical: 12, justifyContent: 'center',
+          }}
+        >
+          <Text maxFontSizeMultiplier={2} style={{ color: c['on-accent'], fontWeight: '800', fontSize: 16 }}>{t('appError.retry')}</Text>
+        </Pressable>
       </View>
     );
   }

@@ -20,7 +20,7 @@ function RootNavigator() {
   const { session, isLoading, isBanned } = useAuth();
   const monitoredUserId = session?.user?.id;
   useEffect(() => { setMonitoringUser(monitoredUserId); }, [monitoredUserId]);
-  const segments = useSegments();
+  const segments: string[] = useSegments();
   const router = useRouter();
   const fontsReady = useFontsReady();
   const { isDark } = useTheme();
