@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { track } from '@/lib/analytics';
 import NotificationSettings from '@/components/NotificationSettings';
+import IdentitySettings from '@/components/IdentitySettings';
 import {
   validatePasswordChange, changePassword,
   validateEmailChange, requestEmailChange, downloadMyData,
@@ -238,6 +239,9 @@ export default function SettingsScreen() {
 
         {/* Notifications (native only; renders nothing on web) */}
         <NotificationSettings />
+
+        {/* Your Penn Pal identity (alias + school visibility) */}
+        <IdentitySettings />
 
         {/* Your data */}
         <Group title={t('settings.sections.privacy')}>

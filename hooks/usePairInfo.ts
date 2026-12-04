@@ -1,9 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { fetchPartnerCard, PartnerCard } from '@/lib/alias';
 import { Pair } from '@/types';
 
 export function usePairInfo(pairId: string | null) {
   const [pair, setPair] = useState<Pair | null>(null);
+  const [card, setCard] = useState<PartnerCard | null>(null);
+
+  const refreshCard = useCallback(() => {
+    if (!pairId) return;
+    fetchPartnerCard(pairId).then((c) => { if (c) setCard(c); });
+  }, [pairId]);
 
   useEffect(() => {
     if (!pairId) return;
@@ -16,7 +23,8 @@ export function usePairInfo(pairId: string | null) {
       .then(({ data }) => {
         if (data) setPair(data as Pair);
       });
-  }, [pairId]);
+    refreshCard();
+  }, [pairId, refreshCard]);
 
-  return { pair };
+  return { pair, card, refreshCard };
 }
