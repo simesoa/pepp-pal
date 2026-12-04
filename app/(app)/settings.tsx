@@ -7,6 +7,8 @@ import { useAuth } from '@/context/AuthContext';
 import { track } from '@/lib/analytics';
 import NotificationSettings from '@/components/NotificationSettings';
 import IdentitySettings from '@/components/IdentitySettings';
+import PauseSettings from '@/components/PauseSettings';
+import MatchPrefsSettings from '@/components/MatchPrefsSettings';
 import {
   validatePasswordChange, changePassword,
   validateEmailChange, requestEmailChange, downloadMyData,
@@ -243,6 +245,9 @@ export default function SettingsScreen() {
 
         {/* Your Penn Pal identity (alias + school visibility) */}
         <IdentitySettings />
+        {/* Take a break + soft matching preferences (migration 020) */}
+        <PauseSettings />
+        <MatchPrefsSettings />
 
         {/* Your data */}
         <Group title={t('settings.sections.privacy')}>
@@ -272,6 +277,7 @@ export default function SettingsScreen() {
 
         {/* Support */}
         <Group title={t('settings.sections.support')}>
+          <ListRow icon="info" tile="mint" title={t('support.title')} onPress={() => router.push('/(app)/help')} />
           <ListRow
             icon="chat"
             tile="pink"
