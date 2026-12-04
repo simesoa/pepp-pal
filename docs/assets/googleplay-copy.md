@@ -131,12 +131,16 @@ No names. No profiles. No feed. Just one real connection.
 
 *(For Play Console → Data safety)*
 
+> Aligned with the code and the DRAFT answers in `docs/assets/store-questionnaires.md` (§2). **Not legal advice; confirm before submitting.** Re-check Play's current form.
+
 | Data type | Collected | Shared | Purpose |
 |---|---|---|---|
-| Email address | Yes | No | Account management |
-| Messages | Yes | No | App functionality |
-| App interactions | Yes | No | Analytics (aggregated) |
-| App diagnostics | No | — | — |
+| Email address | Yes | No | Account management, app functionality |
+| User IDs | Yes | No | Account management, app functionality, analytics |
+| Messages (and the optional prompt / reports) | Yes | No | App functionality, safety / fraud prevention |
+| App interactions (first-party analytics events, linked to the user ID) | Yes | No | Analytics |
+| Crash logs / diagnostics (Sentry, only in builds with a Sentry DSN) | Yes | No (service provider) | Analytics, app functionality |
+| Device or other IDs (Expo push token) | Yes, if notifications are allowed | No (service providers: Expo / FCM) | App functionality |
 | Name | No | — | — |
 | Phone number | No | — | — |
 | Location | No | — | — |
@@ -144,4 +148,4 @@ No names. No profiles. No feed. Just one real connection.
 | Contacts | No | — | — |
 
 **Is data encrypted in transit?** Yes
-**Can users request data deletion?** Yes — via Settings → Delete account (in-app) or by emailing {{SUPPORT_EMAIL}}
+**Can users request data deletion?** Yes — via Settings → Delete account (in-app), the web page `<SITE_URL>/delete-account`, or by emailing {{SUPPORT_EMAIL}}. Deleting removes the account and its conversation; reports, safety flags and analytics are kept unlinked for limited periods (see Privacy Policy).
