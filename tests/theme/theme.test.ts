@@ -19,7 +19,7 @@ describe('theme helpers', () => {
     expect(Object.keys(cssVars.dark).sort()).toEqual(Object.keys(cssVars.light).sort());
     expect(cssVars.light['--c-bg']).toBe('255 248 231');
   });
-  it('defaults to dark until screens migrate', () => {
-    expect(DEFAULT_THEME_PREFERENCE).toBe('dark');
+  it('follows the system by default', () => {
+    expect(DEFAULT_THEME_PREFERENCE).toBe('system');
   });
 });

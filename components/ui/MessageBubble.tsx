@@ -75,7 +75,7 @@ export function MessageBubble({ text, isSelf, status = 'sent', groupPosition = '
           {bubble}
         </Pressable>
       ) : (
-        <Pressable onLongPress={onLongPress} disabled={!onLongPress} accessibilityRole="text" accessibilityLabel={a11y} accessible>
+        <Pressable onLongPress={onLongPress} disabled={!onLongPress} accessibilityRole="text" accessibilityLabel={a11y} accessible className="min-h-touch">
           {bubble}
         </Pressable>
       )}

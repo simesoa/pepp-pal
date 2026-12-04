@@ -140,6 +140,11 @@
       }
     }
   },
+  "age": {
+    "confirmLabel": "I am {{age}} or older",
+    "confirmHint": "Required. Penn Pal is for adults who are current college students.",
+    "required": "Please confirm you are {{age}} or older to create an account."
+  },
   "auth": {
     "welcome": {
       "title": "Penn Pal",
@@ -274,6 +279,11 @@
       "submit": "Submit report",
       "reportError": "We could not submit your report right now. Please try again or contact %{email}.",
       "reportReceived": "Thank you. Our team will review this conversation within 24 hours."
+    },
+    "crisis": {
+      "title": "Thinking of you",
+      "body": "It sounds like things may feel really heavy right now. You're not alone, and support is available any time. Only you can see this note.",
+      "action": "See support options"
     },
     "support": {
       "title": "Need support?",
@@ -551,7 +561,7 @@
       "removedHeading": "What is removed",
       "removedBody": "Your login credentials and your account record (email, graduation year, match status, and account flags) are permanently deleted. You will not be able to sign back in with the same account.",
       "messagesHeading": "What happens to your messages",
-      "messagesBody": "Your messages are anonymized, not deleted: they remain in your former partner's conversation but are no longer linked to you. To have them removed entirely, email {{email}} after deleting your account.",
+      "messagesBody": "Your conversation is deleted for both you and your former partner. Reports, safety flags and anonymous usage events are kept without your account identifier for the periods in our Privacy Policy. Your partner is returned to the waiting list. Email {{email}} if you have questions.",
       "noAccessHeading": "Can't access the app?",
       "noAccessBody": "Email {{email}} from the .edu address on your account and we will process the deletion manually and confirm when it is done.",
       "againHeading": "Signing up again",
@@ -596,10 +606,38 @@
       "waiting": "waiting",
       "matched": "matched"
     },
+    "alerts": {
+      "title": "Alerts & retention",
+      "saved": "Saved",
+      "flushed": "Digest sent",
+      "purged": "Retention purge finished",
+      "overdueTitle": "Waiting too long",
+      "overdueBody": "{{reports}} open report(s) and {{flags}} open safety flag(s) are older than {{hours}} hours.",
+      "webhookTitle": "Moderator alerts",
+      "webhookHelp": "New reports and safety flags post a short count-only message (no message text, no user identity) to a Slack, Discord or generic JSON webhook. Messages are digested at most once per interval.",
+      "urlSet": "Webhook set ({{host}})",
+      "urlNotSet": "No webhook set",
+      "on": "Alerts on",
+      "off": "Alerts off",
+      "urlLabel": "New webhook URL (https, write-only)",
+      "intervalLabel": "Minimum minutes between alerts",
+      "save": "Save",
+      "enable": "Turn on",
+      "disable": "Turn off",
+      "sendNow": "Send digest now",
+      "clear": "Remove webhook",
+      "retentionTitle": "Data retention",
+      "retentionBody": "Analytics events {{analytics}} days; closed reports and evidence {{evidence}} days after closing; handled safety flags {{flags}} days after handling. Open items are never purged.",
+      "lastRun": "Last purge: {{when}}",
+      "neverRun": "Purge has not been run manually or by schedule yet.",
+      "runPurge": "Run purge now"
+    },
     "dashboard": {
       "title": "Admin",
       "analytics": "Analytics",
       "analyticsA11y": "Open analytics",
+      "alerts": "Alerts",
+      "alertsA11y": "Open alert and retention settings",
       "refreshA11y": "Refresh all admin data",
       "tabs": {
         "stats": "Stats",
@@ -733,6 +771,109 @@
       "reopen": "Reopen",
       "flagA11y": "{{status}} safety flag, {{date}}. {{excerpt}}",
       "filterA11y": "Filter safety flags"
+    }
+  },
+  "appError": {
+    "title": "Something went wrong",
+    "body": "Sorry about that. Your messages are safe. Please try again.",
+    "retry": "Try again"
+  },
+  "trust": {
+    "consent": {
+      "agreeLabel": "I agree to the Terms and Privacy Policy and confirm I am {{age}} or older",
+      "agreeHint": "Required. Opens nothing; the Terms and Privacy links are below the button.",
+      "required": "Please agree to the Terms and Privacy Policy and confirm you are {{age}} or older.",
+      "title": "We've updated our Terms and Privacy Policy",
+      "body": "Please review and accept the latest Terms and Privacy Policy to keep using Penn Pal.",
+      "terms": "Read the Terms",
+      "privacy": "Read the Privacy Policy",
+      "accept": "I agree",
+      "acceptHint": "Accepts the current Terms and Privacy Policy",
+      "failed": "We couldn't save that. Check your connection and try again.",
+      "signOut": "Sign out"
+    },
+    "signupBlocked": "We couldn't complete signup with this email. Please contact support if you think this is a mistake.",
+    "waitlist": {
+      "title": "Penn Pal isn't open at your school yet",
+      "body": "Join the waitlist and we'll count your school's interest. We only keep a scrambled version of your email to avoid double counting.",
+      "notifyLabel": "Email me when my school opens",
+      "join": "Join the waitlist",
+      "joinHint": "Adds your school to the waitlist",
+      "joined": "You're on the waitlist. Thank you!",
+      "failed": "We couldn't join the waitlist right now. Please try again."
+    },
+    "appeal": {
+      "title": "Appeal this decision",
+      "body": "Tell us why you think this was a mistake. A person will review it.",
+      "label": "Your message",
+      "placeholder": "What would you like us to know?",
+      "send": "Send appeal",
+      "sent": "Appeal sent. We'll update this screen when it's reviewed.",
+      "open": "Your appeal is being reviewed.",
+      "upheld": "Your appeal was reviewed and the decision stands.",
+      "overturned": "Your appeal was accepted. Please sign out and back in.",
+      "response": "Message from the team: {{text}}",
+      "already": "You already have an appeal in review.",
+      "limit": "You've reached the appeal limit for now. Please email support.",
+      "failed": "We couldn't send your appeal. Please try again."
+    },
+    "team": {
+      "title": "Team and roles",
+      "intro": "Admins can do everything. Moderators can review reports, safety flags and ban-evasion flags, warn, mute and close chats. Analysts see aggregate numbers only.",
+      "emailLabel": "Email of an existing user",
+      "roleLabel": "Role",
+      "assign": "Assign role",
+      "assigned": "Role saved.",
+      "revoke": "Remove role",
+      "revoked": "Role removed.",
+      "revokeConfirm": "Remove this person's access?",
+      "revokeConfirmBody": "They keep their Penn Pal account but lose all staff access.",
+      "empty": "No staff yet",
+      "roleAdmin": "Admin",
+      "roleModerator": "Moderator",
+      "roleAnalyst": "Analyst",
+      "errUser": "No user with that email.",
+      "errLast": "The last admin can't be removed or demoted.",
+      "errGeneric": "Couldn't update roles.",
+      "rowA11y": "{{email}}, {{role}}",
+      "termsTitle": "Terms version",
+      "termsBody": "Bumping the version asks every user to accept the Terms and Privacy Policy again on their next launch.",
+      "termsBump": "Require re-acceptance",
+      "termsBumped": "Terms version is now {{version}}.",
+      "flagsTitle": "Ban-evasion flags",
+      "flagsBody": "A new account at the same school and graduation year shortly after a ban. A flag is only a prompt to look; nothing is blocked automatically.",
+      "flagsEmpty": "No open flags",
+      "flagItem": "{{email}} signed up {{minutes}} min after a ban at the same school and graduation year.",
+      "flagReview": "Reviewed",
+      "flagDismiss": "Dismiss",
+      "appealsTitle": "Ban appeals",
+      "appealsEmpty": "No open appeals",
+      "appealUphold": "Uphold ban",
+      "appealOverturn": "Lift ban",
+      "appealResolved": "Appeal updated."
+    },
+    "schools": {
+      "title": "School launch",
+      "intro": "A school is open once it's launched (allowlisted). Launching only restricts signups while strict mode is on.",
+      "strictOn": "Strict mode is ON: only launched schools can sign up.",
+      "strictOff": "Strict mode is OFF: any .edu school can sign up, launching has no effect yet.",
+      "strictEnable": "Turn strict mode on",
+      "strictDisable": "Turn strict mode off",
+      "empty": "No schools yet",
+      "launched": "Launched",
+      "waitlist": "Waitlist",
+      "blocked": "Blocked",
+      "counts": "{{users}} users · {{waiting}} waiting · {{wait}} on waitlist ({{contacts}} opted in to email)",
+      "launch": "Launch",
+      "unlaunch": "Close",
+      "launchedDone": "School launched.",
+      "closedDone": "School closed.",
+      "contacts": "Show opted-in emails",
+      "failed": "Couldn't update the school.",
+      "addLabel": "Add a school domain",
+      "addPlaceholder": "example.edu",
+      "add": "Launch domain",
+      "rowA11y": "{{domain}}, {{status}}. {{counts}}"
     }
   }
 }
