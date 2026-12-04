@@ -9,6 +9,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '@/lib/supabase';
+import { MIN_SIGNUP_AGE } from '@/lib/config';
 
 export const PENDING_GRAD_YEAR_KEY = '@pennpal:pending_grad_year';
 export const PENDING_PROMPT_KEY = '@pennpal:pending_prompt';
@@ -16,6 +17,9 @@ export const PENDING_EMAIL_KEY = '@pennpal:pending_email';
 
 export const MIN_GRAD_YEAR = 2024;
 export const MAX_GRAD_YEAR = 2040;
+
+/** auth user_metadata key set at signUp once the user ticked the age box. */
+export const AGE_CONFIRMED_META_KEY = 'age_confirmed_min';
 
 export type ErrorKind = 'network' | 'permission' | 'schema' | 'domain' | 'unknown';
 
@@ -244,6 +248,31 @@ export async function findKnownRegistration(): Promise<{
  * (works if migration 004 hasn't been applied but RLS allows insert).
  * Returns null on success or the classified error.
  */
+/**
+ * Record the age confirmation server-side (migration 015). Best effort and
+ * backwards compatible: a missing RPC just logs. Only called when the user
+ * actually confirmed at signup (flag in auth metadata).
+ */
+export async function recordAgeConfirmation(minAge: number = MIN_SIGNUP_AGE): Promise<void> {
+  try {
+    const { error } = await supabase.rpc('record_age_confirmation', { p_min_age: minAge });
+    if (error) logSupabaseError('rpc record_age_confirmation (ignored)', error);
+  } catch (e) {
+    logSupabaseError('rpc record_age_confirmation (ignored)', e);
+  }
+}
+
+async function recordPendingAgeConfirmation(): Promise<void> {
+  try {
+    const { data } = await supabase.auth.getUser();
+    const meta = (data?.user?.user_metadata ?? {}) as Record<string, unknown>;
+    const min = Number(meta[AGE_CONFIRMED_META_KEY]);
+    if (Number.isFinite(min) && min >= 13) await recordAgeConfirmation(min);
+  } catch {
+    /* non-fatal */
+  }
+}
+
 export async function registerUser(
   userId: string,
   email: string,
@@ -254,7 +283,10 @@ export async function registerUser(
     p_grad_year: gradYear,
     p_prompt: prompt,
   });
-  if (!rpcErr) return null;
+  if (!rpcErr) {
+    await recordPendingAgeConfirmation();
+    return null;
+  }
   logSupabaseError('rpc register_and_match', rpcErr);
 
   // A dead network won't be fixed by a second request – report it.
@@ -269,7 +301,10 @@ export async function registerUser(
       // and an existing row needs no change (register_and_match owns updates).
       { onConflict: 'id', ignoreDuplicates: true },
     );
-  if (!upsertErr) return null;
+  if (!upsertErr) {
+    await recordPendingAgeConfirmation();
+    return null;
+  }
   logSupabaseError('direct insert into users', upsertErr);
 
   // Prefer the more specific of the two failures.

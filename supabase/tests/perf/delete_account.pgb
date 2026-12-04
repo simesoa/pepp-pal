@@ -1,0 +1,9 @@
+-- Account deletion (delete_my_account_full) for a random matched user; runs in a
+-- transaction that is ROLLED BACK so the dataset stays intact. Measures cascade/FK cost.
+\set n random(1, 16000)
+select user_id from perf.actors where n = :n \gset
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', ':user_id', true);
+select public.delete_my_account_full();
+rollback;

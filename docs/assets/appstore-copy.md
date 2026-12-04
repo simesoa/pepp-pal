@@ -89,8 +89,25 @@ Reasons to select:
 
 *(For App Store Connect → App Privacy section)*
 
-| Data Type | Collected? | Used for |
-|---|---|---|
+> Aligned with the code and the DRAFT answers in `docs/assets/store-questionnaires.md` (§1). **Not legal advice; confirm before submitting.** Re-check Apple's current category names.
+
+| Data Type | Collected? | Linked to user? | Used for |
+|---|---|---|---|
+| Contact info: email address | Yes | Yes | Account creation, authentication, moderation |
+| User content: messages, optional prompt, report text, optional reveal info | Yes | Yes | Core app functionality, safety |
+| Identifiers: user ID | Yes | Yes | App functionality, analytics |
+| Identifiers: device ID (Expo push token) | Yes, if notifications are allowed | Yes | Push notifications |
+| Usage data: product interaction (first-party analytics events) | Yes | **Yes** (events carry the account's user ID while the account exists) | Analytics, app functionality |
+| Diagnostics: crash data and other diagnostic data (Sentry) | Yes, only in builds where a Sentry DSN is set | Yes (anonymous user ID attached; email and message text scrubbed) | Analytics, app functionality |
+| Name | No (optional first name in the graduation reveal is user content) | — | — |
+| Phone number, location, contacts, health & fitness, financial info, browsing history | No | — | — |
+
+**Data linked to identity:** Email address, user content, user ID, device ID (push token), usage data (analytics events), diagnostics (if Sentry is enabled)
+**Data not linked to identity:** None declared. (Analytics events are unlinked from the account only after account deletion.)
+**Data used for tracking:** None
+**Note:** free-text messages may contain sensitive information that users choose to write; counsel to decide whether to declare it (see `store-questionnaires.md`). Messages are scanned server-side for crisis phrases and reported conversations are reviewable by admins; the Privacy Policy discloses this.
+
+---|---|---|
 | Email address | Yes | Account creation and authentication |
 | User content (messages) | Yes | Core app functionality |
 | Identifiers (user ID) | Yes | App functionality |

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { Appearance, Text } from 'react-native';
 import renderer, { act } from 'react-test-renderer';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemeProvider, useTheme } from '@/lib/theme/ThemeContext';
@@ -19,16 +19,32 @@ async function mount(initial?: 'system' | 'light' | 'dark') {
   return tree;
 }
 
-beforeEach(async () => { await AsyncStorage.clear(); });
+beforeEach(async () => { await AsyncStorage.clear(); jest.restoreAllMocks(); });
 
 describe('ThemeProvider / useTheme', () => {
-  it('defaults to dark and becomes ready', async () => {
+  it('defaults to following the system (light OS) and becomes ready', async () => {
+    jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('light');
     await mount();
-    expect(latest.preference).toBe('dark');
+    expect(latest.preference).toBe('system');
+    expect(latest.scheme).toBe('light');
+    expect(latest.isReady).toBe(true);
+    expect(latest.colors.bg).toBe('#FFF8E7');
+  });
+
+  it('system preference resolves to dark on a dark OS', async () => {
+    jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('dark');
+    await mount();
+    expect(latest.preference).toBe('system');
     expect(latest.scheme).toBe('dark');
     expect(latest.isDark).toBe(true);
-    expect(latest.isReady).toBe(true);
     expect(latest.colors.bg).toBe('#1B1730');
+  });
+
+  it('an explicit stored preference beats the OS scheme and survives remount', async () => {
+    jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('dark');
+    await AsyncStorage.setItem(THEME_STORAGE_KEY, 'light');
+    await mount();
+    expect(latest.scheme).toBe('light');
   });
 
   it('restores a stored preference', async () => {
@@ -46,7 +62,7 @@ describe('ThemeProvider / useTheme', () => {
   });
 
   it('persists changes to AsyncStorage', async () => {
-    await mount();
+    await mount('dark');
     await act(async () => { latest.setPreference('light'); });
     expect(latest.scheme).toBe('light');
     expect(await AsyncStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
