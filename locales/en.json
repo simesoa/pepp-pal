@@ -1515,5 +1515,13 @@
       "link": "Research",
       "linkA11y": "Open research dashboard"
     }
+  },
+  "pwa": {
+    "installHint": {
+      "title": "Keep Penn Pal on your home screen",
+      "ios": "Tap the Share button in Safari, then \"Add to Home Screen\" to open Penn Pal like an app.",
+      "android": "Install Penn Pal from your browser menu (\"Install app\" or \"Add to Home screen\") to open it like an app.",
+      "install": "Install"
+    }
   }
 }

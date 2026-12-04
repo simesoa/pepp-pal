@@ -4,6 +4,7 @@ import { useNotifications } from '@/hooks/useNotifications';
 import { useOnboardingGate } from '@/hooks/useOnboardingGate';
 import { WarningNotice } from '@/components/WarningNotice';
 import { TermsAcceptance } from '@/components/TermsAcceptance';
+import { InstallHint } from '@/components/InstallHint';
 
 export default function AppLayout() {
   const { colors } = useTheme();
@@ -13,6 +14,7 @@ export default function AppLayout() {
     <>
     <WarningNotice />
     <TermsAcceptance />
+    <InstallHint />
     <Stack
       screenOptions={{
         headerShown: false,
