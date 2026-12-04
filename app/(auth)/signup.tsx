@@ -1,16 +1,19 @@
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Banner, Button, Card, Chip, Input, Screen, ScreenHeader, Text } from '@/components/ui';
+import { Banner, Button, Card, Chip, Icon, Input, Screen, ScreenHeader, Text } from '@/components/ui';
 import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { track } from '@/lib/analytics';
+import { MIN_SIGNUP_AGE } from '@/lib/config';
 import {
   checkEmailAllowed,
   localEmailProblem,
   domainProblemMessage,
   logSupabaseError,
   savePendingRegistration,
+  recordAgeConfirmation,
+  AGE_CONFIRMED_META_KEY,
 } from '@/lib/registration';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -22,6 +25,7 @@ export default function SignupScreen() {
   const [password, setPassword] = useState('');
   const [gradYear, setGradYear] = useState<number | null>(null);
   const [prompt, setPrompt] = useState('');
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -42,6 +46,10 @@ export default function SignupScreen() {
 
     if (!gradYear) {
       newErrors.gradYear = t('auth.signup.gradYearRequired');
+    }
+
+    if (!ageConfirmed) {
+      newErrors.age = t('age.required', { age: MIN_SIGNUP_AGE });
     }
 
     setErrors(newErrors);
@@ -70,7 +78,9 @@ export default function SignupScreen() {
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: cleanEmail,
         password,
-        options: { data: { grad_year: gradYear, prompt: cleanPrompt || null } },
+        options: {
+          data: { grad_year: gradYear, prompt: cleanPrompt || null, [AGE_CONFIRMED_META_KEY]: MIN_SIGNUP_AGE },
+        },
       });
 
       if (authError) {
@@ -98,6 +108,8 @@ export default function SignupScreen() {
         });
         if (rpcError) {
           logSupabaseError('rpc register_and_match (signup; status screen will retry)', rpcError);
+        } else {
+          await recordAgeConfirmation(MIN_SIGNUP_AGE);
         }
       }
 
@@ -197,6 +209,34 @@ export default function SignupScreen() {
           <Text variant="footnote" tone="secondary" className="font-body">{t('auth.signup.noteBody')}</Text>
         </View>
       </Card>
+
+      {/* Age confirmation (required) */}
+      <View className="mb-5">
+        <Pressable
+          onPress={() => {
+            setAgeConfirmed((v) => !v);
+            if (errors.age) setErrors((e) => ({ ...e, age: '' }));
+          }}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: ageConfirmed }}
+          accessibilityLabel={t('age.confirmLabel', { age: MIN_SIGNUP_AGE })}
+          accessibilityHint={t('age.confirmHint')}
+          testID="age-confirm-checkbox"
+          className="min-h-touch flex-row items-center"
+        >
+          <View
+            className={`w-7 h-7 rounded-lg border-[2.5px] border-line items-center justify-center mr-3 ${ageConfirmed ? 'bg-accent' : 'bg-surface'}`}
+          >
+            {ageConfirmed ? <Icon name="check" size={16} color="ink" /> : null}
+          </View>
+          <Text variant="footnote" className="flex-1">{t('age.confirmLabel', { age: MIN_SIGNUP_AGE })}</Text>
+        </Pressable>
+        {errors.age ? (
+          <Text variant="caption" tone="danger" className="mt-1.5" accessibilityLiveRegion="polite">
+            {errors.age}
+          </Text>
+        ) : null}
+      </View>
 
       <Button size="lg" label={t('auth.signup.submit')} onPress={handleSignup} loading={loading} />
 

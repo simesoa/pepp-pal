@@ -48,6 +48,8 @@ insert into sweep_map values
  ('pair_reads',          'user_id = {u}'),
  ('pair_reveals',        'false'),
  ('push_config',         'false'),
+ ('alert_config',        'false'),
+ ('retention_settings',  'false'),
  ('push_prefs',          'user_id = {u}'),
  ('push_tokens',         'user_id = {u}'),
  ('rate_limit_events',   'false'),
@@ -104,7 +106,7 @@ select t.as_super();
 do $$
 declare
   v_allowed_auth text[] := array[
-   'register_and_match','register_from_metadata','get_my_status','report_conversation','deactivate_pair_and_rematch','log_event',
+   'register_and_match','record_age_confirmation','register_from_metadata','get_my_status','report_conversation','deactivate_pair_and_rematch','log_event',
    'delete_my_account_full','assert_admin','check_rate_limit','edit_message','delete_message','mark_read','get_unread_count',
    'set_read_receipts','get_read_state','identity_filter_blocked','detect_crisis_text','register_push_token','unregister_push_token',
    'get_push_prefs','set_push_prefs','touch_push_presence','get_reveal_status','request_reveal','withdraw_reveal','confirm_reveal',
