@@ -296,5 +296,63 @@
       "error": "Could not submit right now. Please try again.",
       "submitting": "Submitting report…"
     }
+  },
+  "errorState": {
+    "title": "Something went wrong",
+    "message": "Check your connection and try again.",
+    "retry": "Try again"
+  },
+  "status": {
+    "loading": "Loading…",
+    "finishing": "Finishing account setup…",
+    "retry": "Retry",
+    "signOut": "Sign out",
+    "error": {
+      "notFoundTitle": "Could not find a new Penn Pal",
+      "notFoundMessage": "Please try again in a moment.",
+      "permissionTitle": "Permission problem",
+      "readBackMessage": "Your profile was saved but couldn't be read back. Try signing out and back in, or contact support."
+    },
+    "stale": {
+      "title": "It's been quiet",
+      "body": "There haven't been any messages in your chat for %{days} days. You can keep chatting, or start fresh with a new Penn Pal. Your current chat will be closed.",
+      "findNew": "Find a new Penn Pal",
+      "keep": "Keep my current chat",
+      "keepUnread": "Keep my current chat (%{count} unread)",
+      "keepHint": "Returns to your existing conversation"
+    },
+    "gradYear": {
+      "title": "One last step",
+      "body": "We couldn't find your graduation year. Pick it below so we can match you with someone in your class.",
+      "groupLabel": "Graduation year",
+      "required": "Please select your graduation year",
+      "submit": "Find my Penn Pal"
+    }
+  },
+  "waiting": {
+    "title": "Finding your Penn Pal…",
+    "subtitle": "We'll connect you with someone walking the same path.",
+    "orbLabel": "Searching for a match",
+    "explainer": "Matching is done by graduation year. You'll be connected as soon as someone in your class joins.",
+    "sameSchool": {
+      "title": "Same school only",
+      "body": "Only match me with someone from my school. May mean a longer wait. Your school is never shown to your Penn Pal."
+    },
+    "updateFailedTitle": "Could not update",
+    "updateFailedBody": "Please try again.",
+    "settings": "Settings",
+    "signOut": "Sign out",
+    "signOutTitle": "Sign out",
+    "signOutBody": "Are you sure you want to sign out?",
+    "retry": "Retry"
+  },
+  "banned": {
+    "title": "Account suspended",
+    "body": "Your account has been suspended following a review of reported activity. If you believe this is a mistake, please contact our support team.",
+    "contact": "Contact support",
+    "contactHint": "Opens your email app",
+    "signOut": "Sign out",
+    "footer": "Penn Pal is committed to keeping this space safe for everyone. Please review our Community Guidelines before appealing.",
+    "mailSubject": "Account%20Suspension%20Appeal"
   }
 }

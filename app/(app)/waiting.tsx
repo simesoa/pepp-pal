@@ -1,18 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  View,
-  Text,
-  SafeAreaView,
-  Animated,
-  TouchableOpacity,
-  Alert,
-  Switch,
-} from 'react-native';
+import { View, Animated } from 'react-native';
+import { Screen, Text, Button, Card, ListRow, useConfirm, useToast } from '@/components/ui';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useTheme } from '@/lib/theme/ThemeContext';
+import { t } from '@/lib/i18n';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { useMatchStatus } from '@/hooks/useMatchStatus';
 import { ErrorState } from '@/components/ErrorState';
-import { supabase } from '@/lib/supabase';
 import { track } from '@/lib/analytics';
 import {
   getMyMatchPrefs,
@@ -28,6 +23,10 @@ export default function WaitingScreen() {
   const { userId } = useAuth();
   const { status, pairId, error, errorTitle, errorKind, refresh } = useMatchStatus(userId);
 
+  const confirm = useConfirm();
+  const toast = useToast();
+  const reduced = useReducedMotion();
+  const { colors } = useTheme();
   const pulse1 = useRef(new Animated.Value(1)).current;
   const pulse2 = useRef(new Animated.Value(1)).current;
 
@@ -54,7 +53,7 @@ export default function WaitingScreen() {
     const ok = await setSameSchoolOnly(value);
     if (!ok) {
       setSameSchool(!value);
-      Alert.alert('Could not update', 'Please try again.');
+      toast({ message: `${t('waiting.updateFailedTitle')}. ${t('waiting.updateFailedBody')}`, tone: 'danger' });
       return;
     }
     setBucket(await getWaitEstimate());
@@ -62,6 +61,11 @@ export default function WaitingScreen() {
   }
 
   useEffect(() => {
+    if (reduced) {
+      pulse1.setValue(1);
+      pulse2.setValue(1);
+      return;
+    }
     const createPulse = (anim: Animated.Value, delay: number) =>
       Animated.loop(
         Animated.sequence([
@@ -76,7 +80,7 @@ export default function WaitingScreen() {
     a1.start();
     a2.start();
     return () => { a1.stop(); a2.stop(); };
-  }, [pulse1, pulse2]);
+  }, [pulse1, pulse2, reduced]);
 
   // Navigate when matched
   useEffect(() => {
@@ -92,89 +96,91 @@ export default function WaitingScreen() {
   }, [errorKind, router]);
 
   async function handleSignOut() {
-    Alert.alert('Sign out', 'Are you sure you want to sign out?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: () => signOutWithCleanup() },
-    ]);
+    const ok = await confirm({
+      title: t('waiting.signOutTitle'),
+      message: t('waiting.signOutBody'),
+      confirmLabel: t('waiting.signOut'),
+      destructive: true,
+    });
+    if (ok) signOutWithCleanup();
   }
+
+  const footer = (
+    <View className="pb-4 flex-row justify-center" style={{ gap: 8 }}>
+      <View className="flex-1 max-w-[200px]">
+        <Button label={t('waiting.settings')} variant="ghost" leftIcon="user" onPress={() => router.push('/(app)/settings')} />
+      </View>
+      <View className="flex-1 max-w-[200px]">
+        <Button label={t('waiting.signOut')} variant="ghost" leftIcon="logout" onPress={handleSignOut} />
+      </View>
+    </View>
+  );
 
   if (error) {
     return (
-      <SafeAreaView className="flex-1 bg-penn-bg">
+      <Screen>
         <ErrorState
           title={errorTitle ?? undefined}
           message={error}
-          retryLabel="Retry"
+          retryLabel={t('waiting.retry')}
           onRetry={refresh}
         />
-        <View className="pb-8 items-center">
-          <TouchableOpacity onPress={handleSignOut}>
-            <Text className="text-penn-muted text-sm">Sign out</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+        {footer}
+      </Screen>
     );
   }
 
+  const bucketLabel = waitBucketLabel(bucket);
+
   return (
-    <SafeAreaView className="flex-1 bg-penn-bg">
-      <View className="flex-1 items-center justify-center px-8">
-        {/* Pulsing orb */}
-        <View className="items-center justify-center mb-12" style={{ width: 160, height: 160 }}>
+    <Screen scroll>
+      <View className="items-center pt-14">
+        {/* Pulsing orb (static under reduced motion) */}
+        <View
+          className="items-center justify-center mb-6"
+          style={{ width: 200, height: 200 }}
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={t('waiting.orbLabel')}
+        >
           <Animated.View
-            style={{ transform: [{ scale: pulse1 }], opacity: 0.12 }}
-            className="absolute w-40 h-40 rounded-full bg-penn-accent"
+            style={{ position: 'absolute', width: 120, height: 120, borderRadius: 60, transform: [{ scale: pulse1 }], opacity: 0.35, backgroundColor: colors.butter }}
           />
           <Animated.View
-            style={{ transform: [{ scale: pulse2 }], opacity: 0.18 }}
-            className="absolute w-28 h-28 rounded-full bg-penn-accent"
+            style={{ position: 'absolute', width: 90, height: 90, borderRadius: 45, transform: [{ scale: pulse2 }], opacity: 0.6, backgroundColor: colors.pink }}
           />
-          <View className="w-16 h-16 rounded-full bg-penn-accent items-center justify-center">
-            <Text className="text-white text-2xl">P</Text>
-          </View>
+          <View className="w-16 h-16 rounded-full bg-mint border-[2.5px] border-line" />
         </View>
 
-        <Text className="text-penn-text text-2xl font-bold text-center mb-3">
-          Finding your Penn Pal…
-        </Text>
-        <Text className="text-penn-muted text-base text-center leading-6 max-w-xs">
-          We'll connect you with someone walking the same path.
-        </Text>
+        <Text variant="display" className="text-center mb-3">{t('waiting.title')}</Text>
+        <Text variant="body" tone="secondary" className="text-center max-w-xs">{t('waiting.subtitle')}</Text>
 
-        <View className="mt-12 bg-penn-surface rounded-2xl px-6 py-5 w-full max-w-sm">
-          <Text className="text-penn-muted text-[13px] leading-5 text-center">
-            Matching is done by graduation year. You'll be connected as soon as
-            someone in your class joins.
-          </Text>
-          {waitBucketLabel(bucket) ? (
-            <Text className="text-penn-text text-[13px] leading-5 text-center mt-3">
-              {waitBucketLabel(bucket)}
-            </Text>
-          ) : null}
+        <View className="mt-8 w-full">
+          <Card tone="butter" className="px-5 py-4">
+            <View accessible accessibilityLabel={[t('waiting.explainer'), bucketLabel].filter(Boolean).join(' ')} accessibilityLiveRegion="polite">
+              <Text variant="footnote" tone="inherit" className="text-ink text-center font-body">{t('waiting.explainer')}</Text>
+              {bucketLabel ? (
+                <Text variant="footnote" tone="inherit" className="text-ink text-center mt-3">{bucketLabel}</Text>
+              ) : null}
+            </View>
+          </Card>
         </View>
 
         {sameSchool !== null && (
-          <View className="mt-4 bg-penn-surface rounded-2xl px-5 py-4 w-full max-w-sm flex-row items-center">
-            <View className="flex-1 pr-3">
-              <Text className="text-penn-text text-[14px] font-medium">Same school only</Text>
-              <Text className="text-penn-muted text-[12px] leading-4 mt-0.5">
-                Only match me with someone from my school. May mean a longer wait. Your school
-                is never shown to your Penn Pal.
-              </Text>
-            </View>
-            <Switch value={sameSchool} onValueChange={toggleSameSchool} />
+          <View className="mt-4 w-full">
+            <Card variant="flat">
+              <ListRow
+                last
+                title={t('waiting.sameSchool.title')}
+                subtitle={t('waiting.sameSchool.body')}
+                switchValue={sameSchool}
+                onSwitchChange={toggleSameSchool}
+              />
+            </Card>
           </View>
         )}
       </View>
-
-      <View className="pb-8 flex-row justify-center gap-x-6">
-        <TouchableOpacity onPress={() => router.push('/(app)/settings')}>
-          <Text className="text-penn-muted text-sm">Settings</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={handleSignOut}>
-          <Text className="text-penn-muted text-sm">Sign out</Text>
-        </TouchableOpacity>
-      </View>
-    </SafeAreaView>
+      <View className="mt-10">{footer}</View>
+    </Screen>
   );
 }
