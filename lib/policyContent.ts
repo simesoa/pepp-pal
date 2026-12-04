@@ -3,44 +3,72 @@
  * web pages (app/(public)/*). Contact/legal values come from lib/config.ts.
  */
 import type { PolicySection } from '@/components/PolicyScreen';
-import { SUPPORT_EMAIL, LEGAL_ENTITY, LEGAL_STATE, POLICY_EFFECTIVE_DATE } from '@/lib/config';
+import { SUPPORT_EMAIL, LEGAL_ENTITY, LEGAL_STATE, POLICY_EFFECTIVE_DATE, MIN_SIGNUP_AGE } from '@/lib/config';
 
 export const POLICY_LAST_UPDATED = POLICY_EFFECTIVE_DATE;
 
+// [LEGAL REVIEW REQUIRED] Every statement in the three policies below was
+// written from the code (see docs/launch-gaps / PR description for the list of
+// statements counsel must confirm). Retention windows mirror the DEFAULTS in
+// supabase/migrations/015_launch_gaps.sql (retention_settings) – if an admin
+// changes them, update this text. Do not publish before legal review.
 export const PRIVACY_SECTIONS: PolicySection[] = [
   {
-    body: 'Penn Pal ("we", "us") is committed to protecting your privacy. This policy explains what information we collect, why we collect it, and how we use it.',
+    body: 'Penn Pal ("we", "us") is committed to protecting your privacy. This policy explains what information we collect, why we collect it, who can see it, how long we keep it, and what choices you have.',
   },
   {
+    // [LEGAL REVIEW REQUIRED] completeness of the data inventory; "no real name/phone/location".
     heading: '1. Information we collect',
-    body: 'When you create an account we collect your .edu email address and graduation year. You may optionally share a brief prompt about what you are going through. We store messages you send within the app. We do not collect your real name, phone number, location, or any social media identifiers.',
+    body: 'Account: your school (.edu) email address, the school domain derived from it, your graduation year, and the login credentials managed by our authentication provider (we do not store passwords in plain text). Optional: a short prompt you choose to write about what you are going through. Conversations: the messages you send and edit in the app, read/typing status, and details of conversations such as who you are matched with. Reports and safety: if you or your partner reports a conversation, we keep the report reason and a snapshot of recent messages from that conversation; we also automatically flag messages containing certain crisis-related phrases (see section 4). Notifications: if you allow notifications, a push-notification token for your device. Usage: anonymous in-app events (for example "signup completed" or "message sent") that are linked to an internal account identifier but do not contain message text or your email. Diagnostics: if enabled in the build you are using, crash and error reports (see section 7). We do not collect your real name, phone number, precise location, contacts, or social media identifiers.',
   },
   {
+    // [LEGAL REVIEW REQUIRED] purposes; "do not sell/share for marketing/advertising".
     heading: '2. How we use your information',
-    body: 'Your email and graduation year are used solely to create your account and match you with a partner in your graduating class. Your messages are stored in order to deliver them to your matched partner and to allow moderation if a report is filed. We do not sell, rent, or share your personal data with third parties for marketing purposes.',
+    body: 'We use your email and graduation year to create your account, verify that you are a student at an eligible school, and match you with a partner in your graduating class. We store your messages to deliver them to your partner. We use reports, crisis-language flags and, where needed, the related messages to keep users safe, enforce the Community Guidelines, and respond to legal requests. We use push tokens to send notifications you have allowed. We use anonymous usage events and crash reports to understand whether the app works and to fix problems. We do not sell your personal data, and we do not use it for advertising or share it for marketing.',
   },
   {
-    heading: '3. Anonymity',
-    body: 'Penn Pal is designed to be anonymous. Your matched partner never sees your email address or graduation year. Automated filters prevent identity-revealing content from being sent. Your identity is protected until you choose to reveal it, if ever.',
+    // [LEGAL REVIEW REQUIRED] accuracy of the anonymity statements; admin visibility of email.
+    heading: '3. Anonymity and who can see your information',
+    body: 'Your matched partner never sees your email address or graduation year, and automated filters try to prevent identity-revealing content from being sent (they are not perfect). Your identity is only revealed to your partner if you both choose the graduation reveal. A small number of Penn Pal administrators and moderators can see account details, including your email address, and can review reported conversations and flagged messages in order to protect users. Administrator actions are logged. Our service providers (section 7) process data on our behalf.',
   },
   {
-    heading: '4. Data retention',
-    body: 'Your account data and messages are retained for the duration of your account. If you delete your account, your profile is anonymised and your auth credentials are removed. Message content may be retained in anonymised form for safety and moderation purposes.',
+    // [LEGAL REVIEW REQUIRED] crisis-language flagging disclosure (consent, wording, duty-of-care expectations).
+    // [LEGAL REVIEW REQUIRED] (migration 016) automated checks for harassment, threats, sexual content, grooming-like
+    // patterns and spam, incl. blocking of the most serious messages before delivery. Wording, consent basis, and whether
+    // "blocked messages are not stored" should be stated need lawyer review.
+    // [LEGAL REVIEW REQUIRED] EXTERNAL MODERATION PROVIDER (OFF by default, see docs/content-safety.md): if the
+    // operator ever enables it, message text is sent to a third-party moderation API. Before enabling, this section
+    // and the sub-processor list MUST name the provider, purpose, data sent, retention and location, and a DPA is needed.
+    // No such statement is made below because the feature is off.
+    heading: '4. Safety flagging of crisis language',
+    body: 'When a message contains certain phrases that may indicate self-harm or suicide, our system automatically records a safety flag that includes the first 300 characters of that message, which administrators can see. This is automatic matching of phrases, not a person reading every message, and it does not catch everything; flagged messages are still delivered to your partner. We use the same kind of automatic matching to look for harassment, threats, sexual content, pressure to move off the app, and spam. These flags also include the first 300 characters and are visible to administrators. If a message contains very serious content (for example explicit sexual requests or threats of violence), it may be blocked before it is delivered; it is not stored, and you can edit it and try again. We may also gently suggest rewording a message before you send it; that suggestion is shown only to you. Penn Pal is not a crisis service and does not monitor messages in real time. If you are in crisis, call or text 988 (US) or contact local emergency services.',
   },
   {
-    heading: '5. Security',
-    body: 'We use Supabase to store your data, which encrypts data in transit (TLS) and at rest. Row Level Security ensures you can only access data belonging to your account and your matched pair. We do not store passwords in plain text.',
+    // [LEGAL REVIEW REQUIRED] retention periods (must match retention_settings defaults), backups, legal holds, deletion statement.
+    heading: '5. Data retention and deletion',
+    body: 'We keep your account data and conversations while your account exists. You can delete your account in Settings at any time. When you do, your login credentials, profile, preferences, push tokens, and the conversation with your current and past partners that is stored under your account are permanently deleted, which removes that conversation for both you and your partner; your partner is returned to the waiting list and may be rematched. We retain some information after deletion for safety and legal reasons, with your account identifier removed: (a) reports and the snapshot of messages attached to them are kept until 365 days after the report is closed, and open reports are kept until they are closed; (b) crisis-language flags, including the message excerpt, are kept until 365 days after an administrator handles them; (c) anonymous usage events are kept for up to 400 days and are no longer linked to you after deletion; (d) administrator action logs are kept without a fixed deletion date. Our hosting provider may keep encrypted backups for a limited period after deletion. We may keep data longer where the law requires or to handle a legal claim or an emergency. You can also email us to ask for deletion if you cannot access the app.',
   },
   {
-    heading: '6. Children',
-    body: `Penn Pal is intended for college students. We do not knowingly collect information from users under the age of 13. If you believe a minor has created an account, please contact ${SUPPORT_EMAIL}.`,
+    // [LEGAL REVIEW REQUIRED] user rights, jurisdictions (CCPA/GDPR/state laws), response times.
+    heading: '6. Your choices and rights',
+    body: `You can download a copy of your own data (your profile, the messages you sent, and your settings) from Settings; it does not include your partner's messages or identity. You can turn notifications off in your device settings or in the app, and you can delete your account in Settings. Depending on where you live, you may have additional rights such as to access, correct, delete, or object to the use of your information. To exercise any right or to ask a question, email ${SUPPORT_EMAIL}; we will respond within a reasonable time.`,
   },
   {
-    heading: '7. Changes to this policy',
+    // [LEGAL REVIEW REQUIRED] processor list, international transfers, security claims, Sentry config.
+    heading: '7. Service providers and security',
+    body: 'We use Supabase to host our database and authentication, which encrypts data in transit (TLS) and at rest, and Row Level Security so that you can only access data belonging to your account and your matched pair. If you allow notifications we use Expo\'s push service and Apple or Google\'s notification services to deliver them; notifications contain a generic title and text, not your message. If error reporting is enabled in your build, we use Sentry to receive crash and error reports tied to a random account identifier, with request data, email addresses and message text removed before they are sent. These providers process data on our behalf and may store it outside your country. No system is perfectly secure.',
+  },
+  {
+    // [LEGAL REVIEW REQUIRED] age threshold and COPPA wording; must match MIN_SIGNUP_AGE in lib/config.ts.
+    heading: '8. Age',
+    body: `Penn Pal is intended for adult college students. You must confirm that you are ${MIN_SIGNUP_AGE} or older when you sign up, and we record that confirmation with the date. We do not knowingly collect information from anyone under ${MIN_SIGNUP_AGE}. If you believe a minor has created an account, please contact ${SUPPORT_EMAIL} and we will review and remove it.`,
+  },
+  {
+    heading: '9. Changes to this policy',
     body: 'We may update this policy from time to time. We will notify you of significant changes via the app. Continued use of Penn Pal after changes constitutes acceptance of the updated policy.',
   },
   {
-    heading: '8. Contact',
+    heading: '10. Contact',
     body: `Questions? Email us at ${SUPPORT_EMAIL}.`,
   },
 ];
@@ -50,8 +78,9 @@ export const TERMS_SECTIONS: PolicySection[] = [
     body: 'By using Penn Pal you agree to these Terms of Service. Please read them carefully.',
   },
   {
+    // [LEGAL REVIEW REQUIRED] age representation (MIN_SIGNUP_AGE) and eligibility.
     heading: '1. Eligibility',
-    body: 'You must be a current college student with a valid .edu email address to use Penn Pal. By creating an account you represent that this is true.',
+    body: `You must be at least ${MIN_SIGNUP_AGE} years old and a current college student with a valid .edu email address to use Penn Pal. By creating an account you represent that this is true, and you confirm your age when you sign up.`,
   },
   {
     heading: '2. Account',
@@ -66,14 +95,17 @@ export const TERMS_SECTIONS: PolicySection[] = [
     body: 'You are matched with one partner per matching cycle. We do not guarantee a match will be available immediately. Matches are made by graduation year only. We do not guarantee any particular quality or compatibility of match.',
   },
   {
+    // [LEGAL REVIEW REQUIRED] moderation rights, automated flagging, retention reference.
     heading: '5. Reporting and moderation',
-    body: 'We reserve the right to review conversations that have been reported, to ban accounts that violate these terms, and to preserve data for safety and legal purposes. Reporting a conversation does not guarantee action.',
+    body: 'We reserve the right to review conversations that have been reported, and messages that our system automatically flags for crisis-related language, to warn, mute or ban accounts that violate these terms, and to preserve data for safety and legal purposes for the periods described in our Privacy Policy. Reporting a conversation does not guarantee action, but we aim to review reports promptly. Automated flagging is limited and is not a substitute for reporting.',
   },
   {
+    // [LEGAL REVIEW REQUIRED] disclaimers and limitation language; enforceability varies by jurisdiction.
     heading: '6. Disclaimers',
-    body: 'Penn Pal is not a mental health service, crisis line, or substitute for professional help. If you are in crisis please contact 988 (US) or your local emergency services. We provide the service "as is" without warranty of any kind.',
+    body: 'Penn Pal is not a mental health service, crisis line, or substitute for professional help, and we do not monitor conversations in real time. If you are in crisis please call or text 988 (US) or contact your local emergency services. We provide the service "as is" without warranty of any kind.',
   },
   {
+    // [LEGAL REVIEW REQUIRED] limitation of liability.
     heading: '7. Limitation of liability',
     body: 'To the maximum extent permitted by law, Penn Pal and its creators shall not be liable for any indirect, incidental, or consequential damages arising out of your use of the app.',
   },
@@ -86,6 +118,7 @@ export const TERMS_SECTIONS: PolicySection[] = [
     body: `Penn Pal is operated by ${LEGAL_ENTITY}. These terms are governed by the laws of ${LEGAL_STATE}, United States, without regard to conflict of law principles.`,
   },
   {
+    // [LEGAL REVIEW REQUIRED] deletion/termination terms are not stated here; confirm whether needed.
     heading: '10. Contact',
     body: `For questions about these terms, contact ${SUPPORT_EMAIL}.`,
   },
@@ -120,11 +153,13 @@ export const GUIDELINES_SECTIONS: PolicySection[] = [
     body: 'If you are uncomfortable with a conversation, use the "Block and rematch" option to leave safely. If you believe a conversation violates these guidelines, tap "Report conversation" so our team can review it. We take all reports seriously.',
   },
   {
+    // [LEGAL REVIEW REQUIRED] crisis-language flagging disclosure wording.
     heading: 'Mental health',
-    body: 'Penn Pal is a peer connection, not a substitute for professional mental health support. If you or your partner appear to be in crisis, please share the 988 Suicide & Crisis Lifeline (call or text 988 in the US) or encourage them to seek professional help.',
+    body: 'Penn Pal is a peer connection, not a substitute for professional mental health support. If you or your partner appear to be in crisis, please share the 988 Suicide & Crisis Lifeline (call or text 988 in the US) or encourage them to seek professional help. If you write something that suggests you may be in crisis, the app may show you support resources, and our system may flag the message so our team can review it; the message is still delivered to your partner.',
   },
   {
+    // [LEGAL REVIEW REQUIRED] enforcement and disclosure to authorities; appeals process is not described in-app yet.
     heading: 'Enforcement',
-    body: 'We review reported conversations and reserve the right to remove content, ban accounts, or involve authorities if necessary. We aim to be fair and consistent.',
+    body: 'We review reported conversations and messages flagged by our system, and reserve the right to warn or mute you, remove content, ban accounts, or involve authorities if necessary. We aim to be fair and consistent.',
   },
 ];

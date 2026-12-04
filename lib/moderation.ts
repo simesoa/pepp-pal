@@ -3,12 +3,13 @@
  * Server side lives in supabase/migrations/010_moderation.sql.
  */
 import { supabase } from '@/lib/supabase';
+import { t } from '@/lib/i18n';
 
 export { matchesCrisisLanguage } from '@/lib/crisisDetect';
 
 // ── Error mapping ─────────────────────────────────────────────────────────────
 
-export type ModerationErrorKind = 'rate_limited' | 'muted' | 'banned' | 'unknown';
+export type ModerationErrorKind = 'rate_limited' | 'muted' | 'banned' | 'content_blocked' | 'unknown';
 
 export interface ModerationError {
   kind: ModerationErrorKind;
@@ -49,6 +50,11 @@ export function mapModerationError(err: unknown): ModerationError {
       retryAfterSeconds: seconds,
       message: `You're sending ${what} a little fast. Please try again in ${waitText(seconds)}.`,
     };
+  }
+
+  // Migration 016: severe content is rejected server-side (PP422); the sender can edit and resend.
+  if (e.code === 'PP422' || /content_blocked:/.test(msg)) {
+    return { kind: 'content_blocked', message: t('contentSafety.blocked.message') };
   }
 
   const mu = /muted_until:(\S+)/.exec(msg);
@@ -119,6 +125,10 @@ export async function acknowledgeWarning(id: string): Promise<void> {
 
 export interface SafetyFlag {
   id: string;
+  /** Migration 016; absent on servers that have not run it yet. */
+  category?: string;
+  severity?: string;
+  source?: string;
   message_id: string | null;
   pair_id: string | null;
   excerpt: string;

@@ -5,11 +5,11 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0e0e12"
+      "backgroundColor": "#1B1730"
     },
     "ios": {
       "supportsTablet": false,
@@ -22,14 +22,16 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0e0e12"
+        "backgroundColor": "#1B1730"
       },
       "package": "com.pennpal.app",
       "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png",
-      "bundler": "metro"
+      "bundler": "metro",
+      "themeColor": "#6A48F0",
+      "backgroundColor": "#FFF8E7"
     },
     "plugins": [
       "expo-router",
@@ -37,7 +39,7 @@
       [
         "expo-notifications",
         {
-          "color": "#7c6af7",
+          "color": "#6A48F0",
           "defaultChannel": "messages"
         }
       ]
