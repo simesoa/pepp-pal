@@ -294,3 +294,86 @@ end $$;
 -- Same-school scenario: two 2028 users at different schools, one with
 --   select ... update public.users set match_prefs = '{"same_school_only": true}' where email = 'x@test.edu';
 -- ──────────────────────────────────────────────────────────────
+
+-- ──────────────────────────────────────────────────────────────
+-- Scenario 11 (migration 018): Graduation experience, one pair per state
+-- Password: password123. All accounts @test.edu. Requires migrations 008 + 018.
+--   grad-a1/a2  class of 2025, reveal open, ~90 days of history incl. an 18-day
+--               silence: the journey summary + "reveal day" auto-open (nobody opted in)
+--   grad-b1/b2  class of 2025, ONLY b1 opted in (one-sided "maybe next time" state)
+--   grad-c1/c2  class of 2025, both opted in => revealed / alumni mode
+--   grad-d1/d2  class of the NEXT May 1 (this year if still ahead): countdown banner
+--               appears when that day is <= 42 days away (shift the device date to test)
+--   grad-e1/e2  class of 2025, e1 was rematched: an earlier ended pair with e3 (counts only)
+--   grad-f1/f2  mixed grad years 2025 / 2040: reveal gated until the LATER year
+--   grad-g1     waiting, no pair (partner deleted their account): "no journey" close-out
+-- ──────────────────────────────────────────────────────────────
+do $$
+declare
+  v_next int := case when current_date <= make_date(extract(year from current_date)::int, 5, 1)
+                     then extract(year from current_date)::int else extract(year from current_date)::int + 1 end;
+  r record;
+  i int;
+  v_a uuid; v_b uuid; v_p uuid;
+  -- (suffix, email, grad_year)
+  v_users text[][] := array[
+    ['01','grad-a1@test.edu','2025'],['02','grad-a2@test.edu','2025'],
+    ['03','grad-b1@test.edu','2025'],['04','grad-b2@test.edu','2025'],
+    ['05','grad-c1@test.edu','2025'],['06','grad-c2@test.edu','2025'],
+    ['07','grad-d1@test.edu',v_next::text],['08','grad-d2@test.edu',v_next::text],
+    ['09','grad-e1@test.edu','2025'],['0a','grad-e2@test.edu','2025'],['0b','grad-e3@test.edu','2025'],
+    ['0c','grad-f1@test.edu','2025'],['0d','grad-f2@test.edu','2040'],
+    ['0e','grad-g1@test.edu','2025']];
+begin
+  -- bulk history would trip the per-minute message rate limit trigger; skip triggers for this block only
+  perform set_config('session_replication_role', 'replica', true);
+  for i in 1 .. array_length(v_users, 1) loop
+    insert into auth.users (id, email, encrypted_password, email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data, aud, role)
+    values (('00000000-0000-0000-0000-0000000018' || v_users[i][1])::uuid, v_users[i][2], crypt('password123', gen_salt('bf')), now(), now(), now(), '{"provider":"email"}'::jsonb, '{}'::jsonb, 'authenticated', 'authenticated')
+    on conflict do nothing;
+    insert into public.users (id, email, grad_year, status)
+    values (('00000000-0000-0000-0000-0000000018' || v_users[i][1])::uuid, v_users[i][2], v_users[i][3]::int, 'waiting')
+    on conflict (id) do nothing;
+  end loop;
+
+  -- pairs: (pair suffix, user1 suffix, user2 suffix, active)
+  for r in select * from (values
+      ('01','01','02',true),('02','03','04',true),('03','05','06',true),('04','07','08',true),
+      ('05','09','0a',true),('06','0c','0d',true),('07','09','0b',false)) as x(p, u1, u2, act) loop
+    v_p := ('10000000-0000-0000-0000-0000000018' || r.p)::uuid;
+    insert into public.pairs (id, user1_id, user2_id, active, created_at, last_message_at)
+    values (v_p, ('00000000-0000-0000-0000-0000000018' || r.u1)::uuid, ('00000000-0000-0000-0000-0000000018' || r.u2)::uuid,
+            r.act, now() - interval '120 days', now() - case when r.act then interval '1 day' else interval '100 days' end)
+    on conflict (id) do nothing;
+    if r.act then
+      update public.users set status = 'matched', pair_id = v_p
+       where id in (('00000000-0000-0000-0000-0000000018' || r.u1)::uuid, ('00000000-0000-0000-0000-0000000018' || r.u2)::uuid);
+    end if;
+    -- history: alternating messages across ~90 days, with an 18-day silence in the middle
+    if not exists (select 1 from public.messages where pair_id = v_p) then
+      v_a := ('00000000-0000-0000-0000-0000000018' || r.u1)::uuid;
+      v_b := ('00000000-0000-0000-0000-0000000018' || r.u2)::uuid;
+      for i in 1 .. (case when r.act then 120 else 6 end) loop
+        insert into public.messages (pair_id, sender_id, content, created_at)
+        values (v_p, case when i % 3 = 0 then v_a else case when i % 2 = 0 then v_b else v_a end end,
+                'Seed message ' || i,
+                now() - interval '110 days' + (i * interval '17 hours')
+                      + case when i > 60 then interval '18 days' else interval '0' end);
+      end loop;
+    end if;
+  end loop;
+
+  -- rematched user e1: current pair is 05 (with e2); pair 07 (with e3) is the earlier, ended one
+  update public.users set status = 'matched', pair_id = '10000000-0000-0000-0000-000000001805'
+   where id = '00000000-0000-0000-0000-000000001809';
+
+  -- opt-ins: b1 only (one-sided); c1 + c2 (revealed)
+  if to_regclass('public.pair_reveals') is not null then
+    insert into public.pair_reveals (pair_id, user_id, share_name, share_contact) values
+      ('10000000-0000-0000-0000-000000001802', '00000000-0000-0000-0000-000000001803', 'Bea', '@bea_test'),
+      ('10000000-0000-0000-0000-000000001803', '00000000-0000-0000-0000-000000001805', 'Cal', null),
+      ('10000000-0000-0000-0000-000000001803', '00000000-0000-0000-0000-000000001806', 'Cleo', '@cleo_test')
+    on conflict do nothing;
+  end if;
+  perform set_config('session_replication_role', 'origin', true);
+end $$;

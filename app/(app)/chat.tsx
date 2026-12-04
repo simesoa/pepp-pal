@@ -19,6 +19,7 @@ import { ChatMenuModal } from '@/components/ChatMenuModal';
 import { ReportMessageModal } from '@/components/ReportMessageModal';
 import { ReadReceiptsModal } from '@/components/ReadReceiptsModal';
 import { RevealBanner } from '@/components/RevealBanner';
+import { GraduationBanner } from '@/components/GraduationBanner';
 import { StarterPrompts } from '@/components/StarterPrompts';
 import { ErrorState } from '@/components/ErrorState';
 import { filterMessage, FilterResult } from '@/lib/identityFilter';
@@ -321,6 +322,7 @@ export default function ChatScreen() {
         </View>
       )}
       {pairId && <RevealBanner pairId={pairId} onRelaxedChange={setFilterRelaxed} />}
+      {pairId && <GraduationBanner pairId={pairId} />}
 
       {/* ── Inactive pair banner ─────────────────────────────────────────── */}
       {isInactive && (

@@ -493,3 +493,28 @@ Automated: `supabase/tests/run.sh` (suite `95_security_fixes.sql`). Manual spot 
 | 22E | Audit log | Admin changes a domain rule / matching setting | Row in `admin_actions` (`domain_rule_*`, `set_matching_settings`) |
 | 22F | Muted edit | Mute a user, then edit a recent message | Error `muted_until:...`, content unchanged |
 | 22G | Crisis edit | Edit a message to contain crisis language | Edit succeeds; a `safety_flags` row appears for admins |
+
+
+## 23. Graduation Experience (migration 018)
+
+Prereq: migrations 008 + 018 applied; seed scenario 11 loaded (all `grad-*@test.edu`, password `password123`). Automated: `supabase/tests/run.sh` (suite `97_graduation.sql`) and `npx jest tests/lib/graduation.test.ts tests/ui/graduation.test.tsx`.
+
+| # | Scenario | Account / steps | Expected |
+|---|----------|-----------------|----------|
+| 23A | Reveal-day auto-open | grad-a1, open chat for the first time | Taken once to **Your Penn Pal journey**; going back to chat and reopening does not redirect again (banner CTA/menu still available) |
+| 23B | Journey summary | grad-a1 on the graduation screen | Days together, sent/received counts, back-and-forths, reply streak, a "quiet stretch" note (seed has an 18-day silence), milestone timeline (first message, 30/100 days, 100 messages). Counts only, no message text, no names/ids anywhere |
+| 23C | Mirror counts | grad-a2 | Sent/received swapped relative to a1 |
+| 23D | Reduced motion | Enable OS "Reduce motion" | Timeline and reveal moment appear immediately, no movement |
+| 23E | Countdown banner | grad-d1 (class of the next May 1). Needs the reveal ≤ 42 days away: set the device date within 6 weeks of May 1 | Dismissible info banner in chat; dismissing persists; no banner once available or > 6 weeks away |
+| 23F | Locked journey | grad-f1 / grad-f2 (2025 + 2040) | Journey shows "opens on May 1, 2040" + days to go, no stats (later grad year wins); reveal also locked |
+| 23G | Explainer + practice preview | grad-a1 → reveal form | Explainer lists mutual opt-in, what you share, withdraw rules, May-1-of-later-year, alumni mode, no pressure. "Preview what they'll see" mirrors the typed name/contact live; nothing is sent |
+| 23H | One-sided, forever | grad-b1 (opted in) | Waiting screen shows the calm "Not hearing back? That's okay" card and **Close for now** (returns to chat; no nagging). grad-b2 sees nothing about b1 |
+| 23I | Reveal moment | grad-c1 / grad-c2 (already mutual) | Blobs meet, partner's name/contact card pops in (static with reduced motion); alumni-mode note; **Open your journey** link |
+| 23J | Alumni mode | grad-c1 sends "my email is a@b.com" | Sent (filter relaxed for this pair only); same text in any other pair is still blocked |
+| 23K | Rematched | grad-e1 | Journey is for the current pair (with e2); footer shows "earlier conversations: 1 … 6 messages" — counts only |
+| 23L | Partner deleted | grad-g1 (no pair) | Graduation screen shows "No journey to show right now"; no crash |
+| 23M | Keepsake export | Graduation screen → Keepsake | Confirmation first; **Just my messages** (default) exports only your lines; **Both sides** adds partner lines labelled "Penn Pal" (their shared first name only after reveal). Web downloads `penn-pal-keepsake-YYYY-MM-DD.txt`; native opens the share sheet. Deleted messages excluded; no ids in the file |
+| 23N | Reminder push | As admin: `select admin_send_graduation_reminders();` (or `send_graduation_reminders()` as postgres) with a registered push token on a pair whose reveal opened ≤ 14 days ago | One generic push ("Your graduation moment is here…"), no names/years; running again queues 0 (sent once per user+pair); respects quiet hours/disabled push |
+| 23O | Access control | As a normal user: `select * from graduation_reminders`, `select send_graduation_reminders()`, `select get_journey_summary('<other pair id>')` | permission denied / permission denied / "Not a member of this pair" |
+
+Scheduling: the reminder needs a daily `pg_cron` job (comment at the bottom of `018_graduation.sql`); without it only the admin RPC sends reminders.
