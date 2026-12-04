@@ -354,5 +354,87 @@
     "signOut": "Sign out",
     "footer": "Penn Pal is committed to keeping this space safe for everyone. Please review our Community Guidelines before appealing.",
     "mailSubject": "Account%20Suspension%20Appeal"
+  },
+  "chat": {
+    "header": {
+      "title": "Your Penn Pal",
+      "subtitle": "Anonymous until graduation",
+      "support": "Support",
+      "supportHint": "Opens support resources",
+      "seen": "Read receipts",
+      "seenHint": "Opens read receipt settings",
+      "settings": "Settings",
+      "more": "More options",
+      "moreHint": "Opens chat menu"
+    },
+    "reconnecting": "Reconnecting…",
+    "inactive": {
+      "text": "No messages in {{days}} days. Looking for a fresh start?",
+      "rematch": "Rematch",
+      "rematchHint": "Opens the chat menu"
+    },
+    "loading": "Loading conversation…",
+    "loadingOlder": "Loading earlier messages",
+    "error": {
+      "title": "Could not load messages",
+      "reload": "Reload"
+    },
+    "typing": "Your Penn Pal is typing…",
+    "editing": {
+      "label": "Editing message",
+      "cancel": "Cancel",
+      "cancelHint": "Stops editing and clears the text"
+    },
+    "input": {
+      "label": "Message",
+      "placeholder": "Message your Penn Pal…",
+      "send": "Send message",
+      "sendEdit": "Save edit",
+      "sending": "Sending"
+    },
+    "identityBlocked": "Identity sharing is not allowed until graduation.",
+    "message": {
+      "you": "You",
+      "them": "Your Penn Pal",
+      "deleted": "Message deleted",
+      "sending": "Sending…",
+      "notSent": "Not sent",
+      "notSentReason": "Not sent — {{reason}}",
+      "retry": "Retry",
+      "retryA11y": "Retry sending message",
+      "discard": "Delete",
+      "discardA11y": "Delete unsent message",
+      "edited": "edited",
+      "seen": "Seen",
+      "actionsHint": "Long press for message actions",
+      "menu": {
+        "title": "Message actions",
+        "edit": "Edit",
+        "delete": "Delete",
+        "report": "Report message",
+        "cancel": "Cancel",
+        "confirmDelete": "Delete this message for both of you?"
+      }
+    },
+    "starter": {
+      "nudgeTitle": "A thought to share",
+      "title": "Say hello",
+      "body": "Your Penn Pal is here. This is a safe, private space.",
+      "orPrompt": "Or start with a prompt",
+      "useA11y": "Use prompt: {{text}}",
+      "useHint": "Puts this prompt in the message box"
+    },
+    "warning": {
+      "title": "A note from the Penn Pal team",
+      "footer": "Please keep conversations respectful and follow the community guidelines.",
+      "ack": "I understand",
+      "ackHint": "Dismisses this notice"
+    },
+    "receipts": {
+      "title": "Read receipts",
+      "body": "Off by default. When on, your Penn Pal can see when you've read their messages, and you can see when they've read yours — but only if they turn it on too.",
+      "done": "Done",
+      "toggle": "Show read receipts"
+    }
   }
 }
