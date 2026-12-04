@@ -22,21 +22,6 @@ module.exports = {
         // `text-primary` / `text-secondary` read better than `text-text`.
         primary: c('text'),
         secondary: c('text-2'),
-
-        // DEPRECATED aliases — existing screens still use penn-*. They now follow
-        // the semantic tokens (and so light/dark). Remove once every screen has
-        // migrated (see docs/design-system.md).
-        penn: {
-          bg: c('bg'),
-          surface: c('surface'),
-          card: c('surface-2'),
-          border: c('border'),
-          accent: c('accent'),
-          'accent-muted': c('accent-deep'),
-          text: c('text'),
-          muted: c('text-2'),
-          bubble: { self: c('accent-deep'), partner: c('surface-2') },
-        },
       },
       fontFamily: {
         sans: ['System'],
