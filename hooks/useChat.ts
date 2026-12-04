@@ -391,7 +391,7 @@ export function useChat(pairId: string | null, userId: string | null): UseChatRe
           return { error: 'Identity sharing is not allowed until graduation.' };
         }
         const mod = mapModerationError(error); // muted (PP403) / rate limited (PP429)
-        if (mod.kind === 'muted' || mod.kind === 'rate_limited') return { error: mod.message };
+        if (mod.kind === 'muted' || mod.kind === 'rate_limited' || mod.kind === 'content_blocked') return { error: mod.message };
         if (msg.includes('edit window')) return { error: 'You can only edit a message for 5 minutes.' };
         if (msg.includes('deleted')) return { error: 'This message was deleted.' };
         return { error: 'Could not edit message. Check your connection.' };

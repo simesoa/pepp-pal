@@ -1,4 +1,4 @@
-import { matchesCrisisLanguage } from '@/lib/crisisDetect';
+import { matchesCrisisLanguage, crisisSeverity } from '@/lib/crisisDetect';
 
 describe('matchesCrisisLanguage', () => {
   it.each([
@@ -23,11 +23,16 @@ describe('matchesCrisisLanguage', () => {
     'I could die of embarrassment',
     'my phone died',
     'we should end the call soon',
-    'the suicide squad movie was fun',        // known conservative limit: "suicide" word boundary
+    'the suicide squad movie was fun',        // 016: a bare "suicide" no longer matches
+    "I don't want to die",                    // 016: negation
+    'my paper is about suicide prevention',
   ])('does not match (false-positive guard): %s', (text) => {
-    // The last case documents a known limit rather than an endorsement.
-    const expected = /suicide squad/.test(text);
-    expect(matchesCrisisLanguage(text)).toBe(expected);
+    expect(matchesCrisisLanguage(text)).toBe(false);
+  });
+
+  it('reports severity', () => {
+    expect(crisisSeverity('I want to die')).toBe('concern');
+    expect(crisisSeverity('I want to die tonight')).toBe('acute');
   });
 
   it('ignores null-ish input', () => {

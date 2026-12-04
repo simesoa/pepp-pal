@@ -777,5 +777,58 @@
     "title": "Something went wrong",
     "body": "Sorry about that. Your messages are safe. Please try again.",
     "retry": "Try again"
+  },
+  "contentSafety": {
+    "nudge": {
+      "title": "This might make your Pal uncomfortable",
+      "question": "Want to rephrase?",
+      "edit": "Edit",
+      "editHint": "Go back and change your message",
+      "sendAnyway": "Send anyway",
+      "sendAnywayHint": "Send the message as written",
+      "body": {
+        "default": "Some people may read this differently than you mean it.",
+        "sexual_solicitation": "Sexual messages can feel unwelcome to someone you have not met.",
+        "sexual_harassment": "Sexual comments can feel unwelcome to someone you have not met.",
+        "threat": "Violent wording can feel scary, even when it is meant as a joke.",
+        "bullying_hate": "Harsh wording can hurt, even when it is meant lightly.",
+        "grooming": "Asking for contact details, secrecy or moving off Penn Pal can feel pushy.",
+        "spam_drugs": "Selling things or sharing links is not what Penn Pal is for."
+      }
+    },
+    "blocked": {
+      "message": "This message wasn't sent because it may make your Pal uncomfortable. You can edit it and try again."
+    },
+    "admin": {
+      "filterCategoryA11y": "Filter by category",
+      "filterSeverityA11y": "Filter by severity",
+      "all": "All",
+      "category": {
+        "self_harm": "Self-harm",
+        "sexual_solicitation": "Sexual solicitation",
+        "sexual_harassment": "Sexual harassment",
+        "threat": "Threats",
+        "bullying_hate": "Bullying / hate",
+        "grooming": "Grooming-like",
+        "spam_drugs": "Spam / drugs"
+      },
+      "severity": {
+        "mild": "Mild",
+        "moderate": "Moderate",
+        "severe": "Severe",
+        "concern": "Concern",
+        "acute": "Acute"
+      },
+      "severityFilter": {
+        "any": "Any",
+        "high": "High"
+      },
+      "counts": "{{n}} open",
+      "countsA11y": "{{category}}: {{n}} open flags",
+      "source": {
+        "rules": "Rules",
+        "provider": "Provider"
+      }
+    }
   }
 }

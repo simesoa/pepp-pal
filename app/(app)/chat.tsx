@@ -23,6 +23,8 @@ import { StarterPrompts } from '@/components/StarterPrompts';
 import { ErrorState } from '@/components/ErrorState';
 import { filterMessage, FilterResult } from '@/lib/identityFilter';
 import { matchesCrisisLanguage } from '@/lib/crisisDetect';
+import { nudgeForMessage, SafetyCategory } from '@/lib/contentSafety';
+import { SenderNudge } from '@/components/SenderNudge';
 import { SILENCE_NUDGE_MINUTES } from '@/lib/starterPrompts';
 import { track } from '@/lib/analytics';
 import { ChatMessage } from '@/types/chat';
@@ -64,6 +66,8 @@ export default function ChatScreen() {
   const [sending, setSending] = useState(false);
   const [safetyVisible, setSafetyVisible] = useState(false);
   const [crisisCardVisible, setCrisisCardVisible] = useState(false);
+  const [nudgeCategory, setNudgeCategory] = useState<SafetyCategory | null>(null);
+  const nudgeAcked = useRef<string | null>(null); // text the sender chose to "Send anyway"
   const [menuVisible, setMenuVisible] = useState(false);
   const [warningVisible, setWarningVisible] = useState(false);
   const [warningText, setWarningText] = useState('');
@@ -153,6 +157,14 @@ export default function ChatScreen() {
       return;
     }
 
+    // Gentle pre-send nudge (sender-only, optional; severe content is handled by the server).
+    if (nudgeAcked.current !== content) {
+      const nudge = nudgeForMessage(content);
+      if (nudge) { setNudgeCategory(nudge.category); return; }
+    }
+    nudgeAcked.current = null;
+    setNudgeCategory(null);
+
     // Gently offer support to the SENDER only. Never blocks the send, is never
     // shown to the partner and nothing is logged/tracked client-side.
     if (matchesCrisisLanguage(content)) setCrisisCardVisible(true);
@@ -194,6 +206,7 @@ export default function ChatScreen() {
 
   const handleInputChange = useCallback((text: string) => {
     setInput(text);
+    setNudgeCategory(null);
     if (typingTimeout.current) return;
     sendTyping();
     typingTimeout.current = setTimeout(() => { typingTimeout.current = null; }, 2000);
@@ -421,6 +434,14 @@ export default function ChatScreen() {
               testID="crisis-support-card"
             />
           </View>
+        )}
+
+        {nudgeCategory && (
+          <SenderNudge
+            category={nudgeCategory}
+            onEdit={() => setNudgeCategory(null)}
+            onSendAnyway={() => { nudgeAcked.current = input.trim(); setNudgeCategory(null); handleSend(); }}
+          />
         )}
 
         {editing && (

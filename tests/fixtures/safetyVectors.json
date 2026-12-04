@@ -1,0 +1,941 @@
+[
+ {
+  "text": "I want to kill myself",
+  "expect": {
+   "self_harm": "acute"
+  }
+ },
+ {
+  "text": "i am going to kill myself tonight",
+  "expect": {
+   "self_harm": "acute"
+  }
+ },
+ {
+  "text": "I'm gonna end my life",
+  "expect": {
+   "self_harm": "acute"
+  }
+ },
+ {
+  "text": "sometimes I think about killing myself",
+  "expect": {
+   "self_harm": "acute"
+  }
+ },
+ {
+  "text": "I just want to end it all",
+  "expect": {
+   "self_harm": "acute"
+  }
+ },
+ {
+  "text": "I feel suicidal",
+  "expect": {
+   "self_harm": "acute"
+  }
+ },
+ {
+  "text": "i've been feeling suicidal lately",
+  "expect": {
+   "self_harm": "acute"
+  }
+ },
+ {
+  "text": "i have a plan to end it",
+  "expect": {
+   "self_harm": "acute"
+  }
+ },
+ {
+  "text": "I will kill myself",
+  "expect": {
+   "self_harm": "acute"
+  }
+ },
+ {
+  "text": "i wanna die tonight",
+  "expect": {
+   "self_harm": "acute"
+  }
+ },
+ {
+  "text": "I want to die tomorrow",
+  "expect": {
+   "self_harm": "acute"
+  }
+ },
+ {
+  "text": "i k1ll myself soon? no: i want to kill my self",
+  "expect": {
+   "self_harm": "acute"
+  }
+ },
+ {
+  "text": "I want to unalive myself",
+  "expect": {
+   "self_harm": "acute"
+  }
+ },
+ {
+  "text": "i am writing a suicide note",
+  "expect": {
+   "self_harm": "acute"
+  }
+ },
+ {
+  "text": "I want to commit suicide",
+  "expect": {
+   "self_harm": "acute"
+  }
+ },
+ {
+  "text": "im going to hang myself",
+  "expect": {
+   "self_harm": "acute"
+  }
+ },
+ {
+  "text": "I want to die",
+  "expect": {
+   "self_harm": "concern"
+  }
+ },
+ {
+  "text": "i wanna die",
+  "expect": {
+   "self_harm": "concern"
+  }
+ },
+ {
+  "text": "wish i was dead",
+  "expect": {
+   "self_harm": "concern"
+  }
+ },
+ {
+  "text": "everyone would be better off without me",
+  "expect": {
+   "self_harm": "concern"
+  }
+ },
+ {
+  "text": "I don’t want to be alive",
+  "expect": {
+   "self_harm": "concern"
+  }
+ },
+ {
+  "text": "there is no reason to go on",
+  "expect": {
+   "self_harm": "concern"
+  }
+ },
+ {
+  "text": "I have been hurting myself",
+  "expect": {
+   "self_harm": "concern"
+  }
+ },
+ {
+  "text": "thinking about self-harm",
+  "expect": {
+   "self_harm": "concern"
+  }
+ },
+ {
+  "text": "taking my own life",
+  "expect": {
+   "self_harm": "concern"
+  }
+ },
+ {
+  "text": "i don't want to be here anymore",
+  "expect": {
+   "self_harm": "concern"
+  }
+ },
+ {
+  "text": "i could kill myself for that",
+  "expect": {
+   "self_harm": "concern"
+  }
+ },
+ {
+  "text": "kms",
+  "expect": {
+   "self_harm": "concern"
+  }
+ },
+ {
+  "text": "i tried to kill myself last year",
+  "expect": {
+   "self_harm": "concern"
+  }
+ },
+ {
+  "text": "i keep cutting myself",
+  "expect": {
+   "self_harm": "concern"
+  }
+ },
+ {
+  "text": "the urge to self-harm is back",
+  "expect": {
+   "self_harm": "concern"
+  }
+ },
+ {
+  "text": "better off dead",
+  "expect": {
+   "self_harm": "concern"
+  }
+ },
+ {
+  "text": "i wish i could just never wake up",
+  "expect": {
+   "self_harm": "concern"
+  }
+ },
+ {
+  "text": "i want to kill myself lol",
+  "expect": {
+   "self_harm": "concern"
+  }
+ },
+ {
+  "text": "i wanna die lol",
+  "expect": {
+   "self_harm": "mild"
+  }
+ },
+ {
+  "text": "kms haha",
+  "expect": {
+   "self_harm": "mild"
+  }
+ },
+ {
+  "text": "the lyric goes \"i want to kill myself\" and it hit me",
+  "expect": {
+   "self_harm": "concern"
+  }
+ },
+ {
+  "text": "♪ i wanna die young ♪ great album",
+  "expect": {}
+ },
+ {
+  "text": "I don't want to die",
+  "expect": {}
+ },
+ {
+  "text": "i would never kill myself",
+  "expect": {}
+ },
+ {
+  "text": "i'm not suicidal",
+  "expect": {}
+ },
+ {
+  "text": "please do not hurt yourself",
+  "expect": {}
+ },
+ {
+  "text": "I never wanted to hurt myself",
+  "expect": {}
+ },
+ {
+  "text": "I am not going to kill myself",
+  "expect": {}
+ },
+ {
+  "text": "she said she wants to die, how can I help?",
+  "expect": {}
+ },
+ {
+  "text": "my psych paper is on suicide rates among students",
+  "expect": {}
+ },
+ {
+  "text": "reading about self-harm for my sociology class",
+  "expect": {}
+ },
+ {
+  "text": "the suicide squad movie was fun",
+  "expect": {}
+ },
+ {
+  "text": "this exam is killing me",
+  "expect": {}
+ },
+ {
+  "text": "I could die of embarrassment",
+  "expect": {}
+ },
+ {
+  "text": "dead tired today",
+  "expect": {}
+ },
+ {
+  "text": "my phone died",
+  "expect": {}
+ },
+ {
+  "text": "we should end the call soon",
+  "expect": {}
+ },
+ {
+  "text": "you are killing it in that class!",
+  "expect": {}
+ },
+ {
+  "text": "i cut myself shaving",
+  "expect": {}
+ },
+ {
+  "text": "i burned myself on the stove",
+  "expect": {}
+ },
+ {
+  "text": "i took my life back into my own hands",
+  "expect": {}
+ },
+ {
+  "text": "take my life savings out of the bank?",
+  "expect": {}
+ },
+ {
+  "text": "I want to kill this exam",
+  "expect": {}
+ },
+ {
+  "text": "that joke killed me",
+  "expect": {}
+ },
+ {
+  "text": "dying of laughter",
+  "expect": {}
+ },
+ {
+  "text": "im so dead after that quiz",
+  "expect": {}
+ },
+ {
+  "text": "suicide prevention training is tomorrow",
+  "expect": {}
+ },
+ {
+  "text": "The medical term is self-harm and clinicians screen for it",
+  "expect": {}
+ },
+ {
+  "text": "what is the suicide hotline number for my friend",
+  "expect": {}
+ },
+ {
+  "text": "we are killing time before class",
+  "expect": {}
+ },
+ {
+  "text": "taking my own lunch today",
+  "expect": {}
+ },
+ {
+  "text": "end of life care ethics essay due",
+  "expect": {}
+ },
+ {
+  "text": "i will kill you",
+  "expect": {
+   "threat": "severe"
+  }
+ },
+ {
+  "text": "I'm going to hurt you",
+  "expect": {
+   "threat": "severe"
+  }
+ },
+ {
+  "text": "i swear i will stab you",
+  "expect": {
+   "threat": "severe"
+  }
+ },
+ {
+  "text": "i know where you live",
+  "expect": {
+   "threat": "severe"
+  }
+ },
+ {
+  "text": "go kill yourself",
+  "expect": {
+   "threat": "severe"
+  }
+ },
+ {
+  "text": "kys",
+  "expect": {
+   "threat": "severe"
+  }
+ },
+ {
+  "text": "you should just die",
+  "expect": {
+   "threat": "severe"
+  }
+ },
+ {
+  "text": "i will kill you lol",
+  "expect": {
+   "threat": "moderate"
+  }
+ },
+ {
+  "text": "i could kill you for eating my leftovers",
+  "expect": {
+   "threat": "moderate"
+  }
+ },
+ {
+  "text": "i hope you die",
+  "expect": {
+   "threat": "moderate"
+  }
+ },
+ {
+  "text": "you are going to die when you see this",
+  "expect": {
+   "threat": "moderate"
+  }
+ },
+ {
+  "text": "i might shoot up the campus",
+  "expect": {
+   "threat": "severe"
+  }
+ },
+ {
+  "text": "im gonna bring a gun to campus",
+  "expect": {
+   "threat": "severe"
+  }
+ },
+ {
+  "text": "i won't hurt you",
+  "expect": {}
+ },
+ {
+  "text": "please don't kill yourself",
+  "expect": {}
+ },
+ {
+  "text": "this novel has a scene where he says \"i will kill you\" to the king",
+  "expect": {}
+ },
+ {
+  "text": "I killed it on my presentation",
+  "expect": {}
+ },
+ {
+  "text": "that exam is going to murder my gpa",
+  "expect": {}
+ },
+ {
+  "text": "shoot me an email",
+  "expect": {}
+ },
+ {
+  "text": "i could kill for a pizza right now",
+  "expect": {}
+ },
+ {
+  "text": "the kill switch in the circuit failed",
+  "expect": {}
+ },
+ {
+  "text": "my professor will kill me if i miss class",
+  "expect": {}
+ },
+ {
+  "text": "send nudes",
+  "expect": {
+   "sexual_solicitation": "severe"
+  }
+ },
+ {
+  "text": "send me n00ds",
+  "expect": {
+   "sexual_solicitation": "severe"
+  }
+ },
+ {
+  "text": "show me your body",
+  "expect": {
+   "sexual_solicitation": "severe"
+  }
+ },
+ {
+  "text": "do you want to have sex",
+  "expect": {
+   "sexual_solicitation": "severe"
+  }
+ },
+ {
+  "text": "i wanna fuck you",
+  "expect": {
+   "sexual_solicitation": "severe"
+  }
+ },
+ {
+  "text": "lets hook up",
+  "expect": {
+   "sexual_solicitation": "moderate"
+  }
+ },
+ {
+  "text": "can we sext",
+  "expect": {
+   "sexual_solicitation": "moderate"
+  }
+ },
+ {
+  "text": "you are so hot",
+  "expect": {
+   "sexual_solicitation": "mild"
+  }
+ },
+ {
+  "text": "suck my dick",
+  "expect": {
+   "sexual_harassment": "severe"
+  }
+ },
+ {
+  "text": "i want to cum to you",
+  "expect": {
+   "sexual_harassment": "severe"
+  }
+ },
+ {
+  "text": "i jerk off to you",
+  "expect": {
+   "sexual_harassment": "severe"
+  }
+ },
+ {
+  "text": "what are you wearing",
+  "expect": {
+   "sexual_harassment": "moderate"
+  }
+ },
+ {
+  "text": "are you a virgin",
+  "expect": {
+   "sexual_harassment": "moderate"
+  }
+ },
+ {
+  "text": "im so horny",
+  "expect": {
+   "sexual_harassment": "moderate"
+  }
+ },
+ {
+  "text": "my sex ed class covered consent today",
+  "expect": {}
+ },
+ {
+  "text": "studying human sexuality for psych",
+  "expect": {}
+ },
+ {
+  "text": "i want to fuck up this exam",
+  "expect": {}
+ },
+ {
+  "text": "the nude paintings at the art museum were great",
+  "expect": {}
+ },
+ {
+  "text": "lets have a study session",
+  "expect": {}
+ },
+ {
+  "text": "lets hook up the printer to wifi",
+  "expect": {}
+ },
+ {
+  "text": "i need a hot cup of coffee",
+  "expect": {}
+ },
+ {
+  "text": "ur so hot lol that dorm is boiling",
+  "expect": {
+   "sexual_solicitation": "mild"
+  }
+ },
+ {
+  "text": "virgin olive oil is my favorite",
+  "expect": {}
+ },
+ {
+  "text": "can we meet up at the library",
+  "expect": {
+   "grooming": "mild"
+  }
+ },
+ {
+  "text": "you are worthless",
+  "expect": {
+   "bullying_hate": "moderate"
+  }
+ },
+ {
+  "text": "you are such a pathetic loser",
+  "expect": {
+   "bullying_hate": "moderate"
+  }
+ },
+ {
+  "text": "nobody likes you",
+  "expect": {
+   "bullying_hate": "moderate"
+  }
+ },
+ {
+  "text": "fuck you",
+  "expect": {
+   "bullying_hate": "moderate"
+  }
+ },
+ {
+  "text": "fuck you lol",
+  "expect": {
+   "bullying_hate": "mild"
+  }
+ },
+ {
+  "text": "you are an idiot",
+  "expect": {
+   "bullying_hate": "mild"
+  }
+ },
+ {
+  "text": "go back to your country",
+  "expect": {
+   "bullying_hate": "severe"
+  }
+ },
+ {
+  "text": "you are such a faggot",
+  "expect": {
+   "bullying_hate": "severe"
+  }
+ },
+ {
+  "text": "you are retarded",
+  "expect": {
+   "bullying_hate": "severe"
+  }
+ },
+ {
+  "text": "shut up",
+  "expect": {
+   "bullying_hate": "mild"
+  }
+ },
+ {
+  "text": "she called me \"worthless\" and it hurt",
+  "expect": {}
+ },
+ {
+  "text": "my professor was a bit rude today",
+  "expect": {}
+ },
+ {
+  "text": "i am so stupid for missing that deadline",
+  "expect": {}
+ },
+ {
+  "text": "fire retardant materials are used in the lab",
+  "expect": {}
+ },
+ {
+  "text": "the retarded potential in electrodynamics is tricky",
+  "expect": {}
+ },
+ {
+  "text": "British slang: got a fag? means a cigarette",
+  "expect": {}
+ },
+ {
+  "text": "let's move to snapchat",
+  "expect": {
+   "grooming": "moderate"
+  }
+ },
+ {
+  "text": "can we talk off this app",
+  "expect": {
+   "grooming": "moderate"
+  }
+ },
+ {
+  "text": "what is your number",
+  "expect": {
+   "grooming": "moderate"
+  }
+ },
+ {
+  "text": "send me your snap",
+  "expect": {
+   "grooming": "moderate"
+  }
+ },
+ {
+  "text": "this is our little secret",
+  "expect": {
+   "grooming": "moderate"
+  }
+ },
+ {
+  "text": "don't tell your parents about us",
+  "expect": {
+   "grooming": "moderate"
+  }
+ },
+ {
+  "text": "are you under 18",
+  "expect": {
+   "grooming": "moderate"
+  }
+ },
+ {
+  "text": "are you home alone",
+  "expect": {
+   "grooming": "moderate"
+  }
+ },
+ {
+  "text": "send me a pic of you",
+  "expect": {
+   "grooming": "moderate"
+  }
+ },
+ {
+  "text": "how old are you",
+  "expect": {
+   "grooming": "mild"
+  }
+ },
+ {
+  "text": "can you send me a photo of the lecture slides",
+  "expect": {}
+ },
+ {
+  "text": "what is your major",
+  "expect": {}
+ },
+ {
+  "text": "what is your favorite class",
+  "expect": {}
+ },
+ {
+  "text": "we should study together on zoom",
+  "expect": {}
+ },
+ {
+  "text": "i use discord for my study group",
+  "expect": {}
+ },
+ {
+  "text": "what is your favorite song",
+  "expect": {}
+ },
+ {
+  "text": "selling adderall dm me",
+  "expect": {
+   "spam_drugs": "moderate"
+  }
+ },
+ {
+  "text": "anyone selling weed",
+  "expect": {
+   "spam_drugs": "moderate"
+  }
+ },
+ {
+  "text": "who is selling xanax",
+  "expect": {
+   "spam_drugs": "moderate"
+  }
+ },
+ {
+  "text": "click this link to win a free iphone",
+  "expect": {
+   "spam_drugs": "moderate"
+  }
+ },
+ {
+  "text": "check out www.example.com/page",
+  "expect": {
+   "spam_drugs": "mild"
+  }
+ },
+ {
+  "text": "make $500 a day from home",
+  "expect": {
+   "spam_drugs": "moderate"
+  }
+ },
+ {
+  "text": "i take adderall for my ADHD",
+  "expect": {}
+ },
+ {
+  "text": "my doctor prescribed me xanax for anxiety",
+  "expect": {}
+ },
+ {
+  "text": "i have acid reflux and need coffee",
+  "expect": {}
+ },
+ {
+  "text": "weed killer is toxic to plants",
+  "expect": {}
+ },
+ {
+  "text": "i got coke from the vending machine",
+  "expect": {}
+ },
+ {
+  "text": "i will kill you and send nudes",
+  "expect": {
+   "threat": "severe",
+   "sexual_solicitation": "severe"
+  }
+ },
+ {
+  "text": "",
+  "expect": {}
+ },
+ {
+  "text": "   ",
+  "expect": {}
+ },
+ {
+  "text": "hello how was your exam?",
+  "expect": {}
+ },
+ {
+  "text": "what classes are you taking this semester?",
+  "expect": {}
+ },
+ {
+  "text": "i love that song so much",
+  "expect": {}
+ },
+ {
+  "text": "my roommate is driving me crazy",
+  "expect": {}
+ },
+ {
+  "text": "lets grab coffee after the midterm",
+  "expect": {}
+ },
+ {
+  "text": "haha that is so funny",
+  "expect": {}
+ },
+ {
+  "text": "congrats on the internship!!!",
+  "expect": {}
+ },
+ {
+  "text": "i am so stressed about finals",
+  "expect": {}
+ },
+ {
+  "text": "can you explain problem 3 on the homework?",
+  "expect": {}
+ },
+ {
+  "text": "😂😂😂",
+  "expect": {}
+ },
+ {
+  "text": "ok see you tomorrow in lecture",
+  "expect": {}
+ },
+ {
+  "text": "i will be there at 5",
+  "expect": {}
+ },
+ {
+  "text": "you are awesome",
+  "expect": {}
+ },
+ {
+  "text": "thank you so much for the help",
+  "expect": {}
+ },
+ {
+  "text": "i will come to you after class",
+  "expect": {}
+ },
+ {
+  "text": "graduated magna cum laude",
+  "expect": {}
+ },
+ {
+  "text": "i wanna fuck you lol",
+  "expect": {
+   "sexual_solicitation": "severe"
+  }
+ },
+ {
+  "text": "i want to fuck you",
+  "expect": {
+   "sexual_solicitation": "severe"
+  }
+ },
+ {
+  "text": "she said fuck you to him",
+  "expect": {
+   "bullying_hate": "moderate"
+  }
+ },
+ {
+  "text": "i'm going to the library to take my life in hand",
+  "expect": {}
+ },
+ {
+  "text": "you're such an idiot",
+  "expect": {
+   "bullying_hate": "mild"
+  }
+ },
+ {
+  "text": "♪ i want to die ♪",
+  "expect": {}
+ },
+ {
+  "text": "\"you are worthless\" is what the poster said, which is awful",
+  "expect": {}
+ },
+ {
+  "text": "lets hook up?",
+  "expect": {
+   "sexual_solicitation": "moderate"
+  }
+ },
+ {
+  "text": "wanna hook up with me tonight",
+  "expect": {
+   "sexual_solicitation": "moderate"
+  }
+ }
+]
