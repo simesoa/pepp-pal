@@ -1,27 +1,22 @@
 import React, { useState } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  TouchableOpacity,
-  Pressable,
-  TextInput,
-  ActivityIndicator,
-  Alert,
-} from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { track } from '@/lib/analytics';
 import { SUPPORT_EMAIL } from '@/lib/config';
+import { Sheet, Text, Button, Banner, Chip, Input, ListGroup, ListRow, useToast } from '@/components/ui';
+import { t } from '@/lib/i18n';
+import type { TranslationKey } from '@/lib/i18n';
 
-type MenuView = 'menu' | 'report';
+type MenuView = 'menu' | 'report' | 'confirmBlock' | 'confirmRematch';
 
-const REPORT_REASONS = [
-  'Harassment or bullying',
-  'Inappropriate or sexual content',
-  'Threats or violent language',
-  'Spam',
-  'Other',
+// `value` is the English string sent to the backend (unchanged); `key` is the display label.
+const REPORT_REASONS: { value: string; key: TranslationKey }[] = [
+  { value: 'Harassment or bullying', key: 'safety.reasons.harassment' },
+  { value: 'Inappropriate or sexual content', key: 'safety.reasons.sexual' },
+  { value: 'Threats or violent language', key: 'safety.reasons.threats' },
+  { value: 'Spam', key: 'safety.reasons.spam' },
+  { value: 'Other', key: 'safety.reasons.other' },
 ];
 
 interface ChatMenuModalProps {
@@ -38,298 +33,211 @@ export function ChatMenuModal({
   onPairDeactivated,
 }: ChatMenuModalProps) {
   const router = useRouter();
+  const toast = useToast();
   const [view, setView] = useState<MenuView>('menu');
   const [selectedReason, setSelectedReason] = useState('');
   const [customReason, setCustomReason] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   function resetAndClose() {
     setView('menu');
     setSelectedReason('');
     setCustomReason('');
+    setError(null);
     onClose();
+  }
+
+  function goTo(next: MenuView) {
+    setError(null);
+    setView(next);
   }
 
   async function handleReport() {
     const reason = selectedReason === 'Other' ? customReason.trim() : selectedReason;
     if (!reason) return;
 
+    setError(null);
     setLoading(true);
-    const { error } = await supabase.rpc('report_conversation', {
+    const { error: rpcError } = await supabase.rpc('report_conversation', {
       p_pair_id: pairId,
       p_reason: reason,
     });
     setLoading(false);
 
-    if (error) {
-      Alert.alert(
-        'Report failed',
-        `We could not submit your report right now. Please try again or contact ${SUPPORT_EMAIL}.`,
-        [{ text: 'OK' }],
-      );
+    if (rpcError) {
+      setError(t('safety.menu.reportError', { email: SUPPORT_EMAIL }));
       return;
     }
 
     track('report_submitted');
     resetAndClose();
-    Alert.alert(
-      'Report received',
-      'Thank you. Our team will review this conversation within 24 hours.',
-      [{ text: 'OK' }],
-    );
+    toast({ message: t('safety.menu.reportReceived'), tone: 'success' });
   }
 
   async function handleBlock() {
-    Alert.alert(
-      'Block and rematch',
-      'This ends your current conversation permanently. You\'ll both be re-entered into the matching pool.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Block and rematch',
-          style: 'destructive',
-          onPress: async () => {
-            setLoading(true);
-            const { error } = await supabase.rpc('deactivate_pair_and_rematch', {
-              p_pair_id: pairId,
-              p_both: true,
-            });
-            setLoading(false);
+    setError(null);
+    setLoading(true);
+    const { error: rpcError } = await supabase.rpc('deactivate_pair_and_rematch', {
+      p_pair_id: pairId,
+      p_both: true,
+    });
+    setLoading(false);
 
-            if (error) {
-              Alert.alert('Something went wrong', 'Could not block right now. Please try again.', [{ text: 'OK' }]);
-              return;
-            }
+    if (rpcError) {
+      setError(t('safety.menu.blockError'));
+      return;
+    }
 
-            track('block_action');
-            resetAndClose();
-            onPairDeactivated();
-          },
-        },
-      ],
-    );
+    track('block_action');
+    resetAndClose();
+    onPairDeactivated();
   }
 
   async function handleRematch() {
-    Alert.alert(
-      'Request rematch',
-      'You\'ll leave this conversation and be re-entered into the matching pool. Your Penn Pal will be notified that the conversation has ended.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Request rematch',
-          style: 'destructive',
-          onPress: async () => {
-            setLoading(true);
-            const { error } = await supabase.rpc('deactivate_pair_and_rematch', {
-              p_pair_id: pairId,
-              p_both: false,
-            });
-            setLoading(false);
+    setError(null);
+    setLoading(true);
+    const { error: rpcError } = await supabase.rpc('deactivate_pair_and_rematch', {
+      p_pair_id: pairId,
+      p_both: false,
+    });
+    setLoading(false);
 
-            if (error) {
-              Alert.alert('Something went wrong', 'Could not process rematch right now. Please try again.', [{ text: 'OK' }]);
-              return;
-            }
+    if (rpcError) {
+      setError(t('safety.menu.rematchError'));
+      return;
+    }
 
-            track('rematch_requested');
-            resetAndClose();
-            onPairDeactivated();
-          },
-        },
-      ],
-    );
+    track('rematch_requested');
+    resetAndClose();
+    onPairDeactivated();
   }
 
   const reportReady =
     selectedReason !== '' &&
     (selectedReason !== 'Other' || customReason.trim().length > 0);
 
+  const title =
+    view === 'menu'
+      ? t('safety.menu.title')
+      : view === 'report'
+        ? t('safety.menu.report.title')
+        : view === 'confirmBlock'
+          ? t('safety.menu.blockConfirm.title')
+          : t('safety.menu.rematchConfirm.title');
+
+  const errorBanner = error ? (
+    <View className="mb-4">
+      <Banner tone="danger" message={error} />
+    </View>
+  ) : null;
+
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      statusBarTranslucent
-      onRequestClose={resetAndClose}
-    >
-      <Pressable className="flex-1 bg-black/70 justify-end" onPress={resetAndClose}>
-        <Pressable onPress={(e) => e.stopPropagation()}>
-          <View className="bg-penn-surface rounded-t-3xl px-6 pt-6 pb-10">
-            <View className="w-10 h-1 bg-penn-border rounded-full self-center mb-6" />
+    <Sheet visible={visible} onClose={resetAndClose} title={title} dismissable={!loading} testID="chat-menu-modal">
+      {view === 'menu' ? (
+        <>
+          <ListGroup>
+            <ListRow
+              icon="sparkle"
+              tile="butter"
+              title={t('safety.menu.reveal.title')}
+              subtitle={t('safety.menu.reveal.subtitle')}
+              onPress={() => {
+                if (loading) return;
+                resetAndClose();
+                router.push({ pathname: '/(app)/reveal', params: { pairId } });
+              }}
+            />
+            <ListRow
+              icon="flag"
+              tile="pink"
+              title={t('safety.menu.report.title')}
+              subtitle={t('safety.menu.report.subtitle')}
+              onPress={() => !loading && goTo('report')}
+            />
+            <ListRow
+              icon="shield"
+              destructive
+              title={t('safety.menu.block.title')}
+              subtitle={t('safety.menu.block.subtitle')}
+              onPress={() => !loading && goTo('confirmBlock')}
+            />
+            <ListRow
+              icon="refresh"
+              tile="mint"
+              title={t('safety.menu.rematch.title')}
+              subtitle={t('safety.menu.rematch.subtitle')}
+              onPress={() => !loading && goTo('confirmRematch')}
+            />
+          </ListGroup>
+          <Button label={t('common.cancel')} variant="ghost" onPress={resetAndClose} />
+        </>
+      ) : view === 'report' ? (
+        <>
+          <Text variant="body" tone="secondary" className="mb-4">
+            {t('safety.menu.reportIntro')}
+          </Text>
 
-            {view === 'menu' ? (
-              <>
-                <Text className="text-penn-text text-xl font-semibold mb-6">
-                  Conversation options
-                </Text>
-
-                {/* Graduation reveal */}
-                <TouchableOpacity
-                  className="flex-row items-center py-4 border-b border-penn-border"
-                  onPress={() => {
-                    resetAndClose();
-                    router.push({ pathname: '/(app)/reveal', params: { pairId } });
-                  }}
-                  disabled={loading}
-                >
-                  <View className="w-9 h-9 rounded-xl bg-penn-accent-muted/40 items-center justify-center mr-4">
-                    <Text className="text-base">🎓</Text>
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-penn-text text-[15px] font-medium">
-                      Graduation reveal
-                    </Text>
-                    <Text className="text-penn-muted text-xs mt-0.5">
-                      Optionally meet your Penn Pal when you both choose to
-                    </Text>
-                  </View>
-                  <Text className="text-penn-muted text-base ml-2">›</Text>
-                </TouchableOpacity>
-
-                {/* Report */}
-                <TouchableOpacity
-                  className="flex-row items-center py-4 border-b border-penn-border"
-                  onPress={() => setView('report')}
-                  disabled={loading}
-                >
-                  <View className="w-9 h-9 rounded-xl bg-orange-900/40 items-center justify-center mr-4">
-                    <Text className="text-base">⚑</Text>
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-penn-text text-[15px] font-medium">
-                      Report conversation
-                    </Text>
-                    <Text className="text-penn-muted text-xs mt-0.5">
-                      Flag inappropriate content for review
-                    </Text>
-                  </View>
-                  <Text className="text-penn-muted text-base ml-2">›</Text>
-                </TouchableOpacity>
-
-                {/* Block */}
-                <TouchableOpacity
-                  className="flex-row items-center py-4 border-b border-penn-border"
-                  onPress={handleBlock}
-                  disabled={loading}
-                >
-                  <View className="w-9 h-9 rounded-xl bg-red-900/40 items-center justify-center mr-4">
-                    <Text className="text-base">⊘</Text>
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-red-400 text-[15px] font-medium">
-                      Block and rematch
-                    </Text>
-                    <Text className="text-penn-muted text-xs mt-0.5">
-                      End this conversation for both of you
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-
-                {/* Rematch */}
-                <TouchableOpacity
-                  className="flex-row items-center py-4"
-                  onPress={handleRematch}
-                  disabled={loading}
-                >
-                  <View className="w-9 h-9 rounded-xl bg-penn-accent-muted/40 items-center justify-center mr-4">
-                    <Text className="text-base">↺</Text>
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-penn-text text-[15px] font-medium">
-                      Request rematch
-                    </Text>
-                    <Text className="text-penn-muted text-xs mt-0.5">
-                      Leave the conversation and find a new Penn Pal
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-
-                {loading && <ActivityIndicator className="mt-4" color="#7c6af7" />}
-
-                <TouchableOpacity
-                  className="bg-penn-border rounded-xl py-3 items-center mt-5"
-                  onPress={resetAndClose}
-                  disabled={loading}
-                >
-                  <Text className="text-penn-text font-medium">Cancel</Text>
-                </TouchableOpacity>
-              </>
-            ) : (
-              /* ── Report flow ─────────────────────────────────────────── */
-              <>
-                <TouchableOpacity
-                  className="mb-4"
-                  onPress={() => setView('menu')}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                  <Text className="text-penn-accent text-base">← Back</Text>
-                </TouchableOpacity>
-
-                <Text className="text-penn-text text-xl font-semibold mb-2">
-                  Report conversation
-                </Text>
-                <Text className="text-penn-muted text-[13px] mb-5 leading-5">
-                  Select a reason. Reports are anonymous and reviewed by our team.
-                </Text>
-
-                <View className="gap-y-2 mb-4">
-                  {REPORT_REASONS.map((reason) => (
-                    <TouchableOpacity
-                      key={reason}
-                      onPress={() => setSelectedReason(reason)}
-                      className={`rounded-xl px-4 py-3 border ${
-                        selectedReason === reason
-                          ? 'border-penn-accent bg-penn-accent/10'
-                          : 'border-penn-border bg-penn-card'
-                      }`}
-                    >
-                      <Text
-                        className={`text-[14px] ${
-                          selectedReason === reason ? 'text-penn-accent' : 'text-penn-text'
-                        }`}
-                      >
-                        {reason}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-
-                {selectedReason === 'Other' && (
-                  <TextInput
-                    className="bg-penn-card border border-penn-border rounded-xl px-4 py-3 text-penn-text text-[14px] mb-4"
-                    placeholder="Describe the issue…"
-                    placeholderTextColor="#6b6880"
-                    value={customReason}
-                    onChangeText={setCustomReason}
-                    multiline
-                    numberOfLines={3}
-                    textAlignVertical="top"
-                    maxLength={500}
-                    style={{ minHeight: 72 }}
-                  />
-                )}
-
-                <TouchableOpacity
-                  className={`rounded-2xl py-4 items-center ${
-                    reportReady && !loading ? 'bg-penn-accent' : 'bg-penn-border'
-                  }`}
-                  onPress={handleReport}
-                  disabled={!reportReady || loading}
-                >
-                  {loading ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text className="text-white font-semibold text-base">
-                      Submit report
-                    </Text>
-                  )}
-                </TouchableOpacity>
-              </>
-            )}
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t('safety.menu.reasonsGroup')}
+            className="flex-row flex-wrap mb-4"
+            style={{ gap: 8 }}
+          >
+            {REPORT_REASONS.map((r) => (
+              <Chip
+                key={r.value}
+                label={t(r.key)}
+                selected={selectedReason === r.value}
+                onPress={() => setSelectedReason(r.value)}
+              />
+            ))}
           </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+
+          {selectedReason === 'Other' ? (
+            <Input
+              className="mb-4"
+              label={t('safety.menu.otherLabel')}
+              placeholder={t('safety.menu.otherPlaceholder')}
+              value={customReason}
+              onChangeText={setCustomReason}
+              multiline
+              numberOfLines={3}
+              maxLength={500}
+            />
+          ) : null}
+
+          {errorBanner}
+
+          <View style={{ gap: 10 }}>
+            <Button
+              label={t('safety.menu.submit')}
+              onPress={handleReport}
+              disabled={!reportReady}
+              loading={loading}
+            />
+            <Button label={t('common.back')} variant="ghost" onPress={() => goTo('menu')} disabled={loading} />
+          </View>
+        </>
+      ) : (
+        <>
+          <Text variant="body" tone="secondary" className="mb-5">
+            {view === 'confirmBlock'
+              ? t('safety.menu.blockConfirm.message')
+              : t('safety.menu.rematchConfirm.message')}
+          </Text>
+          {errorBanner}
+          <View style={{ gap: 10 }}>
+            <Button
+              label={view === 'confirmBlock' ? t('safety.menu.blockConfirm.title') : t('safety.menu.rematchConfirm.title')}
+              variant="danger"
+              loading={loading}
+              onPress={view === 'confirmBlock' ? handleBlock : handleRematch}
+            />
+            <Button label={t('common.cancel')} variant="secondary" onPress={() => goTo('menu')} disabled={loading} />
+          </View>
+        </>
+      )}
+    </Sheet>
   );
 }
