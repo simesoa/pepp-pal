@@ -1,6 +1,6 @@
 # Penn Pal — Project Sendoff
 
-**Last updated:** July 2026
+**Last updated:** December 2026
 **Branch:** `claude/penn-pal-mvp-0OISQ`
 **Status:** Feature-complete for pilot. Web deployment live on Vercel. One open issue in the web auth/registration flow (see [Open Issue](#open-issue-registration-on-web)).
 
@@ -22,7 +22,7 @@ A mobile-first app that pairs each college student with **one anonymous classmat
 | Layer | Choice |
 |---|---|
 | App framework | Expo SDK 51 / React Native 0.74 / Expo Router 3 (file-based routes) |
-| Styling | NativeWind v4 (Tailwind), custom dark palette in `tailwind.config.js` |
+| Styling | NativeWind v4 (Tailwind) with the **Sunroom** design system: semantic tokens as CSS variables, light + dark + system (§19) |
 | Backend | Supabase — Auth, Postgres + RLS, Realtime, RPCs |
 | Web hosting | Vercel (static export via `expo export --platform web`) |
 | Native builds | EAS Build (`eas.json` — dev/preview/production profiles) |
@@ -36,14 +36,19 @@ app/
   (app)/         status (router), waiting, chat, settings, banned, policy/{privacy,terms,guidelines}
   (admin)/       dashboard (stats/reports/users tabs), report/[id]
   auth/callback  web email-confirmation landing page
-  _layout.tsx    root: auth redirect, banned-user lockout, admin group
-components/      ChatMenuModal, StarterPrompts, ErrorState, …
+  (dev)/         ui-gallery (dev-only component gallery; redirects home in production)
+  _layout.tsx    root: theme/toast/confirm providers, fonts + splash, auth redirect, banned-user lockout, admin group
+components/
+  ui/            design-system primitives (Button, Input, Card, Sheet, Banner, Toast, ListRow, Tabs, Chip, …) — see §19
+  admin/         admin-only chrome and tabs
+  …              feature components (ChatMenuModal, StarterPrompts, ErrorState, …)
+locales/en.json  every user-visible string, by screen namespace (§19)
 context/         AuthContext (session, isBanned, isAdmin, refreshProfile)
 hooks/           useChat (messages, optimistic send, typing), useMatchStatus (5s polling)
-lib/             supabase client, identityFilter, starterPrompts, analytics
+lib/             supabase client, identityFilter, starterPrompts, analytics, theme/ (tokens, ThemeProvider), i18n, fonts, format
 supabase/
   schema.sql             base schema — run FIRST
-  migrations/001–005     beta, pilot, analytics, web RPC, delete-account RPC — run IN ORDER
+  migrations/001–014     beta → security fixes (full ordered list in §4) — run IN ORDER
   seed.sql               QA test data (6 scenarios, fixed UUIDs) — never on prod
   functions/             match-user, delete-account Edge Functions (see §6)
 docs/
@@ -72,6 +77,7 @@ Project ref in use during development: `oifcgldvfpyqwxuptyix`.
    13. `migrations/012_account.sql` — onboarding flag, data export (§15)
    14. `migrations/013_admin_analytics.sql` — admin analytics RPCs (§10b)
    15. `migrations/014_security_fixes.sql` — **security hardening**: no client UPDATE on `public.users` (privilege escalation), EXECUTE sweep on every function, match exclusions (blocks / previous partners), own-token-only push unregister, audit-logged admin settings, edit_message mute/rate-limit/crisis checks. Idempotent and safe on a live database.
+   16. `migrations/020_support_pause_matching.sql` — in-app support queue (support_requests/messages, canned replies, admin queue at `/(admin)/support`), take-a-break pause mode (pause_me/resume_me; paused pairs are never stale), soft matching preferences (tie-break only; admin max wait `matching_settings.soft_pref_max_wait_hours`), rematch waitlist. Redefines `match_user`, `get_my_pair_staleness`, `auto_rematch_inactive`, `send_push_to_user` — merge if other migrations touch them.
    Every file is idempotent: re-running the whole sequence is safe. Test it with `supabase/tests/run.sh` (needs a local Postgres; see the header of that script).
 
 2. **Authentication → URL Configuration:**
@@ -182,7 +188,8 @@ Matching needs two accounts with the **same graduation year**. Use a normal wind
 - Resolve the open web-registration issue (§8) and confirm account deletion/password reset workers' changes are merged and migrated
 - Re-enable email confirmation before public launch if it was disabled for testing
 - Legal review of the policy text
-- `app/(app)/settings.tsx` still hardcodes `SUPPORT_EMAIL = 'support@pennpal.app'` (line 23); switch it to `lib/config`
+- Replace the placeholder splash/icon art (`assets/*.png` are 64px solid-colour placeholders; the splash is now flat Sunroom dark `#1B1730`)
+- Pick the second UI language, if any, and have it translated (§19); legal pages stay English until reviewed
 
 ## 10b. Observability & Admin Analytics
 
@@ -225,6 +232,7 @@ Run `supabase/migrations/010_moderation.sql` (after 001–006; idempotent). High
 - **CI**: `ci/ci.yml.template` (copy to `.github/workflows/ci.yml` — the AO push token lacks `workflows` permission) runs install → typecheck → lint (skipped until an ESLint config exists) → jest → `expo export --platform web` on PRs and pushes to `claude/penn-pal-mvp-0OISQ`.
 - **identityFilter fixes found by tests**: "I am/I'm Jane Doe" never matched (broken `\b`); keywords matched inside words ("snapshot"); spelled-out digits, letter-spaced / leetspeak platform names, `linktr.ee`-style TLDs, "dot com", and unicode lookalikes/zero-width chars/fullwidth forms bypassed it. Input is now NFKC + homoglyph normalised first.
 - **starterPrompts**: seeds produced the same ordering (hash shifted all ids equally); added an avalanche step.
+- **Test suites** (`tests/`): `lib/` (identity filter, registration, password reset, starter prompts, dev-flag guard), `theme/` (tokens + WCAG contrast for light and dark, `global.css` drift check, ThemeProvider/useTheme persistence), `ui/` (primitives), `i18n/` (every translation key used in `app/`/`components/`/`lib/`/`hooks/` exists in `locales/en.json`), `a11y/` (static lint: every Pressable/Touchable/TextInput/Switch has role + label, Pressables declare a 44pt target).
 - **Manual**: `supabase/tests/sanity.sql` (read-only SQL checks). Optionally make the CI check required in GitHub branch protection.
 
 ---
@@ -277,3 +285,16 @@ Pieces: `supabase/migrations/008_reveal.sql` (`pair_reveals` table, RLS with no 
 - **Stale pairs** (default 30 days with no messages from either side): `status.tsx` offers **Find a new Penn Pal** via `rematch_if_stale()` (explicit consent). Cron path `auto_rematch_inactive()` is a no-op until `auto_rematch_enabled = true`. Schedule with pg_cron (commands at the bottom of the migration).
 - **Wait estimate**: `get_wait_estimate()` returns only a bucket (`imminent|short|medium|long`), shown on `waiting.tsx` with a "Same school only" toggle.
 - Note: the existing 14-day banner in `chat.tsx` is unchanged (it is a soft nudge); the 30-day threshold governs re-pairing.
+
+## 19. Design System, Theme, i18n & Accessibility (Sunroom)
+
+Full guide: [`docs/design-system.md`](design-system.md). Summary:
+
+- **Look:** "Sunroom" — butter/lilac/mint stickers, chunky 2.5px outlines, hard offset shadows, Bricolage Grotesque (display) + Nunito (body). Safety and admin surfaces use the calmer flat variants (`Card variant="flat"`, `Panel`, `ActionButton`).
+- **Tokens:** `lib/theme/tokens.js` is the single source; `tailwind.config.js` exposes them as semantic classes (`bg-surface`, `text-primary`, `border-line`, …) backed by CSS variables, and `global.css` mirrors them for the web first paint. The legacy `penn-*` palette is gone. No hex literals in `app/` or `components/` (the only palette consumers are `useTheme().colors` and `AppErrorBoundary`, which sits above the provider).
+- **Theme:** `ThemeProvider`/`useTheme()` — `system` (default) | `light` | `dark`, persisted in AsyncStorage (`pp.theme`), changed in Settings → Appearance. `app.json` has `userInterfaceStyle: automatic`.
+- **Fonts:** four `.ttf` files via `lib/fonts.ts`; the splash hides when auth is resolved and fonts are loaded/failed/2.5s elapsed; the tree never waits on fonts.
+- **i18n:** `lib/i18n.ts` (i18n-js + expo-localization) with typed keys from `locales/en.json`; every screen's strings are extracted. To add a language: copy `locales/en.json` to `locales/<code>.json`, register it in `lib/i18n.ts` (`SUPPORTED_LOCALES`, constructor). `lib/identityFilter.ts` patterns are English-specific and need their own set per language.
+- **Accessibility:** WCAG AA contrast enforced by `tests/theme/tokens.test.ts`; 44pt targets; labelled inputs; reduced-motion honoured via `useReducedMotion()`; dynamic type allowed (capped at 2x); `useConfirm()`/`useToast()` replace `Alert.alert`.
+- **Dev gallery:** `/ui-gallery` in dev builds; production redirects home unless `EXPO_PUBLIC_ENABLE_UI_GALLERY=1` (don't set it on the production Vercel project).
+- **Unverified on devices:** the redesign has been exercised on the web export (light/dark, 100% and 200% zoom) and unit tests only; run through iOS/Android (VoiceOver/TalkBack, Dynamic Type, Android hard-shadow layers, keyboard handling in chat) before launch.

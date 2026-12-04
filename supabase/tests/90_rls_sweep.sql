@@ -48,12 +48,18 @@ insert into sweep_map values
  ('pair_reads',          'user_id = {u}'),
  ('pair_reveals',        'false'),
  ('push_config',         'false'),
+ ('alert_config',        'false'),
+ ('retention_settings',  'false'),
  ('push_prefs',          'user_id = {u}'),
  ('push_tokens',         'user_id = {u}'),
  ('rate_limit_events',   'false'),
  ('report_evidence',     'false'),
  ('safety_flags',        'false'),
- ('user_warnings',       'user_id = {u}');
+ ('user_warnings',       'user_id = {u}'),
+ ('support_requests',    'false'),
+ ('support_messages',    'false'),
+ ('support_canned_replies','false'),
+ ('pause_states',        'false');
 grant select on sweep_map to public;
 
 do $$
@@ -104,13 +110,17 @@ select t.as_super();
 do $$
 declare
   v_allowed_auth text[] := array[
-   'register_and_match','register_from_metadata','get_my_status','report_conversation','deactivate_pair_and_rematch','log_event',
+   'register_and_match','record_age_confirmation','register_from_metadata','get_my_status','report_conversation','deactivate_pair_and_rematch','log_event',
    'delete_my_account_full','assert_admin','check_rate_limit','edit_message','delete_message','mark_read','get_unread_count',
    'set_read_receipts','get_read_state','identity_filter_blocked','detect_crisis_text','register_push_token','unregister_push_token',
    'get_push_prefs','set_push_prefs','touch_push_presence','get_reveal_status','request_reveal','withdraw_reveal','confirm_reveal',
    'check_email_domain','set_match_prefs','get_my_match_prefs','get_wait_estimate','try_match_me','get_my_pair_staleness',
    'rematch_if_stale','get_my_pending_warnings','acknowledge_warning','get_my_mute_until','complete_onboarding','export_my_data',
-   'normalize_school_domain','email_domain_problem','_analytics_check_range'];
+   'normalize_school_domain','email_domain_problem','_analytics_check_range',
+   -- 020 support / pause / soft matching
+   'submit_support_request','get_my_support_requests','get_support_unread_count','get_support_thread','reply_support_request',
+   'pause_me','resume_me','get_pause_state','dismiss_welcome_back','get_partner_pause_state',
+   'set_match_soft_prefs','get_my_match_soft_prefs','get_partner_comm_style','join_rematch_waitlist','leave_rematch_waitlist','get_my_wait_info'];
   v_allowed_anon text[] := array['check_email_domain','normalize_school_domain','email_domain_problem','detect_crisis_text','identity_filter_blocked'];
   v_bad_auth text; v_bad_anon text;
 begin
