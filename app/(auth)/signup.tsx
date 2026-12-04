@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Banner, Button, Card, Chip, Input, Screen, ScreenHeader, Text } from '@/components/ui';
 import { t } from '@/lib/i18n';
+import { getConfirmRedirectUrl } from '@/lib/authLinks';
 import { supabase } from '@/lib/supabase';
 import { track } from '@/lib/analytics';
 import {
@@ -70,7 +71,10 @@ export default function SignupScreen() {
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: cleanEmail,
         password,
-        options: { data: { grad_year: gradYear, prompt: cleanPrompt || null } },
+        options: {
+          emailRedirectTo: getConfirmRedirectUrl(),
+          data: { grad_year: gradYear, prompt: cleanPrompt || null },
+        },
       });
 
       if (authError) {

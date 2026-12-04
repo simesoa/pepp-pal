@@ -13,6 +13,7 @@ import { supabase } from '@/lib/supabase';
 import { Screen, Text } from '@/components/ui';
 import { useTheme } from '@/lib/theme/ThemeContext';
 import { t } from '@/lib/i18n';
+import { getLastAuthLinkResult, subscribeAuthLinkResult } from '@/lib/authLinks';
 
 export default function AuthCallbackScreen() {
   const router = useRouter();
@@ -21,6 +22,29 @@ export default function AuthCallbackScreen() {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    // Native: the root auth-link listener exchanges the code/tokens and routes
+    // on success; here we only surface errors (or time out if no link arrives).
+    if (Platform.OS !== 'web') {
+      const show = (r: ReturnType<typeof getLastAuthLinkResult>) => {
+        if (r?.status === 'error') {
+          setMessage(t('auth.callback.linkError', { description: r.message }));
+          setFailed(true);
+        } else if (r) {
+          router.replace('/(app)/status');
+        }
+      };
+      show(getLastAuthLinkResult());
+      const unsub = subscribeAuthLinkResult(show);
+      const giveUp = setTimeout(async () => {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) return router.replace('/(app)/status');
+        setMessage(t('auth.callback.failed'));
+        setFailed(true);
+      }, 8000);
+      const back = failed ? setTimeout(() => router.replace('/(auth)/login'), 3500) : undefined;
+      return () => { unsub(); clearTimeout(giveUp); if (back) clearTimeout(back); };
+    }
+
     // Expired/invalid links come back as #error=...&error_description=...
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
@@ -59,7 +83,7 @@ export default function AuthCallbackScreen() {
       clearTimeout(timeout);
       subscription.unsubscribe();
     };
-  }, [router]);
+  }, [router, failed]);
 
   return (
     <Screen>
