@@ -19,9 +19,11 @@ import { ChatMenuModal } from '@/components/ChatMenuModal';
 import { ReportMessageModal } from '@/components/ReportMessageModal';
 import { ReadReceiptsModal } from '@/components/ReadReceiptsModal';
 import { RevealBanner } from '@/components/RevealBanner';
+import { CheckinCard } from '@/components/CheckinCard';
 import { StarterPrompts } from '@/components/StarterPrompts';
 import { ErrorState } from '@/components/ErrorState';
 import { filterMessage, FilterResult } from '@/lib/identityFilter';
+import { matchesCrisisLanguage } from '@/lib/crisisDetect';
 import { SILENCE_NUDGE_MINUTES } from '@/lib/starterPrompts';
 import { track } from '@/lib/analytics';
 import { ChatMessage } from '@/types/chat';
@@ -62,6 +64,7 @@ export default function ChatScreen() {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [safetyVisible, setSafetyVisible] = useState(false);
+  const [crisisCardVisible, setCrisisCardVisible] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   const [warningVisible, setWarningVisible] = useState(false);
   const [warningText, setWarningText] = useState('');
@@ -150,6 +153,10 @@ export default function ChatScreen() {
       showWarning(filterResult.reason ?? t('chat.identityBlocked'));
       return;
     }
+
+    // Gently offer support to the SENDER only. Never blocks the send, is never
+    // shown to the partner and nothing is logged/tracked client-side.
+    if (matchesCrisisLanguage(content)) setCrisisCardVisible(true);
 
     setSending(true);
     setInput('');
@@ -315,6 +322,7 @@ export default function ChatScreen() {
         </View>
       )}
       {pairId && <RevealBanner pairId={pairId} onRelaxedChange={setFilterRelaxed} />}
+      <CheckinCard />
 
       {/* ── Inactive pair banner ─────────────────────────────────────────── */}
       {isInactive && (
@@ -402,6 +410,20 @@ export default function ChatScreen() {
         )}
 
         <IdentityWarningBanner visible={warningVisible} message={warningText} />
+
+        {crisisCardVisible && (
+          <View className="mx-4 mb-2">
+            <Banner
+              tone="info"
+              title={t('safety.crisis.title')}
+              message={t('safety.crisis.body')}
+              actionLabel={t('safety.crisis.action')}
+              onAction={() => setSafetyVisible(true)}
+              onDismiss={() => setCrisisCardVisible(false)}
+              testID="crisis-support-card"
+            />
+          </View>
+        )}
 
         {editing && (
           <View className="flex-row items-center justify-between pl-5 pr-2 border-t-2 border-line bg-accent-soft">
