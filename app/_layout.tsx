@@ -10,6 +10,7 @@ import { ConfirmProvider } from '@/components/ui/ConfirmSheet';
 import { useFontsReady } from '@/lib/fonts';
 import { isUiGalleryEnabled } from '@/lib/devFlags';
 import AppErrorBoundary from '@/components/AppErrorBoundary';
+import { useAuthLinkListener } from '@/lib/useAuthLinkListener';
 import { initMonitoring, setMonitoringUser } from '@/lib/monitoring';
 
 initMonitoring();
@@ -20,10 +21,11 @@ function RootNavigator() {
   const { session, isLoading, isBanned } = useAuth();
   const monitoredUserId = session?.user?.id;
   useEffect(() => { setMonitoringUser(monitoredUserId); }, [monitoredUserId]);
-  const segments = useSegments();
+  const segments: string[] = useSegments();
   const router = useRouter();
   const fontsReady = useFontsReady();
   const { isDark } = useTheme();
+  useAuthLinkListener();
 
   // Hide the splash once auth is resolved AND fonts are loaded/failed/timed out.
   useEffect(() => {
@@ -41,7 +43,9 @@ function RootNavigator() {
     const inReset      = segments[0] === 'auth' && segments[1] === 'reset-password';
     // Dev-only UI gallery (guarded by its own layout in production).
     const inDev        = segments[0] === '(dev)' && isUiGalleryEnabled();
-    if (inReset || inDev) {
+    // Email-confirmation landing screen resolves its own session (native: deep-link exchange)
+    const inCallback   = segments[0] === 'auth' && segments[1] === 'callback';
+    if (inReset || inCallback || inDev) {
       return;
     }
 
@@ -78,6 +82,7 @@ function RootNavigator() {
         <Stack.Screen name="(app)" />
         <Stack.Screen name="(admin)" />
         <Stack.Screen name="(public)" />
+        <Stack.Screen name="auth/callback" />
         <Stack.Screen name="auth/reset-password" />
         <Stack.Screen name="(dev)" />
       </Stack>

@@ -9,6 +9,8 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '@/lib/supabase';
+import { MIN_SIGNUP_AGE } from '@/lib/config';
+import { recordPendingTermsAcceptance } from '@/lib/consent';
 
 export const PENDING_GRAD_YEAR_KEY = '@pennpal:pending_grad_year';
 export const PENDING_PROMPT_KEY = '@pennpal:pending_prompt';
@@ -16,6 +18,9 @@ export const PENDING_EMAIL_KEY = '@pennpal:pending_email';
 
 export const MIN_GRAD_YEAR = 2024;
 export const MAX_GRAD_YEAR = 2040;
+
+/** auth user_metadata key set at signUp once the user ticked the age box. */
+export const AGE_CONFIRMED_META_KEY = 'age_confirmed_min';
 
 export type ErrorKind = 'network' | 'permission' | 'schema' | 'domain' | 'unknown';
 
@@ -52,6 +57,11 @@ export function classifyError(err: unknown): ClassifiedError {
   if (msg.includes('email_domain_not_allowed')) {
     const reason = msg.split('email_domain_not_allowed:')[1]?.trim().split(/\s/)[0];
     return { kind: 'domain', title: 'Email not accepted', message: domainProblemMessage(reason) };
+  }
+
+  // Ban evasion (migration 019): deliberately generic, never says why.
+  if (msg.includes('signup_unavailable')) {
+    return { kind: 'domain', title: 'Signup unavailable', message: "We couldn't complete signup with this email. Please contact support if you think this is a mistake." };
   }
 
   // Permission / auth: RLS violation, expired JWT, 401/403
@@ -140,7 +150,7 @@ export function domainProblemMessage(reason?: string | null): string {
     case 'blocked':
       return "That email domain isn't accepted. Please use your official school email.";
     case 'not_allowlisted':
-      return "Your school isn't part of the Penn Pal pilot yet. We're adding more schools soon.";
+      return "Penn Pal isn't open at your school yet — join the waitlist.";
     default:
       return "We couldn't verify that email. Please use your official school email.";
   }
@@ -174,15 +184,22 @@ export function localEmailProblem(email: string): string | null {
  * Returns a friendly message, or null if OK.
  */
 export async function checkEmailAllowed(email: string): Promise<string | null> {
+  return (await checkEmailAllowedDetail(email)).message;
+}
+
+/** As checkEmailAllowed, plus the reason code ('not_allowlisted' => offer the waitlist). */
+export async function checkEmailAllowedDetail(email: string): Promise<{ message: string | null; reason: string | null }> {
   const local = localEmailProblem(email);
-  if (local) return domainProblemMessage(local);
+  if (local) return { message: domainProblemMessage(local), reason: local };
   const { data, error } = await supabase.rpc('check_email_domain', { p_email: email.trim() });
   if (error) {
     logSupabaseError('rpc check_email_domain (ignored; server re-checks)', error);
-    return null;
+    return { message: null, reason: null };
   }
   const res = data as { ok?: boolean; reason?: string | null } | null;
-  return res && res.ok === false ? domainProblemMessage(res.reason) : null;
+  return res && res.ok === false
+    ? { message: domainProblemMessage(res.reason), reason: res.reason ?? null }
+    : { message: null, reason: null };
 }
 
 export function isValidGradYear(y: number | null | undefined): y is number {
@@ -244,6 +261,32 @@ export async function findKnownRegistration(): Promise<{
  * (works if migration 004 hasn't been applied but RLS allows insert).
  * Returns null on success or the classified error.
  */
+/**
+ * Record the age confirmation server-side (migration 015). Best effort and
+ * backwards compatible: a missing RPC just logs. Only called when the user
+ * actually confirmed at signup (flag in auth metadata).
+ */
+export async function recordAgeConfirmation(minAge: number = MIN_SIGNUP_AGE): Promise<void> {
+  try {
+    const { error } = await supabase.rpc('record_age_confirmation', { p_min_age: minAge });
+    if (error) logSupabaseError('rpc record_age_confirmation (ignored)', error);
+  } catch (e) {
+    logSupabaseError('rpc record_age_confirmation (ignored)', e);
+  }
+}
+
+async function recordPendingAgeConfirmation(): Promise<void> {
+  try {
+    const { data } = await supabase.auth.getUser();
+    const meta = (data?.user?.user_metadata ?? {}) as Record<string, unknown>;
+    const min = Number(meta[AGE_CONFIRMED_META_KEY]);
+    if (Number.isFinite(min) && min >= 13) await recordAgeConfirmation(min);
+  } catch {
+    /* non-fatal */
+  }
+  await recordPendingTermsAcceptance(); // migration 019: same checkbox, same moment
+}
+
 export async function registerUser(
   userId: string,
   email: string,
@@ -254,7 +297,10 @@ export async function registerUser(
     p_grad_year: gradYear,
     p_prompt: prompt,
   });
-  if (!rpcErr) return null;
+  if (!rpcErr) {
+    await recordPendingAgeConfirmation();
+    return null;
+  }
   logSupabaseError('rpc register_and_match', rpcErr);
 
   // A dead network won't be fixed by a second request – report it.
@@ -269,7 +315,10 @@ export async function registerUser(
       // and an existing row needs no change (register_and_match owns updates).
       { onConflict: 'id', ignoreDuplicates: true },
     );
-  if (!upsertErr) return null;
+  if (!upsertErr) {
+    await recordPendingAgeConfirmation();
+    return null;
+  }
   logSupabaseError('direct insert into users', upsertErr);
 
   // Prefer the more specific of the two failures.

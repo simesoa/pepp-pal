@@ -15,7 +15,7 @@ export interface InputProps extends Omit<TextInputProps, 'style'> {
 }
 
 /** Labelled text field: label above, hint/error below, 3:1 boundary, visible focus state. */
-export const Input = forwardRef<TextInput, InputProps>(function Input(
+export const Input = forwardRef<React.ElementRef<typeof TextInput>, InputProps>(function Input(
   { label, hint, error, password, multiline, className = '', accessibilityLabel, onFocus, onBlur, ...rest }, ref,
 ) {
   const { colors } = useTheme();
@@ -39,7 +39,8 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
           onBlur={(e) => { setFocused(false); onBlur?.(e); }}
           maxFontSizeMultiplier={2}
           className={`flex-1 font-body-bold text-body text-primary py-3 ${multiline ? 'min-h-[96px]' : ''}`}
-          style={[{ textAlignVertical: multiline ? 'top' : 'center' }, ({ outlineStyle: 'none' } as object)]}
+          // minWidth: 0 lets the field shrink inside the flex row (web inputs default to ~20ch and overflow at narrow widths).
+          style={[{ textAlignVertical: multiline ? 'top' : 'center', minWidth: 0 }, ({ outlineStyle: 'none' } as object)]}
           {...rest}
         />
         {password ? (

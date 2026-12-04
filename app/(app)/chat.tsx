@@ -19,13 +19,20 @@ import { ChatMenuModal } from '@/components/ChatMenuModal';
 import { ReportMessageModal } from '@/components/ReportMessageModal';
 import { ReadReceiptsModal } from '@/components/ReadReceiptsModal';
 import { RevealBanner } from '@/components/RevealBanner';
+import { PartnerHeader } from '@/components/PartnerHeader';
+import { PausePartnerBanner } from '@/components/PausePartnerBanner';
+import { GraduationBanner } from '@/components/GraduationBanner';
+import { CheckinCard } from '@/components/CheckinCard';
 import { StarterPrompts } from '@/components/StarterPrompts';
 import { ErrorState } from '@/components/ErrorState';
 import { filterMessage, FilterResult } from '@/lib/identityFilter';
+import { matchesCrisisLanguage } from '@/lib/crisisDetect';
+import { nudgeForMessage, SafetyCategory } from '@/lib/contentSafety';
+import { SenderNudge } from '@/components/SenderNudge';
 import { SILENCE_NUDGE_MINUTES } from '@/lib/starterPrompts';
 import { track } from '@/lib/analytics';
 import { ChatMessage } from '@/types/chat';
-import { Banner, Icon, PairMark, Screen, Skeleton, Text } from '@/components/ui';
+import { Banner, Icon, Screen, Skeleton, Text } from '@/components/ui';
 import { TypingIndicator } from '@/components/ui/MessageBubble';
 import { useTheme } from '@/lib/theme/ThemeContext';
 import { t } from '@/lib/i18n';
@@ -56,12 +63,15 @@ export default function ChatScreen() {
     sendTyping,
     retry,
   } = useChat(pairId ?? null, userId);
-  const { pair } = usePairInfo(pairId ?? null);
+  const { pair, card } = usePairInfo(pairId ?? null);
   const { colors } = useTheme();
 
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [safetyVisible, setSafetyVisible] = useState(false);
+  const [crisisCardVisible, setCrisisCardVisible] = useState(false);
+  const [nudgeCategory, setNudgeCategory] = useState<SafetyCategory | null>(null);
+  const nudgeAcked = useRef<string | null>(null); // text the sender chose to "Send anyway"
   const [menuVisible, setMenuVisible] = useState(false);
   const [warningVisible, setWarningVisible] = useState(false);
   const [warningText, setWarningText] = useState('');
@@ -126,6 +136,7 @@ export default function ChatScreen() {
     );
   }, [messages, isLoading]);
 
+  const [inactiveGrace, setInactiveGrace] = useState(false); // partner paused / just back (migration 020)
   // Inactive pair: no messages for ≥ 14 days
   const isInactive = (() => {
     if (!pair) return false;
@@ -150,6 +161,18 @@ export default function ChatScreen() {
       showWarning(filterResult.reason ?? t('chat.identityBlocked'));
       return;
     }
+
+    // Gentle pre-send nudge (sender-only, optional; severe content is handled by the server).
+    if (nudgeAcked.current !== content) {
+      const nudge = nudgeForMessage(content);
+      if (nudge) { setNudgeCategory(nudge.category); return; }
+    }
+    nudgeAcked.current = null;
+    setNudgeCategory(null);
+
+    // Gently offer support to the SENDER only. Never blocks the send, is never
+    // shown to the partner and nothing is logged/tracked client-side.
+    if (matchesCrisisLanguage(content)) setCrisisCardVisible(true);
 
     setSending(true);
     setInput('');
@@ -188,6 +211,7 @@ export default function ChatScreen() {
 
   const handleInputChange = useCallback((text: string) => {
     setInput(text);
+    setNudgeCategory(null);
     if (typingTimeout.current) return;
     sendTyping();
     typingTimeout.current = setTimeout(() => { typingTimeout.current = null; }, 2000);
@@ -260,11 +284,7 @@ export default function ChatScreen() {
     <Screen padded={false} testID="chat-screen">
       {/* ── Header ─────────────────────────────────────────────────────── */}
       <View className="flex-row items-center pl-4 pr-2 py-2 border-b-2 border-line bg-surface">
-        <View className="mr-3"><PairMark seed={pairId ?? 'default'} size={40} /></View>
-        <View className="flex-1 pr-2">
-          <Text variant="bodyBold" numberOfLines={1} accessibilityRole="header">{t('chat.header.title')}</Text>
-          <Text variant="caption" tone="secondary" numberOfLines={1}>{t('chat.header.subtitle')}</Text>
-        </View>
+        <PartnerHeader pairId={pairId ?? null} card={card} />
         <Pressable
           onPress={handleSupportOpen}
           accessibilityRole="button"
@@ -314,10 +334,14 @@ export default function ChatScreen() {
           <Text variant="caption" tone="inherit" className="text-ink">{t('chat.reconnecting')}</Text>
         </View>
       )}
+      {/* Banner order = priority: partner state first, then the graduation moment (reveal OR countdown),
+          then the inactive-pair prompt; the optional research check-in card is always last. */}
+      <PausePartnerBanner pairId={pairId} onInactiveGraceChange={setInactiveGrace} />
       {pairId && <RevealBanner pairId={pairId} onRelaxedChange={setFilterRelaxed} />}
+      {pairId && <GraduationBanner pairId={pairId} />}
 
       {/* ── Inactive pair banner ─────────────────────────────────────────── */}
-      {isInactive && (
+      {isInactive && !inactiveGrace && (
         <View className="mx-4 mt-3">
           <Banner
             tone="info"
@@ -327,6 +351,7 @@ export default function ChatScreen() {
           />
         </View>
       )}
+      <CheckinCard />
 
       <KeyboardAvoidingView
         className="flex-1"
@@ -385,7 +410,7 @@ export default function ChatScreen() {
                 >
                   <ActivityIndicator size="small" color={colors['text-2']} />
                 </View>
-              ) : null
+              ) : undefined
             }
           />
         )}
@@ -402,6 +427,28 @@ export default function ChatScreen() {
         )}
 
         <IdentityWarningBanner visible={warningVisible} message={warningText} />
+
+        {crisisCardVisible && (
+          <View className="mx-4 mb-2">
+            <Banner
+              tone="info"
+              title={t('safety.crisis.title')}
+              message={t('safety.crisis.body')}
+              actionLabel={t('safety.crisis.action')}
+              onAction={() => setSafetyVisible(true)}
+              onDismiss={() => setCrisisCardVisible(false)}
+              testID="crisis-support-card"
+            />
+          </View>
+        )}
+
+        {nudgeCategory && (
+          <SenderNudge
+            category={nudgeCategory}
+            onEdit={() => setNudgeCategory(null)}
+            onSendAnyway={() => { nudgeAcked.current = input.trim(); setNudgeCategory(null); handleSend(); }}
+          />
+        )}
 
         {editing && (
           <View className="flex-row items-center justify-between pl-5 pr-2 border-t-2 border-line bg-accent-soft">

@@ -140,6 +140,11 @@
       }
     }
   },
+  "age": {
+    "confirmLabel": "I am {{age}} or older",
+    "confirmHint": "Required. Penn Pal is for adults who are current college students.",
+    "required": "Please confirm you are {{age}} or older to create an account."
+  },
   "auth": {
     "welcome": {
       "title": "Penn Pal",
@@ -274,6 +279,11 @@
       "submit": "Submit report",
       "reportError": "We could not submit your report right now. Please try again or contact %{email}.",
       "reportReceived": "Thank you. Our team will review this conversation within 24 hours."
+    },
+    "crisis": {
+      "title": "Thinking of you",
+      "body": "It sounds like things may feel really heavy right now. You're not alone, and support is available any time. Only you can see this note.",
+      "action": "See support options"
     },
     "support": {
       "title": "Need support?",
@@ -551,7 +561,7 @@
       "removedHeading": "What is removed",
       "removedBody": "Your login credentials and your account record (email, graduation year, match status, and account flags) are permanently deleted. You will not be able to sign back in with the same account.",
       "messagesHeading": "What happens to your messages",
-      "messagesBody": "Your messages are anonymized, not deleted: they remain in your former partner's conversation but are no longer linked to you. To have them removed entirely, email {{email}} after deleting your account.",
+      "messagesBody": "Your conversation is deleted for both you and your former partner. Reports, safety flags and anonymous usage events are kept without your account identifier for the periods in our Privacy Policy. Your partner is returned to the waiting list. Email {{email}} if you have questions.",
       "noAccessHeading": "Can't access the app?",
       "noAccessBody": "Email {{email}} from the .edu address on your account and we will process the deletion manually and confirm when it is done.",
       "againHeading": "Signing up again",
@@ -596,10 +606,38 @@
       "waiting": "waiting",
       "matched": "matched"
     },
+    "alerts": {
+      "title": "Alerts & retention",
+      "saved": "Saved",
+      "flushed": "Digest sent",
+      "purged": "Retention purge finished",
+      "overdueTitle": "Waiting too long",
+      "overdueBody": "{{reports}} open report(s) and {{flags}} open safety flag(s) are older than {{hours}} hours.",
+      "webhookTitle": "Moderator alerts",
+      "webhookHelp": "New reports and safety flags post a short count-only message (no message text, no user identity) to a Slack, Discord or generic JSON webhook. Messages are digested at most once per interval.",
+      "urlSet": "Webhook set ({{host}})",
+      "urlNotSet": "No webhook set",
+      "on": "Alerts on",
+      "off": "Alerts off",
+      "urlLabel": "New webhook URL (https, write-only)",
+      "intervalLabel": "Minimum minutes between alerts",
+      "save": "Save",
+      "enable": "Turn on",
+      "disable": "Turn off",
+      "sendNow": "Send digest now",
+      "clear": "Remove webhook",
+      "retentionTitle": "Data retention",
+      "retentionBody": "Analytics events {{analytics}} days; closed reports and evidence {{evidence}} days after closing; handled safety flags {{flags}} days after handling. Open items are never purged.",
+      "lastRun": "Last purge: {{when}}",
+      "neverRun": "Purge has not been run manually or by schedule yet.",
+      "runPurge": "Run purge now"
+    },
     "dashboard": {
       "title": "Admin",
       "analytics": "Analytics",
       "analyticsA11y": "Open analytics",
+      "alerts": "Alerts",
+      "alertsA11y": "Open alert and retention settings",
       "refreshA11y": "Refresh all admin data",
       "tabs": {
         "stats": "Stats",
@@ -733,6 +771,757 @@
       "reopen": "Reopen",
       "flagA11y": "{{status}} safety flag, {{date}}. {{excerpt}}",
       "filterA11y": "Filter safety flags"
+    }
+  },
+  "appError": {
+    "title": "Something went wrong",
+    "body": "Sorry about that. Your messages are safe. Please try again.",
+    "retry": "Try again"
+  },
+  "contentSafety": {
+    "nudge": {
+      "title": "This might make your Pal uncomfortable",
+      "question": "Want to rephrase?",
+      "edit": "Edit",
+      "editHint": "Go back and change your message",
+      "sendAnyway": "Send anyway",
+      "sendAnywayHint": "Send the message as written",
+      "body": {
+        "default": "Some people may read this differently than you mean it.",
+        "sexual_solicitation": "Sexual messages can feel unwelcome to someone you have not met.",
+        "sexual_harassment": "Sexual comments can feel unwelcome to someone you have not met.",
+        "threat": "Violent wording can feel scary, even when it is meant as a joke.",
+        "bullying_hate": "Harsh wording can hurt, even when it is meant lightly.",
+        "grooming": "Asking for contact details, secrecy or moving off Penn Pal can feel pushy.",
+        "spam_drugs": "Selling things or sharing links is not what Penn Pal is for."
+      }
+    },
+    "blocked": {
+      "message": "This message wasn't sent because it may make your Pal uncomfortable. You can edit it and try again."
+    },
+    "admin": {
+      "filterCategoryA11y": "Filter by category",
+      "filterSeverityA11y": "Filter by severity",
+      "all": "All",
+      "category": {
+        "self_harm": "Self-harm",
+        "sexual_solicitation": "Sexual solicitation",
+        "sexual_harassment": "Sexual harassment",
+        "threat": "Threats",
+        "bullying_hate": "Bullying / hate",
+        "grooming": "Grooming-like",
+        "spam_drugs": "Spam / drugs"
+      },
+      "severity": {
+        "mild": "Mild",
+        "moderate": "Moderate",
+        "severe": "Severe",
+        "concern": "Concern",
+        "acute": "Acute"
+      },
+      "severityFilter": {
+        "any": "Any",
+        "high": "High"
+      },
+      "counts": "{{n}} open",
+      "countsA11y": "{{category}}: {{n}} open flags",
+      "source": {
+        "rules": "Rules",
+        "provider": "Provider"
+      }
+    }
+  },
+  "trust": {
+    "consent": {
+      "agreeLabel": "I agree to the Terms and Privacy Policy and confirm I am {{age}} or older",
+      "agreeHint": "Required. Opens nothing; the Terms and Privacy links are below the button.",
+      "required": "Please agree to the Terms and Privacy Policy and confirm you are {{age}} or older.",
+      "title": "We've updated our Terms and Privacy Policy",
+      "body": "Please review and accept the latest Terms and Privacy Policy to keep using Penn Pal.",
+      "terms": "Read the Terms",
+      "privacy": "Read the Privacy Policy",
+      "accept": "I agree",
+      "acceptHint": "Accepts the current Terms and Privacy Policy",
+      "failed": "We couldn't save that. Check your connection and try again.",
+      "signOut": "Sign out"
+    },
+    "signupBlocked": "We couldn't complete signup with this email. Please contact support if you think this is a mistake.",
+    "waitlist": {
+      "title": "Penn Pal isn't open at your school yet",
+      "body": "Join the waitlist and we'll count your school's interest. We only keep a scrambled version of your email to avoid double counting.",
+      "notifyLabel": "Email me when my school opens",
+      "join": "Join the waitlist",
+      "joinHint": "Adds your school to the waitlist",
+      "joined": "You're on the waitlist. Thank you!",
+      "failed": "We couldn't join the waitlist right now. Please try again."
+    },
+    "appeal": {
+      "title": "Appeal this decision",
+      "body": "Tell us why you think this was a mistake. A person will review it.",
+      "label": "Your message",
+      "placeholder": "What would you like us to know?",
+      "send": "Send appeal",
+      "sent": "Appeal sent. We'll update this screen when it's reviewed.",
+      "open": "Your appeal is being reviewed.",
+      "upheld": "Your appeal was reviewed and the decision stands.",
+      "overturned": "Your appeal was accepted. Please sign out and back in.",
+      "response": "Message from the team: {{text}}",
+      "already": "You already have an appeal in review.",
+      "limit": "You've reached the appeal limit for now. Please email support.",
+      "failed": "We couldn't send your appeal. Please try again."
+    },
+    "team": {
+      "title": "Team and roles",
+      "intro": "Admins can do everything. Moderators can review reports, safety flags and ban-evasion flags, warn, mute and close chats. Analysts see aggregate numbers only.",
+      "emailLabel": "Email of an existing user",
+      "roleLabel": "Role",
+      "assign": "Assign role",
+      "assigned": "Role saved.",
+      "revoke": "Remove role",
+      "revoked": "Role removed.",
+      "revokeConfirm": "Remove this person's access?",
+      "revokeConfirmBody": "They keep their Penn Pal account but lose all staff access.",
+      "empty": "No staff yet",
+      "roleAdmin": "Admin",
+      "roleModerator": "Moderator",
+      "roleAnalyst": "Analyst",
+      "errUser": "No user with that email.",
+      "errLast": "The last admin can't be removed or demoted.",
+      "errGeneric": "Couldn't update roles.",
+      "rowA11y": "{{email}}, {{role}}",
+      "termsTitle": "Terms version",
+      "termsBody": "Bumping the version asks every user to accept the Terms and Privacy Policy again on their next launch.",
+      "termsBump": "Require re-acceptance",
+      "termsBumped": "Terms version is now {{version}}.",
+      "flagsTitle": "Ban-evasion flags",
+      "flagsBody": "A new account at the same school and graduation year shortly after a ban. A flag is only a prompt to look; nothing is blocked automatically.",
+      "flagsEmpty": "No open flags",
+      "flagItem": "{{email}} signed up {{minutes}} min after a ban at the same school and graduation year.",
+      "flagReview": "Reviewed",
+      "flagDismiss": "Dismiss",
+      "appealsTitle": "Ban appeals",
+      "appealsEmpty": "No open appeals",
+      "appealUphold": "Uphold ban",
+      "appealOverturn": "Lift ban",
+      "appealResolved": "Appeal updated."
+    },
+    "schools": {
+      "title": "School launch",
+      "intro": "A school is open once it's launched (allowlisted). Launching only restricts signups while strict mode is on.",
+      "strictOn": "Strict mode is ON: only launched schools can sign up.",
+      "strictOff": "Strict mode is OFF: any .edu school can sign up, launching has no effect yet.",
+      "strictEnable": "Turn strict mode on",
+      "strictDisable": "Turn strict mode off",
+      "empty": "No schools yet",
+      "launched": "Launched",
+      "waitlist": "Waitlist",
+      "blocked": "Blocked",
+      "counts": "{{users}} users · {{waiting}} waiting · {{wait}} on waitlist ({{contacts}} opted in to email)",
+      "launch": "Launch",
+      "unlaunch": "Close",
+      "launchedDone": "School launched.",
+      "closedDone": "School closed.",
+      "contacts": "Show opted-in emails",
+      "failed": "Couldn't update the school.",
+      "addLabel": "Add a school domain",
+      "addPlaceholder": "example.edu",
+      "add": "Launch domain",
+      "rowA11y": "{{domain}}, {{status}}. {{counts}}"
+    }
+  },
+  "identity": {
+    "header": {
+      "markLabel": "{{alias}}, your Penn Pal",
+      "schoolLabel": "School shared by you both: {{school}}"
+    },
+    "settings": {
+      "title": "Your Penn Pal identity",
+      "markLabel": "Your anonymous mark",
+      "aliasHint": "This is the name and mark your Penn Pal sees. It is made up for you and isn't based on your name or email.",
+      "regen": "Get a new name",
+      "regenLeft": "{{left}} of {{limit}} new names left this month",
+      "regenConfirmTitle": "Get a new name?",
+      "regenConfirmBody": "Your Penn Pal will see the new name and mark right away. You can only do this a few times a month.",
+      "regenConfirmAction": "Get a new name",
+      "regenDone": "You're now {{alias}}",
+      "regenLimit": "You've used all your new names for this month.",
+      "regenFailed": "Couldn't change your name. Please try again.",
+      "schoolTitle": "Show my school",
+      "modeOff": "Never",
+      "modeMutual": "If we both agree",
+      "modeReveal": "At reveal",
+      "schoolHintOff": "Your school is never shown to your Penn Pal.",
+      "schoolHintMutual": "Your school is shown only if your Penn Pal also agrees, and only for schools with at least {{count}} students on Penn Pal.",
+      "schoolHintReveal": "Your school is shown only after you both choose to meet at graduation, and only for schools with at least {{count}} students on Penn Pal.",
+      "schoolFailed": "Couldn't save that. Please try again."
+    }
+  },
+  "resources": {
+    "title": "Campus support",
+    "subtitle": "People who can help, near you and nationwide",
+    "loading": "Finding support options…",
+    "offline": "We couldn't load your campus options right now. Showing national support lines.",
+    "openError": "We couldn't open that. You can dial or text the number from your phone's keypad instead.",
+    "privacy": "Penn Pal never shares your school or any of your details with your Pal. Opening a link or number from this screen is not tracked.",
+    "kind": {
+      "counseling": "Counseling",
+      "crisis_line": "Crisis line",
+      "campus_police": "Campus safety",
+      "health_services": "Health services",
+      "title_ix": "Title IX",
+      "ombuds": "Ombuds",
+      "other": "Other"
+    },
+    "call": "Call {{phone}}",
+    "callHint": "Calls {{name}}",
+    "text": "Text {{number}}",
+    "textKeyword": "Text {{keyword}} to {{number}}",
+    "textHint": "Opens a text message to {{name}}",
+    "website": "Visit website",
+    "websiteHint": "Opens the {{name}} website in your browser",
+    "handoff": {
+      "title": "Talk to someone now",
+      "bodySchool": "Your campus counseling line is the closest help. You don't have to be sure it's an emergency to call.",
+      "bodyNational": "You can reach a trained listener any time, day or night. You don't have to be sure it's an emergency to call."
+    },
+    "campus": {
+      "title": "Campus support near you",
+      "empty": "Your school hasn't added campus contacts yet. The national lines below are always available."
+    },
+    "national": {
+      "title": "National support, any time"
+    },
+    "menu": {
+      "title": "Campus support near you",
+      "subtitle": "Counseling and crisis lines"
+    },
+    "worried": {
+      "menuTitle": "I'm worried about my Pal",
+      "menuSubtitle": "Private. Your Pal won't be told.",
+      "intro": "If your Pal seems to be struggling, here are some ways to respond. Nothing here is shared with your Pal.",
+      "tipsTitle": "Supportive things to try",
+      "tips": {
+        "listen": "Listen first and say you're glad they told you.",
+        "noFix": "You don't have to fix it. Being there matters more than finding the right words.",
+        "ask": "It's okay to ask directly if they're thinking about hurting themselves. Asking doesn't plant the idea.",
+        "encourage": "Encourage them to reach out to campus counseling or a crisis line, and share the numbers if they want."
+      },
+      "emergency": "If you think someone is in immediate danger, call 911 (US) or your campus emergency number.",
+      "concernTitle": "What are you noticing? (optional to tell us)",
+      "concern": {
+        "low_mood": "Seems down",
+        "distress": "Very distressed",
+        "withdrawn": "Pulling away",
+        "mentioned_harm": "Mentioned self-harm",
+        "other": "Something else"
+      },
+      "privacy": "This goes only to the Penn Pal safety team, with your conversation's reference and nothing about who you or your Pal are. Your Pal is never told.",
+      "submit": "Tell Penn Pal privately",
+      "seeResources": "See support options",
+      "sentTitle": "Thank you for caring",
+      "sentBody": "The Penn Pal team has been told. We can't contact your Pal about this, so please share support options if it feels right.",
+      "error": "We couldn't send that. Please try again in a moment.",
+      "rateLimited": "You've sent a few of these recently. The team has them, so please try again later."
+    },
+    "admin": {
+      "title": "Resources & care",
+      "dashboardLink": "Campus resources & care",
+      "tabs": {
+        "resources": "Resources",
+        "care": "Care alerts",
+        "import": "CSV import"
+      },
+      "scopeGlobal": "Everyone (national)",
+      "scopeSchool": "School: {{domain}}",
+      "add": "Add resource",
+      "edit": "Edit",
+      "delete": "Delete",
+      "save": "Save",
+      "cancel": "Cancel",
+      "deleteConfirm": "Delete \"{{name}}\"? This can't be undone.",
+      "deleted": "Resource deleted",
+      "saved": "Resource saved",
+      "inactive": "Hidden",
+      "form": {
+        "domain": "School domain (blank = everyone)",
+        "domainHint": "For example: school.edu",
+        "kind": "Type",
+        "name": "Name",
+        "phone": "Phone",
+        "textNumber": "Text number",
+        "textKeyword": "Text keyword",
+        "url": "Website (https)",
+        "hours": "Hours",
+        "notes": "Notes",
+        "active": "Visible to students",
+        "contactHint": "Add at least a phone, text number or website."
+      },
+      "empty": "No resources yet.",
+      "import": {
+        "intro": "Paste CSV with a header row. Columns: school_domain, kind, name, phone, text_number, text_keyword, url, hours, notes. kind is one of counseling, crisis_line, campus_police, health_services, title_ix, ombuds, other. Quote fields that contain commas. Rows matching an existing school + kind + name are updated. Up to 500 rows; all-or-nothing.",
+        "label": "CSV",
+        "run": "Import",
+        "done": "Imported {{count}} rows"
+      },
+      "care": {
+        "intro": "Private notes from students who are worried about their Pal. You only see the conversation reference, never who sent it or who it's about.",
+        "empty": "No care alerts.",
+        "pair": "Conversation {{id}}",
+        "note": "Internal note",
+        "status": {
+          "open": "Open",
+          "in_progress": "In progress",
+          "resolved": "Resolved",
+          "dismissed": "Dismissed"
+        },
+        "start": "Start",
+        "resolve": "Resolve",
+        "dismiss": "Dismiss",
+        "reopen": "Reopen",
+        "updated": "Updated"
+      },
+      "error": "Something went wrong: {{message}}"
+    }
+  },
+  "support": {
+    "title": "Help & support",
+    "helpTitle": "Help",
+    "back": "Back",
+    "faq": {
+      "title": "Common questions",
+      "anonymity": {
+        "q": "How does anonymity work?",
+        "a": "Your Pal never sees your name, email, school or any ID. The only thing they see is what you type in the chat. We never show anyone's identity unless both of you choose the graduation reveal."
+      },
+      "filter": {
+        "q": "What is the identity filter?",
+        "a": "Before a message is sent we check it for things like phone numbers, emails, social handles, links and names, and ask you to rephrase. It protects both of you until you both choose to reveal."
+      },
+      "reveal": {
+        "q": "How does the graduation reveal work?",
+        "a": "Near graduation either of you can offer to reveal. Nothing is shared unless you both say yes, and either of you can withdraw before then."
+      },
+      "safety": {
+        "q": "What if something feels unsafe?",
+        "a": "Use Report or Block in the chat menu. Blocking gives you a new Pal. If you are in crisis, call or text 988 (US) right away; support here is not an emergency service."
+      },
+      "account": {
+        "q": "How do I change my email or delete my account?",
+        "a": "Open Settings. You can change your password and email, download your data, or delete your account there."
+      },
+      "break": {
+        "q": "Can I take a break?",
+        "a": "Yes. In Settings, choose Take a break. Your Pal just sees that you're taking a break, with no reason."
+      }
+    },
+    "contact": {
+      "title": "Contact us",
+      "cta": "Contact support",
+      "bugCta": "Report a bug or send feedback",
+      "myRequests": "My requests",
+      "myRequestsUnread": "My requests ({{count}} new)",
+      "new": "New request",
+      "category": "What is this about?",
+      "message": "Your message",
+      "messageHint": "Please don't include passwords. Don't include your Pal's details; we can't see your chat unless you report it.",
+      "allowEmail": "Also allow a reply by email",
+      "allowEmailSub": "Replies always appear in the app. If you tick this, an admin can see your account email.",
+      "deviceNote": "For bugs and feedback we attach your app version and platform only.",
+      "send": "Send",
+      "sending": "Sending…",
+      "sent": "Sent. We'll reply here in the app.",
+      "notEmergency": "Support is not an emergency service and replies can take a few days.",
+      "crisisTitle": "If you might hurt yourself",
+      "crisisBody": "Please call or text 988 (US) or Crisis Text Line (text HOME to 741741) now. You deserve support right away.",
+      "crisisCall": "Call 988",
+      "errors": {
+        "rate_limited": "You've sent a few requests recently. Please try again later.",
+        "too_many_open": "You already have several open requests. Please wait for a reply.",
+        "closed": "This request is closed.",
+        "invalid": "Please check your message (3 to 2000 characters).",
+        "generic": "Something went wrong. Please try again.",
+        "load": "Couldn't load your requests."
+      },
+      "categories": {
+        "question": "Question",
+        "account": "Account",
+        "safety": "Safety",
+        "bug": "Bug",
+        "feedback": "Feedback",
+        "other": "Other"
+      }
+    },
+    "status": {
+      "open": "Open",
+      "in_progress": "In progress",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    },
+    "thread": {
+      "you": "You",
+      "team": "Penn Pal support",
+      "reply": "Reply",
+      "replyPlaceholder": "Write a reply",
+      "send": "Send reply",
+      "empty": "No requests yet.",
+      "emptyBody": "When you contact us, replies show up here.",
+      "closed": "This request is closed.",
+      "unread": "{{count}} new",
+      "loadFailed": "Couldn't load this request."
+    },
+    "admin": {
+      "title": "Support queue",
+      "filterOpen": "Open",
+      "filterAll": "All",
+      "empty": "Nothing in this queue.",
+      "awaiting": "Awaiting reply",
+      "replyEmail": "User allows email: {{email}}",
+      "device": "App {{version}} · {{platform}}",
+      "canned": "Canned replies",
+      "setStatus": "Set status",
+      "reply": "Reply",
+      "replyHint": "Reply (visible to the user in the app)",
+      "send": "Send reply",
+      "sent": "Reply sent",
+      "statusSaved": "Status updated",
+      "loadFailed": "Couldn't load the queue.",
+      "back": "Back to queue",
+      "messages": "{{count}} messages"
+    }
+  },
+  "pause": {
+    "settings": {
+      "title": "Take a break",
+      "intro": "Need space? Pause for a while. Your Pal sees only that you're taking a break, with no reason. Notifications are muted and you won't be matched or rematched while paused.",
+      "start": "Take a break",
+      "howLong": "How long?",
+      "untilResumed": "Until I resume",
+      "shareReturn": "Let my Pal see my estimated return date",
+      "shareReturnSub": "Only the date is shared, never a reason.",
+      "confirm": "Start break",
+      "confirming": "Starting…",
+      "active": "You're on a break",
+      "activeUntil": "Back automatically on {{date}}",
+      "activeOpen": "Until you resume",
+      "resume": "Resume now",
+      "resuming": "Resuming…",
+      "failed": "Couldn't update your break. Please try again.",
+      "started": "Break started",
+      "resumed": "Welcome back",
+      "weeksOne": "1 week",
+      "weeksOther": "{{count}} weeks"
+    },
+    "partner": {
+      "title": "Your Pal is taking a break",
+      "body": "They'll be back when they're ready. You can keep writing; they'll see your messages when they return.",
+      "bodyDate": "They plan to be back around {{date}}. You can keep writing; they'll see your messages when they return."
+    },
+    "welcome": {
+      "title": "Welcome back",
+      "body": "Your Pal is right where you left them. Nothing was lost while you were away.",
+      "dismiss": "Got it"
+    }
+  },
+  "matchPrefs": {
+    "title": "Matching preferences",
+    "intro": "All optional. These only help choose between people who are already waiting, never make you wait longer, and are never shown to your Pal, except chat style, which you choose below.",
+    "chronotype": "Daily rhythm",
+    "early": "Early bird",
+    "night": "Night owl",
+    "none": "No preference",
+    "timezone": "Use my device time zone",
+    "timezoneSub": "Saves {{offset}}. Used only to prefer nearby time zones.",
+    "interests": "Interests (up to 5)",
+    "interestsHint": "Used only as a tie-break. Your Pal never sees your list.",
+    "interestsCount": "{{count}} of 5 selected",
+    "tags": {
+      "music": "Music",
+      "movies_tv": "Movies & TV",
+      "books": "Books",
+      "gaming": "Gaming",
+      "sports_fitness": "Sports & fitness",
+      "outdoors": "Outdoors",
+      "cooking_food": "Cooking & food",
+      "art_design": "Art & design",
+      "tech_coding": "Tech & coding",
+      "science": "Science",
+      "travel": "Travel",
+      "volunteering": "Volunteering",
+      "fashion": "Fashion",
+      "photography": "Photography",
+      "theater_dance": "Theater & dance",
+      "news_politics": "News & politics",
+      "startups_business": "Startups & business",
+      "wellness": "Wellness",
+      "languages": "Languages",
+      "pets": "Pets"
+    },
+    "style": "Chat style",
+    "styleShared": "This one is shown to your Pal as a gentle hint.",
+    "chatty": "Chatty",
+    "steady": "Slow & steady",
+    "save": "Save preferences",
+    "saving": "Saving…",
+    "saved": "Preferences saved",
+    "failed": "Couldn't save. Please try again.",
+    "hint": {
+      "chatty": "Your Pal likes lively back-and-forth chats.",
+      "steady": "Your Pal prefers slow-and-steady chats. Reply when you can.",
+      "same": "You both like this chat style.",
+      "dismiss": "Dismiss"
+    },
+    "wait": {
+      "title": "Your wait",
+      "median": "Recent matches in your class took about {{time}} (typical).",
+      "noData": "We don't have enough recent matches in your class to estimate a time honestly.",
+      "odd": "Pals are matched one-to-one, so if an odd number of people are waiting, someone waits for the next person to join.",
+      "waitlist": "Keep me first in line",
+      "waitlistSub": "You'll be matched ahead of newer sign-ups as soon as someone is available.",
+      "waitlistFailed": "Couldn't update the waitlist.",
+      "hoursOne": "You've been waiting about 1 hour.",
+      "hoursOther": "You've been waiting about {{count}} hours.",
+      "daysOne": "You've been waiting about 1 day.",
+      "daysOther": "You've been waiting about {{count}} days.",
+      "timeHoursOne": "1 hour",
+      "timeHoursOther": "{{count}} hours",
+      "timeDaysOne": "1 day",
+      "timeDaysOther": "{{count}} days"
+    },
+    "admin": {
+      "title": "Soft matching",
+      "body": "Hours a user may wait before interest and time-zone preferences are ignored (0 turns them off).",
+      "hours": "Max wait (hours)",
+      "save": "Save",
+      "saved": "Saved",
+      "failed": "Couldn't save.",
+      "waitlist": "Waiting by class year",
+      "row": "{{year}}: {{waiting}} waiting, {{waitlisted}} on waitlist"
+    }
+  },
+  "graduation": {
+    "back": "Back",
+    "loading": "Gathering your journey…",
+    "overline": "Graduation",
+    "title": "Your Penn Pal journey",
+    "intro": "Congratulations, graduate. Whatever happens next, you spent this time with someone who showed up for you.",
+    "heroA11y": "Two classmates, celebrating",
+    "loadError": {
+      "title": "Couldn't load your journey",
+      "body": "Check your connection and try again."
+    },
+    "noPair": {
+      "title": "No journey to show right now",
+      "body": "Your conversation has ended, so there's nothing to summarise. Thank you for being part of Penn Pal."
+    },
+    "locked": {
+      "title": "Your graduation is on its way",
+      "body": "Your journey opens on {{date}}. Until then, keep chatting at your own pace.",
+      "countdown": "Days to go: {{days}}"
+    },
+    "ended": "This conversation has ended, but your journey still counts.",
+    "started": "You were matched on {{date}}",
+    "stats": {
+      "days": "Days together",
+      "sent": "You sent",
+      "received": "They sent",
+      "exchanges": "Back-and-forths",
+      "streak": "Longest daily reply streak",
+      "silences": "Quiet stretches you got through"
+    },
+    "silenceNote": "At one point you went quiet for {{days}} days, and found your way back.",
+    "milestones": {
+      "title": "Milestones",
+      "first_message": "Your first message",
+      "messages_100": "100 messages shared",
+      "messages_500": "500 messages shared",
+      "messages_1000": "1,000 messages shared",
+      "days_30": "One month together",
+      "days_100": "100 days together",
+      "days_365": "A full year together",
+      "none": "Your milestones will appear here as you keep chatting."
+    },
+    "earlier": "Before this, you had earlier conversations: {{pairs}} in total, with {{messages}} messages. Only counts are kept, never names or content.",
+    "privacy": "This summary is only counts and dates. It never includes message text or who your Penn Pal is.",
+    "cta": {
+      "reveal": "Continue to the reveal",
+      "chat": "Back to chat",
+      "revealHint": "Opens the graduation reveal, where you choose whether to meet"
+    },
+    "banner": {
+      "title": "Graduation is coming",
+      "message": "Your Penn Pal reveal opens on {{date}}. There's no pressure, just a heads-up.",
+      "cta": "See what's ahead"
+    },
+    "explainer": {
+      "title": "How the reveal works",
+      "optIn": "It only happens if you both opt in. If only one of you does, the other person is never told.",
+      "share": "You choose what to share: a first name (required) and, if you like, an email or handle.",
+      "withdraw": "Until you're both in, you can change what you share or withdraw. Once you're both in, it's final.",
+      "date": "The reveal opens on May 1 of the later of your two graduation years.",
+      "alumni": "After the reveal your chat carries on, and the identity filter is relaxed for the two of you only.",
+      "noPressure": "No pressure. Saying no, or not answering, is a perfectly fine ending."
+    },
+    "preview": {
+      "toggleShow": "Preview what they'll see",
+      "toggleHide": "Hide preview",
+      "title": "Practice preview",
+      "body": "This is how your Penn Pal would see what you share. Nothing is sent.",
+      "nameEmpty": "Your first name will appear here",
+      "contactEmpty": "No contact shared"
+    },
+    "oneSided": {
+      "title": "Not hearing back? That's okay",
+      "body": "If your Penn Pal doesn't opt in, nothing happens and they'll never know you did. Your chat carries on as always. You can withdraw any time before they opt in.",
+      "cta": "Close for now"
+    },
+    "alumni": {
+      "title": "Alumni mode",
+      "body": "Your chat continues, and the identity filter is relaxed for the two of you only.",
+      "cta": "Open your journey"
+    },
+    "moment": {
+      "a11y": "Revealed"
+    },
+    "keepsake": {
+      "title": "Keep your words",
+      "body": "Save a text file of your conversation. It's created on your device from messages you can already read.",
+      "scopeLabel": "What to include",
+      "mine": "Just my messages",
+      "both": "Both sides",
+      "bothNote": "This includes your Penn Pal's messages. Only share a file like this with people you trust.",
+      "button": "Export keepsake",
+      "confirm": {
+        "title": "Export your conversation?",
+        "mine": "The file will contain only the messages you sent, in plain text. Anyone who gets the file can read it.",
+        "both": "The file will contain both sides of the conversation, in plain text. Anyone who gets the file can read it.",
+        "confirm": "Export",
+        "cancel": "Not now"
+      },
+      "done": "Your keepsake is ready.",
+      "empty": "There are no messages to export.",
+      "error": "Couldn't create the keepsake. Please try again.",
+      "fileTitle": "My Penn Pal conversation",
+      "exported": "Exported on {{date}}",
+      "you": "Me",
+      "partner": "Penn Pal",
+      "filename": "penn-pal-keepsake-{{date}}.txt"
+    }
+  },
+  "research": {
+    "consent": {
+      "title": "Research & data",
+      "intro": "You decide what data Penn Pal uses beyond running the app. Both choices can be changed at any time.",
+      "analyticsTitle": "Product analytics",
+      "analyticsSub": "Anonymous events like \"message sent\" so we can fix what's broken",
+      "analyticsBody": "Collected: the name of the event and the time, linked to an internal account ID so we can delete it on request. Never collected: message text, your email, your school, who your Pal is. Kept up to 400 days.",
+      "researchTitle": "Research participation",
+      "researchSub": "Short check-ins and anonymized combined statistics",
+      "researchBody": "If you opt in, we may ask short check-in questions a few weeks after you're matched. Answers are stored under a random research code, never your name or email. Admins only see combined results with groups of fewer than 10 hidden. Free-text answers are never shared in combined results. Off unless you turn it on.",
+      "neverTitle": "What we never do",
+      "never1": "Read your messages for research",
+      "never2": "Tell your Pal anything about you",
+      "never3": "Sell or share your answers with advertisers",
+      "dataTitle": "Your survey answers",
+      "dataCount": "{{count}} saved",
+      "dataNone": "You haven't answered any check-ins yet.",
+      "deleteResponses": "Delete my survey answers",
+      "deleteResponsesSub": "Removes everything you've answered in check-ins",
+      "deleteConfirmTitle": "Delete your survey answers?",
+      "deleteConfirmMessage": "This permanently deletes your check-in answers. It can't be undone.",
+      "deleteConfirm": "Delete answers",
+      "deleted": "Your survey answers were deleted.",
+      "revokeTitle": "Turn off research participation?",
+      "revokeMessage": "We'll stop asking you questions and stop using your answers for research right away. Do you also want to delete the answers you already gave?",
+      "revokeKeep": "Turn off, keep my answers",
+      "revokeDelete": "Turn off and delete answers",
+      "analyticsOffTitle": "Turn off product analytics?",
+      "analyticsOffMessage": "We'll stop recording new events. Do you also want to delete the events already recorded for you?",
+      "analyticsOffKeep": "Turn off, keep past events",
+      "analyticsOffDelete": "Turn off and delete events",
+      "saved": "Saved.",
+      "error": "Couldn't save your choice. Please try again.",
+      "loadError": "Couldn't load your settings.",
+      "readPolicy": "Read the full disclosure",
+      "version": "Consent version: {{version}}",
+      "lastChanged": "Last changed {{date}}",
+      "settingsRow": "Research & data",
+      "settingsRowSub": "Analytics and optional surveys",
+      "a11yOn": "on",
+      "a11yOff": "off"
+    },
+    "checkin": {
+      "cardTitle": "Quick check-in",
+      "cardBody": "Got a minute? A few questions about how things are going. Totally optional.",
+      "start": "Answer",
+      "dismiss": "Not now",
+      "dismissA11y": "Dismiss this check-in",
+      "title": "Check-in",
+      "noneDue": "No check-ins right now. Thanks for being here.",
+      "textNote": "Please don't include personal information (names, emails, phone numbers, social handles).",
+      "optional": "Optional",
+      "required": "Required",
+      "submit": "Send answers",
+      "sending": "Sending…",
+      "thanks": "Thank you",
+      "thanksBody": "Your answers help us make Penn Pal better. You can delete them anytime in Settings.",
+      "supportTitle": "You're not alone",
+      "supportBody": "If you'd like to talk to someone, support is available any time. Nobody will contact you; these resources are yours to use.",
+      "supportCta": "See support resources",
+      "call988": "Call or text 988",
+      "done": "Done",
+      "scaleA11y": "{{prompt}}: {{value}} of {{max}}",
+      "choiceA11y": "{{prompt}}: {{label}}",
+      "errors": {
+        "required": "Please answer this one.",
+        "tooLong": "Please keep it under 500 characters.",
+        "personalInfo": "Please remove personal information such as names, emails or phone numbers.",
+        "invalid": "That answer isn't valid.",
+        "server": "Couldn't send your answers. Please try again.",
+        "consent": "Turn on research participation in Settings to answer check-ins."
+      }
+    },
+    "admin": {
+      "title": "Research",
+      "intro": "Aggregate results only. Groups or cells with fewer than {{k}} respondents are hidden and never exported.",
+      "respondents": "Consented respondents",
+      "hiddenSmall": "Hidden (<{{k}})",
+      "surveys": "Surveys",
+      "responses": "Responses",
+      "active": "Active",
+      "inactive": "Inactive",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "activateA11y": "Activate {{title}}",
+      "deactivateA11y": "Deactivate {{title}}",
+      "version": "v{{version}}",
+      "results": "Results",
+      "pickSurvey": "Survey",
+      "groupBy": "Group by",
+      "groupNone": "All",
+      "groupYear": "Grad year",
+      "groupSchool": "School",
+      "noResults": "No results to show yet. Results appear once at least {{k}} people have answered.",
+      "n": "n = {{n}}",
+      "mean": "mean {{mean}}",
+      "suppressed": "<{{k}}",
+      "exportAggregate": "Export aggregate CSV",
+      "exportDataset": "Export de-identified dataset",
+      "exportDatasetNote": "Respondent codes only (no user IDs or emails), consented users only, free text excluded. Groups under {{k}} are generalized.",
+      "exported": "Exported {{count}} rows.",
+      "exportEmpty": "Nothing to export yet (fewer than {{k}} respondents).",
+      "exportError": "Export failed.",
+      "loadError": "Couldn't load research data.",
+      "irb": "Using this data for publication or external sharing may need IRB / ethics review. See docs/research-data.md.",
+      "link": "Research",
+      "linkA11y": "Open research dashboard"
+    }
+  },
+  "pwa": {
+    "installHint": {
+      "title": "Keep Penn Pal on your home screen",
+      "ios": "Tap the Share button in Safari, then \"Add to Home Screen\" to open Penn Pal like an app.",
+      "android": "Install Penn Pal from your browser menu (\"Install app\" or \"Add to Home screen\") to open it like an app.",
+      "install": "Install"
     }
   }
 }

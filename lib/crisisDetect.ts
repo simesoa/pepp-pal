@@ -1,33 +1,25 @@
 /**
  * Client-side crisis phrase detection (pure, no dependencies).
  *
- * Conservative on purpose and mirrored by public.detect_crisis_text() in
- * supabase/migrations/010_moderation.sql — keep the two lists in sync.
+ * Thin wrapper over lib/contentSafety.ts (rules shared with the server's
+ * detect_crisis_text() / detect_crisis_severity(), migration 016) with two severities:
+ *   'concern' – passive ideation / distress ("I wish I was dead", "I've been hurting myself")
+ *   'acute'   – active intent, plan or timing ("I'm going to kill myself tonight")
+ * Handles negation ("I don't want to die"), quoting and joking markers.
  * Use ONLY to gently offer support to the sender about their own message
  * (e.g. open SafetyModal). Never block the message or tell the partner.
  *
- * Limits: English only, no negation handling ("I don't want to die" matches).
+ * Limits: English only; heuristic; will miss indirect or non-English expressions.
  */
-const CRISIS_PATTERN = new RegExp(
-  '\\b(' +
-    [
-      'kill(?:ing)? myself',
-      '(?:end|ending|take|taking) my (?:own )?life',
-      '(?:want to|wanna) die',
-      'wish i (?:was|were) dead',
-      'better off dead',
-      'suicid(?:e|al)',
-      '(?:hurt|hurting|harm|harming) myself',
-      'self[- ]harm(?:ing)?',
-      "(?:don't|do not|dont) want to (?:be alive|live anymore|live any more|be here anymore)",
-      'no reason to (?:live|go on)',
-      'end it all',
-    ].join('|') +
-    ')\\b',
-  'i',
-);
+import { selfHarmHit } from '@/lib/contentSafety';
+
+export type CrisisSeverity = 'concern' | 'acute';
+
+export function crisisSeverity(text: string): CrisisSeverity | null {
+  const hit = selfHarmHit(text);
+  return hit ? (hit.severity as CrisisSeverity) : null;
+}
 
 export function matchesCrisisLanguage(text: string): boolean {
-  if (!text) return false;
-  return CRISIS_PATTERN.test(text.replace(/[’‘]/g, "'"));
+  return crisisSeverity(text) !== null;
 }

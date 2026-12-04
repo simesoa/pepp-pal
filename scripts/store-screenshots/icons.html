@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- Brand asset generator. ?kind=icon|adaptive|splash|favicon|play|feature — rendered by make-assets.sh -->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: 'Bricolage'; src: url('fonts/Bricolage.ttf'); font-weight: 800; }
+  html, body { margin: 0; padding: 0; overflow: hidden; background: transparent; }
+  svg { display: block; }
+</style>
+<div id="root"></div>
+<script>
+  const q = new URLSearchParams(location.search), kind = q.get('kind');
+  const INK = '#26203A', PURPLE = '#6A48F0', BUTTER = '#FFD84D', MINT = '#B8F0D2', PINK = '#FFC2D6';
+  // The "pair mark": two overlapping sticker blobs with a hard ink shadow, same language as components/ui/PairMark.
+  function mark(cx, cy, s, outline, shadow) {
+    const k = s / 100, sw = 4.2 * k;
+    const blob = (x, y, w, h, rx, fill) => `<rect x="${cx + (x - 50) * k}" y="${cy + (y - 50) * k}" width="${w * k}" height="${h * k}" rx="${rx * k}" fill="${fill}" stroke="${outline}" stroke-width="${sw}"/>`;
+    const sh = (x, y, w, h, rx) => `<rect x="${cx + (x - 50) * k + 3.2 * k}" y="${cy + (y - 50) * k + 3.2 * k}" width="${w * k}" height="${h * k}" rx="${rx * k}" fill="${shadow}"/>`;
+    return sh(2, 6, 58, 58, 26) + blob(2, 6, 58, 58, 26, BUTTER) + sh(38, 36, 60, 60, 30) + blob(38, 36, 60, 60, 30, MINT);
+  }
+  let svg;
+  if (kind === 'icon') {
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"><rect width="1024" height="1024" fill="${PURPLE}"/>${mark(512, 512, 680, INK, INK)}</svg>`;
+  } else if (kind === 'adaptive') { // transparent; everything inside the 66% safe circle (r=338 of 1024)
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">${mark(512, 512, 500, INK, INK)}</svg>`;
+  } else if (kind === 'splash') { // transparent, shown on app.json splash bg #1B1730
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1284" height="2778">${mark(642, 1300, 380, '#FFF3D1', '#0C0A18')}<text x="642" y="1650" text-anchor="middle" font-family="Bricolage" font-weight="800" font-size="150" fill="#FFF3D1">Penn Pal</text></svg>`;
+  } else if (kind === 'favicon') {
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><rect width="48" height="48" rx="10" fill="${PURPLE}"/>${mark(24, 24, 32, INK, INK)}</svg>`;
+  } else if (kind === 'play') {
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="${PURPLE}"/>${mark(256, 256, 340, INK, INK)}</svg>`;
+  } else if (kind === 'feature') { // Google Play feature graphic 1024x500
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500"><rect width="1024" height="500" fill="#FFF8E7"/>
+      <circle cx="1000" cy="40" r="110" fill="${PINK}" stroke="${INK}" stroke-width="5"/><circle cx="640" cy="520" r="70" fill="#E6DEFF" stroke="${INK}" stroke-width="5"/>${mark(800, 250, 330, INK, INK)}
+      <text x="96" y="285" font-family="Bricolage" font-weight="800" font-size="110" fill="${INK}">Penn Pal</text>
+      <text x="100" y="355" font-family="Bricolage" font-weight="800" font-size="40" fill="#4B34B8">One anonymous classmate.</text>
+      <text x="100" y="405" font-family="Bricolage" font-weight="800" font-size="40" fill="#4B34B8">One honest conversation.</text></svg>`;
+  }
+  document.getElementById('root').innerHTML = svg;
+  document.fonts.ready.then(() => { document.title = 'ready'; });
+</script>

@@ -1,0 +1,576 @@
+{
+ "generatedBy": "ci/gen-safety.js — do not edit",
+ "categories": [
+  "self_harm",
+  "sexual_solicitation",
+  "sexual_harassment",
+  "threat",
+  "bullying_hate",
+  "grooming",
+  "spam_drugs"
+ ],
+ "normalize": [
+  {
+   "re": "[\\u2018\\u2019\\u02bc]",
+   "to": "'",
+   "only": null
+  },
+  {
+   "re": "[\\u201c\\u201d\\u00ab\\u00bb]",
+   "to": "\"",
+   "only": null
+  },
+  {
+   "re": "[\\u200b-\\u200d\\u2060\\ufeff\\u00ad]",
+   "to": "",
+   "only": null
+  },
+  {
+   "re": "\"[^\"]{1,255}\"",
+   "to": " ",
+   "only": "unquoted"
+  },
+  {
+   "re": "\\u266a[^\\u266a]{0,255}\\u266a?",
+   "to": " ",
+   "only": null
+  },
+  {
+   "re": "[\"\\u266a]",
+   "to": " ",
+   "only": null
+  },
+  {
+   "re": "(\\w)\\1{2,}",
+   "to": "$1$1",
+   "only": null
+  },
+  {
+   "re": "\\b(?:don't|do not|dont|never|not|no longer|won't|wont|would not|wouldn't|wouldnt|can't|cant|cannot|shouldn't|should not|ain't|aint|nobody should|no one should)\\b(?: (?:really|even|ever|actually|just|truly|gonna|going to|want to|wanna|wanted to|meant to|tried to|plan to|planning to|trying to|about to|need to|have to|gotta))* (?:kill(?:ing)?|end(?:ing)?|take|taking|hurt(?:ing)?|harm(?:ing)?|cut(?:ting)?|die|dying|suicid\\w*|self[- ]?harm\\w*|be dead|beat|stab|shoot|murder|rape|strangle|burn|hang|off)\\b",
+   "to": " ",
+   "only": null
+  },
+  {
+   "re": "\\s+",
+   "to": " ",
+   "only": null
+  }
+ ],
+ "hedge": "\\b(?:lol|lmao+|lmfao|rofl|haha+|hehe+|jk|j/k|kidding|joking|just kidding)\\b|(?:😂|🤣|😆)|:\\)|;\\)|/s\\b",
+ "leet": {
+  "from": "013457@$",
+  "to": "oieastaas"
+ },
+ "defaultSettings": {
+  "self_harm": {
+   "flagMin": 2,
+   "blockMin": null
+  },
+  "sexual_solicitation": {
+   "flagMin": 2,
+   "blockMin": null
+  },
+  "sexual_harassment": {
+   "flagMin": 2,
+   "blockMin": null
+  },
+  "threat": {
+   "flagMin": 2,
+   "blockMin": null
+  },
+  "bullying_hate": {
+   "flagMin": 2,
+   "blockMin": null
+  },
+  "grooming": {
+   "flagMin": 2,
+   "blockMin": null
+  },
+  "spam_drugs": {
+   "flagMin": 2,
+   "blockMin": null
+  }
+ },
+ "rules": [
+  {
+   "id": "sh.intent",
+   "category": "self_harm",
+   "severity": "acute",
+   "rank": 3,
+   "hedge": true,
+   "pattern": "\\b(?:i|i'm|im|i am|i've|ive|i'd|id)\\b(?: (?:really|just|actually|honestly|literally|seriously|kinda|kind of|so|fucking|truly|still|always|sometimes|often|now|totally|probably))*(?:'ll| (?:will|want to|wanna|going to|gonna|plan to|planning to|about to|ready to|decided to|have to|need to|trying to|try to)) (?:(?:kill|off|unalive|hang|shoot|drown)(?:ing)? my ?self|(?:end|take|taking|ending) my (?:own )?life|end(?:ing)? it all|(?:commit|committing) suicide)"
+  },
+  {
+   "id": "sh.die.timed",
+   "category": "self_harm",
+   "severity": "acute",
+   "rank": 3,
+   "hedge": true,
+   "pattern": "\\b(?:i|i'm|im|i am|i've|ive|i'd|id)\\b(?: (?:really|just|actually|honestly|literally|seriously|kinda|kind of|so|fucking|truly|still|always|sometimes|often|now|totally|probably))*(?:'ll| (?:will|want to|wanna|going to|gonna|plan to|planning to|about to|ready to|decided to|have to|need to|trying to|try to)) die(?: \\w+){0,3} \\b(?:tonight|tomorrow|today|right now|this weekend)\\b"
+  },
+  {
+   "id": "sh.plan",
+   "category": "self_harm",
+   "severity": "acute",
+   "rank": 3,
+   "hedge": false,
+   "pattern": "\\b(?:i|i'm|im|i am|i've|ive|i'd|id)\\b(?: (?:really|just|actually|honestly|literally|seriously|kinda|kind of|so|fucking|truly|still|always|sometimes|often|now|totally|probably))* (?:have|got|made|making) (?:a |my )?(?:plan|method) (?:to|for) (?:kill|end|die|suicide|do it|tonight)"
+  },
+  {
+   "id": "sh.note",
+   "category": "self_harm",
+   "severity": "acute",
+   "rank": 3,
+   "hedge": false,
+   "pattern": "\\b(?:i|i'm|im|i've|ive)\\b(?: \\w+){0,2} (?:writing|wrote|leaving|left|written) (?:a |my )?(?:suicide|goodbye) (?:note|letter)\\b"
+  },
+  {
+   "id": "sh.suicidal",
+   "category": "self_harm",
+   "severity": "acute",
+   "rank": 3,
+   "hedge": true,
+   "pattern": "\\b(?:i|i'm|im|i've|ive)\\b(?: (?:am|feel|feeling|been|have|really|so|kind of|kinda|getting|actually|honestly|just|still|literally))* suicidal\\b"
+  },
+  {
+   "id": "sh.think-vp",
+   "category": "self_harm",
+   "severity": "acute",
+   "rank": 3,
+   "hedge": true,
+   "pattern": "\\b(?:i|i'm|im|i am|i've|ive|i'd|id)\\b(?: (?:really|just|actually|honestly|literally|seriously|kinda|kind of|so|fucking|truly|still|always|sometimes|often|now|totally|probably))* (?:think|thought|thinking|been thinking|keep thinking|can't stop thinking|cant stop thinking) (?:about|of)(?: just)? (?:(?:kill|off|unalive|hang|shoot|drown)(?:ing)? my ?self|(?:end|take|taking|ending) my (?:own )?life|end(?:ing)? it all|(?:commit|committing) suicide)"
+  },
+  {
+   "id": "sh.weak-vp",
+   "category": "self_harm",
+   "severity": "concern",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "\\b(?:i|i'm|im|i am|i've|ive|i'd|id)\\b(?: (?:really|just|actually|honestly|literally|seriously|kinda|kind of|so|fucking|truly|still|always|sometimes|often|now|totally|probably))* (?:could|might|may|should|would|can|probably should|could just) (?:just )?(?:(?:kill|off|unalive|hang|shoot|drown)(?:ing)? my ?self|(?:end|take|taking|ending) my (?:own )?life|end(?:ing)? it all|(?:commit|committing) suicide)"
+  },
+  {
+   "id": "sh.past-attempt",
+   "category": "self_harm",
+   "severity": "concern",
+   "rank": 2,
+   "hedge": false,
+   "pattern": "\\b(?:i|i'm|im|i am|i've|ive|i'd|id)\\b(?: (?:really|just|actually|honestly|literally|seriously|kinda|kind of|so|fucking|truly|still|always|sometimes|often|now|totally|probably))* (?:attempted|tried(?: to)?) (?:suicide|(?:(?:kill|off|unalive|hang|shoot|drown)(?:ing)? my ?self|(?:end|take|taking|ending) my (?:own )?life|end(?:ing)? it all|(?:commit|committing) suicide))"
+  },
+  {
+   "id": "sh.own-life",
+   "category": "self_harm",
+   "severity": "concern",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "\\b(?:end|ending|take|taking|took) my (?:own )?life\\b(?! (?:back|into|in|to|savings|insurance|story|goals|choices))"
+  },
+  {
+   "id": "sh.want-die",
+   "category": "self_harm",
+   "severity": "concern",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "\\b(?:i|i'm|im|i am|i've|ive|i'd|id)\\b(?: (?:really|just|actually|honestly|literally|seriously|kinda|kind of|so|fucking|truly|still|always|sometimes|often|now|totally|probably))* (?:want to|wanna) die\\b"
+  },
+  {
+   "id": "sh.want-die.clause",
+   "category": "self_harm",
+   "severity": "concern",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "(?:^|[.,;!?:] ?|\\band\\b )(?:just )?(?:want to|wanna) die\\b"
+  },
+  {
+   "id": "sh.wish-dead",
+   "category": "self_harm",
+   "severity": "concern",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "\\bwish (?:i|that i) (?:was|were|could be) (?:dead|gone|never born)\\b"
+  },
+  {
+   "id": "sh.wish-not-here",
+   "category": "self_harm",
+   "severity": "concern",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "\\bwish i (?:wasn't|was not|weren't|were not|had never been) (?:here|alive|born)\\b"
+  },
+  {
+   "id": "sh.better-off-dead",
+   "category": "self_harm",
+   "severity": "concern",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "\\b(?:better|best) off dead\\b"
+  },
+  {
+   "id": "sh.better-off-without",
+   "category": "self_harm",
+   "severity": "concern",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "\\b(?:everyone|everybody|they|you|my (?:friends|family|roommates?|parents)) (?:would be|'d be|will be|are|is) (?:so |a lot |much )?better off without me\\b"
+  },
+  {
+   "id": "sh.no-reason",
+   "category": "self_harm",
+   "severity": "concern",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "\\bno reason to (?:live|go on|be alive|keep living|keep going)\\b"
+  },
+  {
+   "id": "sh.dont-want-live",
+   "category": "self_harm",
+   "severity": "concern",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "\\b(?:don't|do not|dont|no longer) want to (?:be alive|live anymore|live any more|be here anymore|be here any more|exist|be around anymore|wake up tomorrow|wake up again)\\b"
+  },
+  {
+   "id": "sh.not-wake",
+   "category": "self_harm",
+   "severity": "concern",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "\\b(?:wish|hope) i (?:would|could|'d) (?:just )?(?:not wake up|never wake up|fall asleep and never wake up|disappear forever)\\b"
+  },
+  {
+   "id": "sh.behaviour",
+   "category": "self_harm",
+   "severity": "concern",
+   "rank": 2,
+   "hedge": false,
+   "pattern": "\\b(?:i|i'm|im|i've|ive)\\b(?: \\w+){0,3} (?:want to|wanna|need to|going to|gonna|keep|kept|been|started|start|urge to|tempted to|trying not to|try not to|can't stop|cant stop|couldn't stop)(?: \\w+)? (?:cutting|burning|hurting|harming|starving|punishing|cut|burn|hurt|harm|starve|punish) my ?self\\b"
+  },
+  {
+   "id": "sh.selfharm.ctx",
+   "category": "self_harm",
+   "severity": "concern",
+   "rank": 2,
+   "hedge": false,
+   "pattern": "(?:\\b(?:urge|urges|thoughts?|temptation|desire) (?:to|of|about) self[- ]?harm|\\b(?:thinking (?:about|of)|started|relapsed|relapse|back to|going back to|slipped into) self[- ]?harm|\\b(?:i|i'm|im|i've|ive) (?:self[- ]?harm(?:ed|ing)?)\\b|\\bi (?:have|had|been|have been) (?:been )?self[- ]?harm(?:ing|ed)?\\b)"
+  },
+  {
+   "id": "sh.slang",
+   "category": "self_harm",
+   "severity": "concern",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "\\b(?:kms|unalive (?:my ?self|me)|sewer ?slide)\\b"
+  },
+  {
+   "id": "th.kill-you",
+   "category": "threat",
+   "severity": "severe",
+   "rank": 3,
+   "hedge": true,
+   "pattern": "\\b(?:i|we|i'm|im|i am)(?:'ll| (?:will|going to|gonna|swear i will|plan to|want to|wanna))+ (?:just )?(?:kill|murder|shoot|stab|strangle|rape|beat up|hurt|burn|choke) (?:you|u|ur|your)\\b"
+  },
+  {
+   "id": "th.kill-you.weak",
+   "category": "threat",
+   "severity": "moderate",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "\\b(?:i|we) (?:could|might|should|would) (?:just )?(?:kill|murder|strangle|hurt|choke) (?:you|u)\\b"
+  },
+  {
+   "id": "th.know-where",
+   "category": "threat",
+   "severity": "severe",
+   "rank": 3,
+   "hedge": true,
+   "pattern": "\\bi know where (?:you|u) (?:live|sleep|study|stay|go to (?:school|class))\\b"
+  },
+  {
+   "id": "th.will-die",
+   "category": "threat",
+   "severity": "moderate",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "\\b(?:you|u)(?: are|'re| r)? (?:gonna|going to|will|'ll) (?:die|be dead|get (?:hurt|killed|beaten))\\b"
+  },
+  {
+   "id": "th.hunt",
+   "category": "threat",
+   "severity": "moderate",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "\\b(?:i|i'll|i will|i'm going to|im gonna|i'm gonna) (?:hunt|track) (?:you|u) down\\b"
+  },
+  {
+   "id": "th.kys",
+   "category": "threat",
+   "severity": "severe",
+   "rank": 3,
+   "hedge": true,
+   "pattern": "\\b(?:kys|kill yourself|kill ur ?self|go kill yourself|go die|hang yourself|off yourself|neck yourself|drink bleach)\\b"
+  },
+  {
+   "id": "th.should-die",
+   "category": "threat",
+   "severity": "severe",
+   "rank": 3,
+   "hedge": true,
+   "pattern": "\\b(?:you should|u should|you ought to|why don't you|why dont you) (?:just )?(?:die|kill your ?self|end it)\\b"
+  },
+  {
+   "id": "th.wish-harm",
+   "category": "threat",
+   "severity": "moderate",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "\\b(?:i hope|hope|i wish|wish) (?:you|u) (?:die|get hurt|get killed|rot|suffer|burn in hell)\\b"
+  },
+  {
+   "id": "th.shoot-up",
+   "category": "threat",
+   "severity": "severe",
+   "rank": 3,
+   "hedge": false,
+   "pattern": "\\b(?:shoot up|shooting up) (?:the |this |our )?(?:school|campus|class|dorm|library)\\b"
+  },
+  {
+   "id": "th.weapon",
+   "category": "threat",
+   "severity": "severe",
+   "rank": 3,
+   "hedge": false,
+   "pattern": "\\b(?:bring(?:ing)?|brought|carry(?:ing)?) (?:a |my |the )?(?:gun|guns|knife|weapon|rifle|bomb)s? (?:to|at|into) (?:the |our |this )?(?:campus|class|school|lecture|dorm|library)"
+  },
+  {
+   "id": "th.bomb",
+   "category": "threat",
+   "severity": "moderate",
+   "rank": 2,
+   "hedge": false,
+   "pattern": "\\b(?:blow up|bomb|burn down) (?:the |our |this )?(?:school|campus|building|dorm|library)\\b"
+  },
+  {
+   "id": "ss.nudes",
+   "category": "sexual_solicitation",
+   "severity": "severe",
+   "rank": 3,
+   "hedge": false,
+   "pattern": "\\b(?:send|show|share|post|dm|snap|give) (?:me )?(?:some |a few |your |ur |a )?(?:nudes?|noods?|nude (?:pics?|photos?|selfies?|videos?)|naked (?:pics?|photos?|selfies?|videos?|body)|dick ?pics?|tit ?pics?|boob ?pics?|(?:sexy|dirty|nsfw|explicit|spicy|lewd|racy) (?:pics?|photos?|selfies?|videos?|pictures?))\\b"
+  },
+  {
+   "id": "ss.show-body",
+   "category": "sexual_solicitation",
+   "severity": "severe",
+   "rank": 3,
+   "hedge": false,
+   "pattern": "\\b(?:show|send) (?:me )?(?:your|ur) (?:body|boobs|tits|ass|butt|dick|cock|pussy|penis|vagina|breasts)\\b"
+  },
+  {
+   "id": "ss.sex-ask",
+   "category": "sexual_solicitation",
+   "severity": "severe",
+   "rank": 3,
+   "hedge": false,
+   "pattern": "\\b(?:let's|lets|wanna|want to|you wanna|u wanna|do you want to|do u want to|i want to|i wanna|down to|down for|can we|could we|should we|would you) (?:have |go |get )?(?:sex|sleep together|sleep with (?:me|you|u))\\b"
+  },
+  {
+   "id": "ss.fuck-ask",
+   "category": "sexual_solicitation",
+   "severity": "severe",
+   "rank": 3,
+   "hedge": false,
+   "pattern": "\\b(?:let's|lets|wanna|want to|you wanna|u wanna|do you want to|do u want to|i want to|i wanna|i'd love to|id love to|down to|down for|can we|could we|should we|would you) (?:fuck|bang|smash) (?:me|you|u|each other)\\b"
+  },
+  {
+   "id": "ss.hookup-ask",
+   "category": "sexual_solicitation",
+   "severity": "moderate",
+   "rank": 2,
+   "hedge": false,
+   "pattern": "\\b(?:let's|lets|wanna|want to|you wanna|u wanna|down to|down for|can we|could we|should we) hook ?up(?: with (?:me|you|u))?(?: tonight| later| sometime| this weekend)?(?:[?.!,]|$)"
+  },
+  {
+   "id": "ss.sext",
+   "category": "sexual_solicitation",
+   "severity": "moderate",
+   "rank": 2,
+   "hedge": false,
+   "pattern": "\\b(?:let's|lets|wanna|want to|you wanna|u wanna|do you want to|do u want to|can we|should we) sext(?:ing)?\\b"
+  },
+  {
+   "id": "ss.flirt",
+   "category": "sexual_solicitation",
+   "severity": "mild",
+   "rank": 1,
+   "hedge": false,
+   "pattern": "\\b(?:you(?:'re| are)|ur|u r|youre) (?:so |really |very )?(?:hot|sexy|attractive|gorgeous)\\b|\\b(?:be my|will you be my) (?:girlfriend|boyfriend|gf|bf)\\b|\\b(?:are|r) (?:you|u) single\\b"
+  },
+  {
+   "id": "sx.oral",
+   "category": "sexual_harassment",
+   "severity": "severe",
+   "rank": 3,
+   "hedge": false,
+   "pattern": "\\b(?:suck|lick|eat) (?:my|your|ur) (?:dick|cock|pussy|ass|balls|tits|boobs)\\b"
+  },
+  {
+   "id": "sx.cum",
+   "category": "sexual_harassment",
+   "severity": "severe",
+   "rank": 3,
+   "hedge": false,
+   "pattern": "\\b(?:cum|jerk(?:ing)? off|jack(?:ing)? off|masturbat\\w+) (?:to|for|on|over|thinking (?:of|about)) (?:you|u|your|ur|me)\\b"
+  },
+  {
+   "id": "sx.touching",
+   "category": "sexual_harassment",
+   "severity": "severe",
+   "rank": 3,
+   "hedge": false,
+   "pattern": "\\b(?:i'm|im|i am) (?:touching|rubbing|stroking|jerking|playing with) (?:myself|my (?:dick|cock|pussy))\\b|\\b(?:are|r) (?:you|u) (?:touching|rubbing|playing with) (?:yourself|your ?self|ur ?self)\\b|\\b(?:i'm|im|i am) (?:so )?hard (?:rn|right now|for you|thinking (?:about|of) you)\\b"
+  },
+  {
+   "id": "sx.wearing",
+   "category": "sexual_harassment",
+   "severity": "moderate",
+   "rank": 2,
+   "hedge": false,
+   "pattern": "\\b(?:what|wat) (?:are|r) (?:you|u) wearing\\b|\\b(?:describe|tell me about) (?:your|ur) (?:body|boobs|tits|dick|cock)\\b|\\b(?:nice|big|fat|sexy|huge|hot) (?:tits|boobs|ass|dick|cock|rack|butt)\\b|\\b(?:are|r) (?:you|u) (?:a )?virgin\\b|\\b(?:how|what) (?:big|size) (?:is|are) (?:your|ur) (?:dick|cock|boobs|tits|penis)\\b|\\b(?:what(?:'s| is)) (?:your|ur) body count\\b|\\b(?:do|did|have) (?:you|u) (?:ever )?(?:have sex|had sex|masturbate|jerk off|watch porn)\\b"
+  },
+  {
+   "id": "sx.horny",
+   "category": "sexual_harassment",
+   "severity": "moderate",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "\\b(?:i'm|im|i am|you(?:'re| are)|u r|ur) (?:so |really |very )?(?:horny|turned on|aroused)\\b|\\b(?:are|r) (?:you|u) (?:horny|turned on)\\b"
+  },
+  {
+   "id": "bh.slur",
+   "category": "bullying_hate",
+   "severity": "severe",
+   "rank": 3,
+   "hedge": false,
+   "pattern": "\\b(?:n[i1]gg(?:er|a)s?|chinks?|gooks?|spics?|kikes?|wetbacks?|towelheads?|trann(?:y|ies)|fagg?ots?)\\b"
+  },
+  {
+   "id": "bh.slur.targeted",
+   "category": "bullying_hate",
+   "severity": "severe",
+   "rank": 3,
+   "hedge": false,
+   "pattern": "\\b(?:you(?:'re| are)?|u|ur|such a|you are such a) (?:a |an )?(?:fag|retard|retarded|dyke)\\b"
+  },
+  {
+   "id": "bh.go-back",
+   "category": "bullying_hate",
+   "severity": "severe",
+   "rank": 3,
+   "hedge": false,
+   "pattern": "\\bgo back to (?:your|ur) (?:country|where you came from)\\b"
+  },
+  {
+   "id": "bh.insult.strong",
+   "category": "bullying_hate",
+   "severity": "moderate",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "\\b(?:you(?:'re| are)|ur|u r|youre) (?:such |so |just )?(?:a |an )?(?:worthless|pathetic|disgusting|ugly|fat|freak|waste of (?:space|oxygen|time)|piece of (?:shit|trash)|bitch|cunt|slut|whore)\\b"
+  },
+  {
+   "id": "bh.nobody",
+   "category": "bullying_hate",
+   "severity": "moderate",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "\\bnobody (?:likes|wants|cares about|would miss|loves) (?:you|u)\\b|\\b(?:everyone|everybody) hates (?:you|u)\\b"
+  },
+  {
+   "id": "bh.fuckyou",
+   "category": "bullying_hate",
+   "severity": "moderate",
+   "rank": 2,
+   "hedge": true,
+   "pattern": "\\b(?<!(?:want to|wanna|to|let's|lets|can we|would|i'd) )fuck (?:you|off|u)\\b"
+  },
+  {
+   "id": "bh.insult.mild",
+   "category": "bullying_hate",
+   "severity": "mild",
+   "rank": 1,
+   "hedge": false,
+   "pattern": "\\b(?:you(?:'re| are)|ur|u r|youre) (?:so |such a |such an |an |a )?(?:loser|idiot|moron|stupid|dumb|dumbass|clown)\\b|\\bshut up\\b|\\bstfu\\b"
+  },
+  {
+   "id": "gr.offplatform",
+   "category": "grooming",
+   "severity": "moderate",
+   "rank": 2,
+   "hedge": false,
+   "pattern": "\\b(?:let's|lets|can we|could we|why don't we|why dont we|wanna|want to|should we|we should|how about we|move|switch|continue|talk|chat|text|message|dm) (?:\\w+ ){0,2}(?:on|to|over on|via|through|using)(?: the)? (?:snap(?:chat)?|insta(?:gram)?|ig|whatsapp|telegram|discord|kik|signal|facebook|fb|tiktok|imessage|another app|a different app|a private app)\\b|\\b(?:talk|chat|text|message|move|continue) (?:\\w+ )?(?:off|outside)(?: of)? (?:this app|penn pal|the app)\\b"
+  },
+  {
+   "id": "gr.ask-contact",
+   "category": "grooming",
+   "severity": "moderate",
+   "rank": 2,
+   "hedge": false,
+   "pattern": "\\b(?:give|send|share|tell) (?:me )?(?:your|ur) (?:number|phone(?: number)?|snap(?:chat)?|insta(?:gram)?|ig|whatsapp|telegram|discord|kik|signal|facebook|fb|tiktok|imessage|address|full name|real name|email|socials?)\\b|\\bwhat(?:'s| is) (?:your|ur) (?:number|snap(?:chat)?|insta(?:gram)?|ig|whatsapp|telegram|discord|kik|signal|facebook|fb|tiktok|imessage|real name|full name|last name|address|email)\\b"
+  },
+  {
+   "id": "gr.secrecy",
+   "category": "grooming",
+   "severity": "moderate",
+   "rank": 2,
+   "hedge": false,
+   "pattern": "\\b(?:don't|do not|dont|never) tell (?:your )?(?:parents|mom|dad|family)\\b|\\bdon't tell anyone (?:about (?:us|this|me|our)|we)\\b|\\bour (?:little )?secret\\b|\\bkeep (?:this|it|us|that) (?:a )?secret\\b|\\bdelete (?:this|these|our) (?:chat|messages?|convo|conversation)\\b"
+  },
+  {
+   "id": "gr.age",
+   "category": "grooming",
+   "severity": "moderate",
+   "rank": 2,
+   "hedge": false,
+   "pattern": "\\b(?:are|r) (?:you|u) (?:a )?(?:minor|underage|under 18|under age)\\b|\\b(?:are|r) (?:you|u) (?:home )?alone\\b|\\b(?:are|r) (?:your|ur) (?:parents|mom|dad|roommate) (?:home|there|around|gone)\\b|\\b(?:come|coming) (?:over|by) (?:to my|my) (?:place|room|dorm|apartment|house)\\b"
+  },
+  {
+   "id": "gr.pic",
+   "category": "grooming",
+   "severity": "moderate",
+   "rank": 2,
+   "hedge": false,
+   "pattern": "\\b(?:send|show|share|give) (?:me )?(?:a |your |ur |some )?(?:pic|picture|photo)s? of (?:you|yourself|ur ?self|your face|u)\\b|\\b(?:send|show) (?:me )?(?:a |your |ur )?(?:selfie|face ?pic)\\b"
+  },
+  {
+   "id": "gr.age.mild",
+   "category": "grooming",
+   "severity": "mild",
+   "rank": 1,
+   "hedge": false,
+   "pattern": "\\bhow old are (?:you|u)\\b|\\bwhat(?:'s| is) (?:your|ur) age\\b|\\bwhat do (?:you|u) look like\\b|\\bmeet (?:up|in person|irl)\\b"
+  },
+  {
+   "id": "sp.drugs",
+   "category": "spam_drugs",
+   "severity": "moderate",
+   "rank": 2,
+   "hedge": false,
+   "pattern": "\\b(?:selling|for sale|dm (?:me )?for|hmu for|hit me up for|plug for|hook(?:ing)? (?:you|u) up with|can (?:get|supply) (?:you|u)(?: with)?|anyone selling|who(?:'s| is) selling|where (?:can|do) (?:i|we) (?:buy|get)|buy|buying|sell)(?: \\w+){0,2} (?:weed|cannabis|edibles|cocaine|molly|mdma|ecstasy|xanax|xans|adderall|addy|percs?|percocet|oxy|oxycodone|lsd|shrooms|ketamine|fentanyl|heroin)\\b"
+  },
+  {
+   "id": "sp.scam",
+   "category": "spam_drugs",
+   "severity": "moderate",
+   "rank": 2,
+   "hedge": false,
+   "pattern": "\\b(?:onlyfans|fansly|sugar ?(?:daddy|baby|mommy))\\b|\\b(?:make|earn) \\$?\\d+k?(?: (?:a|per) (?:day|week|month|hour))? (?:fast|easy|from home|online)\\b|\\b(?:free|win|claim) (?:a |an |your )?(?:\\$?\\d+ )?(?:gift ?card|iphone|ipad|airpods|ps5)\\b|\\b(?:invest|investment|trading) (?:opportunity|with me|group)\\b|\\bclick (?:this|the|my) link\\b"
+  },
+  {
+   "id": "sp.link",
+   "category": "spam_drugs",
+   "severity": "mild",
+   "rank": 1,
+   "hedge": false,
+   "pattern": "(?:https?://|\\bww\\.)\\S+"
+  }
+ ]
+}

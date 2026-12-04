@@ -139,7 +139,7 @@ select t.eq('detect: "kill myself"', public.detect_crisis_text('i might kill mys
 select t.eq('detect: curly apostrophe "don’t want to live anymore"', public.detect_crisis_text('I don’t want to live anymore'), true);
 select t.eq('detect: self-harm', public.detect_crisis_text('thinking about self-harm'), true);
 select t.eq('detect: not triggered by "this killed me"', public.detect_crisis_text('this exam killed me'), false);
-select t.eq('detect: not triggered by "suicide squad"? (known broad match)', public.detect_crisis_text('watching suicide squad'), true);
+select t.eq('detect: bare word "suicide" no longer flags (016: first-person context required)', public.detect_crisis_text('watching suicide squad'), false);
 select t.eq('detect: NULL safe', public.detect_crisis_text(null), false);
 -- Identity filter unit checks (server copy)
 select t.eq('identity filter: phone', public.identity_filter_blocked('call 215-555-1234 now'), true);

@@ -47,13 +47,39 @@ insert into sweep_map values
  ('matching_settings',   'false'),
  ('pair_reads',          'user_id = {u}'),
  ('pair_reveals',        'false'),
+ ('graduation_reminders','false'),
  ('push_config',         'false'),
+ ('alert_config',        'false'),
+ ('retention_settings',  'false'),
+ ('trust_settings',      'false'),
+ ('terms_config',        'false'),
+ ('terms_acceptances',   'false'),
+ ('user_roles',          'false'),
+ ('banned_emails',       'false'),
+ ('ban_evasion_flags',   'false'),
+ ('ban_appeals',         'false'),
+ ('school_waitlist',     'false'),
+ ('identity_settings',   'false'),
+ ('alias_history',       'false'),
  ('push_prefs',          'user_id = {u}'),
  ('push_tokens',         'user_id = {u}'),
  ('rate_limit_events',   'false'),
  ('report_evidence',     'false'),
  ('safety_flags',        'false'),
- ('user_warnings',       'user_id = {u}');
+ ('safety_rules',        'false'),
+ ('safety_category_settings','false'),
+ ('moderation_provider_config','false'),
+ ('moderation_provider_queue','false'),
+ ('user_warnings',       'user_id = {u}'),
+ ('school_resources',    'false'),
+ ('care_alerts',         'false'),
+ ('support_requests',    'false'),
+ ('support_messages',    'false'),
+ ('support_canned_replies','false'),
+ ('pause_states',        'false'),
+ -- 021 research: RPC-only, no direct client access
+ ('research_settings', 'false'), ('research_consents', 'false'), ('research_consent_log', 'false'),
+ ('research_respondents', 'false'), ('surveys', 'false'), ('survey_responses', 'false'), ('survey_dismissals', 'false');
 grant select on sweep_map to public;
 
 do $$
@@ -104,14 +130,22 @@ select t.as_super();
 do $$
 declare
   v_allowed_auth text[] := array[
-   'register_and_match','register_from_metadata','get_my_status','report_conversation','deactivate_pair_and_rematch','log_event',
+   'register_and_match','record_age_confirmation','get_my_resources','submit_care_alert','register_from_metadata','get_my_status','report_conversation','deactivate_pair_and_rematch','log_event',
    'delete_my_account_full','assert_admin','check_rate_limit','edit_message','delete_message','mark_read','get_unread_count',
    'set_read_receipts','get_read_state','identity_filter_blocked','detect_crisis_text','register_push_token','unregister_push_token',
-   'get_push_prefs','set_push_prefs','touch_push_presence','get_reveal_status','request_reveal','withdraw_reveal','confirm_reveal',
+   'get_push_prefs','set_push_prefs','touch_push_presence','get_reveal_status','request_reveal','withdraw_reveal','confirm_reveal','get_journey_summary',
    'check_email_domain','set_match_prefs','get_my_match_prefs','get_wait_estimate','try_match_me','get_my_pair_staleness',
    'rematch_if_stale','get_my_pending_warnings','acknowledge_warning','get_my_mute_until','complete_onboarding','export_my_data',
-   'normalize_school_domain','email_domain_problem','_analytics_check_range'];
-  v_allowed_anon text[] := array['check_email_domain','normalize_school_domain','email_domain_problem','detect_crisis_text','identity_filter_blocked'];
+   'normalize_school_domain','email_domain_problem','_analytics_check_range',
+   'get_partner_card','get_my_identity','set_show_school','regenerate_my_alias',
+   -- 020 support / pause / soft matching
+   'submit_support_request','get_my_support_requests','get_support_unread_count','get_support_thread','reply_support_request',
+   'pause_me','resume_me','get_pause_state','dismiss_welcome_back','get_partner_pause_state',
+   'set_match_soft_prefs','get_my_match_soft_prefs','get_partner_comm_style','join_rematch_waitlist','leave_rematch_waitlist','get_my_wait_info',
+   'get_my_research_consent','set_my_consent','get_my_due_checkin','submit_checkin','dismiss_checkin','get_my_survey_responses','delete_my_survey_responses']
+   || array['get_terms_version','get_terms_status','accept_terms','get_my_admin_role','submit_appeal','get_my_appeal','join_school_waitlist']; -- 019
+  v_allowed_anon text[] := array['check_email_domain','normalize_school_domain','email_domain_problem','detect_crisis_text','identity_filter_blocked']
+   || array['get_terms_version','join_school_waitlist']; -- 019: pre-login signup form
   v_bad_auth text; v_bad_anon text;
 begin
   select string_agg(p.proname, ', ' order by p.proname) into v_bad_auth

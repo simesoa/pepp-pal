@@ -6,12 +6,15 @@ import { View, Pressable, FlatList, ScrollView, RefreshControl } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/context/AuthContext';
 import { SafetyTab } from '@/components/admin/SafetyTab';
 import { ModerationActions } from '@/components/admin/ModerationActions';
+import { AdminHeader } from '@/components/admin/AdminUi';
 import {
-  ActionButton, AdminHeader, CenterLoading, Empty, FilterRow, LinkButton, Panel, Pill, PillTone, formatDate,
-} from '@/components/admin/AdminUi';
-import { Banner, Icon, Tabs, Text, useConfirm, useToast } from '@/components/ui';
+  ActionButton, Banner, ChoiceRow, EmptyState, Icon, LinkButton, LoadingState, Panel, Pill, PillTone, StatTile, Tabs, Text,
+  useConfirm, useToast,
+} from '@/components/ui';
+import { formatDate } from '@/lib/format';
 import { useTheme } from '@/lib/theme/ThemeContext';
 import { t } from '@/lib/i18n';
 
@@ -72,19 +75,6 @@ function obfuscateEmail(email: string) {
 
 // ── Stats components ──────────────────────────────────────────────────────────
 
-function StatCard({ label, value, accent }: { label: string; value: number | string; accent?: boolean }) {
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${label}: ${value}`}
-      className={`flex-1 min-w-[96px] rounded-2xl p-3 border-2 ${accent ? 'bg-accent-soft border-accent' : 'bg-surface border-border'}`}
-    >
-      <Text variant="display" tone={accent ? 'accent' : 'primary'}>{value}</Text>
-      <Text variant="caption" tone="secondary">{label}</Text>
-    </View>
-  );
-}
-
 function YearBreakdown({ title, data }: { title: string; data: Record<string, number> | null }) {
   if (!data || Object.keys(data).length === 0) return null;
   const entries = Object.entries(data).sort(([a], [b]) => Number(a) - Number(b));
@@ -139,7 +129,7 @@ function StatsTab({ stats, loading, onRefresh, refreshing, onRetry }: {
   onRetry: () => void;
 }) {
   const { colors } = useTheme();
-  if (loading) return <CenterLoading label={t('admin.common.loading')} />;
+  if (loading) return <LoadingState label={t('admin.common.loading')} />;
   if (!stats) {
     return (
       <View className="flex-1 items-center justify-center px-8">
@@ -164,11 +154,11 @@ function StatsTab({ stats, loading, onRefresh, refreshing, onRetry }: {
     >
       <Text variant="overline" tone="secondary" accessibilityRole="header" className="mb-2">{t('admin.dashboard.stats.overview')}</Text>
       <View className="flex-row flex-wrap gap-2 mb-3">
-        <StatCard label={t('admin.dashboard.stats.totalUsers')} value={stats.total_users} accent />
-        <StatCard label={t('admin.dashboard.stats.activePairs')} value={stats.active_pairs} />
-        <StatCard label={t('admin.dashboard.stats.waiting')} value={stats.waiting_users} />
-        <StatCard label={t('admin.dashboard.stats.matched')} value={stats.matched_users} />
-        <StatCard label={t('admin.dashboard.stats.openReports')} value={stats.open_reports} />
+        <StatTile label={t('admin.dashboard.stats.totalUsers')} value={stats.total_users} accent />
+        <StatTile label={t('admin.dashboard.stats.activePairs')} value={stats.active_pairs} />
+        <StatTile label={t('admin.dashboard.stats.waiting')} value={stats.waiting_users} />
+        <StatTile label={t('admin.dashboard.stats.matched')} value={stats.matched_users} />
+        <StatTile label={t('admin.dashboard.stats.openReports')} value={stats.open_reports} />
       </View>
 
       <Panel title={t('admin.dashboard.stats.allTime')}>
@@ -259,6 +249,8 @@ function UserRow({ item, onBanToggle, onChanged }: { item: AdminUser; onBanToggl
 
 export default function AdminDashboard() {
   const router = useRouter();
+  const { adminRole } = useAuth();
+  const isAdminRole = adminRole === 'admin';   // team + campus resources are admin-only RPCs (019/023/024)
   const confirm = useConfirm();
   const toast = useToast();
   const { colors } = useTheme();
@@ -355,6 +347,12 @@ export default function AdminDashboard() {
             onBack={() => router.back()}
             right={
               <>
+                {isAdminRole && <LinkButton label={t('trust.team.title')} tone="secondary" icon="shield" onPress={() => router.push('/(admin)/team')} />}
+                <LinkButton label={t('trust.schools.title')} tone="secondary" icon="info" onPress={() => router.push('/(admin)/schools')} />
+                {isAdminRole && <LinkButton label={t('resources.admin.dashboardLink')} tone="secondary" icon="heart" onPress={() => router.push('/(admin)/campus-resources')} />}
+                <LinkButton label={t('support.admin.title')} tone="secondary" icon="chat" onPress={() => router.push('/(admin)/support-queue')} />
+                <LinkButton label={t('admin.dashboard.alerts')} accessibilityLabel={t('admin.dashboard.alertsA11y')} tone="secondary" icon="info" onPress={() => router.push('/(admin)/alerts')} />
+                <LinkButton label={t('research.admin.link')} accessibilityLabel={t('research.admin.linkA11y')} tone="secondary" icon="info" onPress={() => router.push('/(admin)/research' as never)} />
                 <LinkButton label={t('admin.dashboard.analytics')} accessibilityLabel={t('admin.dashboard.analyticsA11y')} icon="chat" onPress={() => router.push('/(admin)/analytics')} />
                 <LinkButton label={t('admin.common.refresh')} accessibilityLabel={t('admin.dashboard.refreshA11y')} tone="secondary" icon="refresh" onPress={load} />
               </>
@@ -374,7 +372,7 @@ export default function AdminDashboard() {
 
         {tab === 'reports' ? (
           <View className="px-4 pb-1">
-            <FilterRow
+            <ChoiceRow
               label={t('admin.dashboard.filterA11y')}
               value={reportFilter}
               onChange={setReportFilter}
@@ -389,7 +387,7 @@ export default function AdminDashboard() {
           <StatsTab stats={stats} loading={loading} onRefresh={onRefresh} refreshing={refreshing} onRetry={load} />
         ) : tab === 'reports' ? (
           loading ? (
-            <CenterLoading label={t('admin.common.loading')} />
+            <LoadingState label={t('admin.common.loading')} />
           ) : (
             <FlatList
               data={reports}
@@ -398,7 +396,7 @@ export default function AdminDashboard() {
               showsVerticalScrollIndicator={false}
               refreshControl={refreshControl}
               ListEmptyComponent={
-                <Empty
+                <EmptyState compact
                   title={reportFilter === 'open' ? t('admin.dashboard.reports.emptyOpen') : t('admin.dashboard.reports.emptyAll')}
                   body={t('admin.dashboard.reports.emptyBody')}
                 />
@@ -423,7 +421,7 @@ export default function AdminDashboard() {
             />
           )
         ) : loading ? (
-          <CenterLoading label={t('admin.common.loading')} />
+          <LoadingState label={t('admin.common.loading')} />
         ) : (
           <FlatList
             data={users}
@@ -431,7 +429,7 @@ export default function AdminDashboard() {
             contentContainerStyle={{ padding: 16, paddingTop: 8 }}
             showsVerticalScrollIndicator={false}
             refreshControl={refreshControl}
-            ListEmptyComponent={<Empty title={t('admin.dashboard.users.empty')} />}
+            ListEmptyComponent={<EmptyState compact title={t('admin.dashboard.users.empty')} />}
             renderItem={({ item }) => (
               <UserRow item={item} onBanToggle={() => handleBanToggle(item)} onChanged={fetchUsers} />
             )}

@@ -1,33 +1,22 @@
 /**
  * Password recovery screen. Reached from the reset email link.
  *  - Web: supabase-js (detectSessionInUrl) consumes the URL and fires PASSWORD_RECOVERY.
- *  - Native: deep link pennpal://auth/reset-password#access_token=...&refresh_token=...
- *    (or ?code=... for PKCE) is parsed here and exchanged for a session.
+ *  - Native: lib/useAuthLinkListener exchanges the deep link (#access_token… or ?code=…)
+ *    and records the result via lib/authLinks; this screen reacts to it.
  */
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
-import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { validateNewPassword } from '@/lib/passwordReset';
 import { Button, Input, PairMark, Screen, Text } from '@/components/ui';
 import { useTheme } from '@/lib/theme/ThemeContext';
 import { t } from '@/lib/i18n';
-
-function parseParams(url: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  const parts = [url.split('#')[1], url.split('#')[0].split('?')[1]];
-  for (const part of parts) {
-    if (!part) continue;
-    new URLSearchParams(part).forEach((v, k) => { out[k] = v; });
-  }
-  return out;
-}
+import { getLastAuthLinkResult, subscribeAuthLinkResult } from '@/lib/authLinks';
 
 export default function ResetPasswordScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const url = Linking.useURL();
   const [ready, setReady] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const [password, setPassword] = useState('');
@@ -46,32 +35,29 @@ export default function ResetPasswordScreen() {
       if (event === 'PASSWORD_RECOVERY') markReady();
     });
 
-    (async () => {
-      if (Platform.OS !== 'web' && url) {
-        const p = parseParams(url);
-        if (p.access_token && p.refresh_token) {
-          const { error: e } = await supabase.auth.setSession({
-            access_token: p.access_token,
-            refresh_token: p.refresh_token,
-          });
-          if (!e) return markReady();
-        } else if (p.code) {
-          const { error: e } = await supabase.auth.exchangeCodeForSession(p.code);
-          if (!e) return markReady();
-        }
-      }
-    })();
+    // Native: the root auth-link listener (lib/useAuthLinkListener) exchanges the
+    // link; it may finish before or after this screen mounts, so read + subscribe.
+    let unsub = () => {};
+    if (Platform.OS !== 'web') {
+      const apply = (r: ReturnType<typeof getLastAuthLinkResult>) => {
+        if (r?.status === 'recovery') markReady();
+        else if (r?.status === 'error') { done = true; setInvalid(true); }
+      };
+      apply(getLastAuthLinkResult());
+      unsub = subscribeAuthLinkResult(apply);
+    }
 
     // Fallback: if no recovery event arrives, the link is invalid or expired.
     const timeout = setTimeout(() => {
       if (!done) setInvalid(true);
-    }, 4000);
+    }, 8000);
 
     return () => {
       clearTimeout(timeout);
+      unsub();
       subscription.unsubscribe();
     };
-  }, [url]);
+  }, []);
 
   async function handleSubmit() {
     const msg = validateNewPassword(password, confirm);

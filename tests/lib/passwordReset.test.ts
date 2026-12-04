@@ -1,3 +1,4 @@
+jest.mock('expo-linking', () => ({ createURL: (p: string) => `pennpal://${p}` }));
 import { Platform } from 'react-native';
 import { getResetRedirectUrl, validateNewPassword } from '@/lib/passwordReset';
 

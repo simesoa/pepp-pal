@@ -1,0 +1,2 @@
+-- Cron path: re-pair every stale pair (>30 d silent). Run with several clients to exercise SKIP LOCKED.
+select public.auto_rematch_inactive(30, true);
