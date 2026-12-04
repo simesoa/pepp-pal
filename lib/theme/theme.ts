@@ -5,11 +5,8 @@ export type ColorScheme = 'light' | 'dark';
 
 export const THEME_STORAGE_KEY = 'pp.theme';
 
-/**
- * Default until the screen tracks have migrated off the legacy dark-only look.
- * Flip to 'system' in the final cleanup PR (see docs/design-system.md).
- */
-export const DEFAULT_THEME_PREFERENCE: ThemePreference = 'dark';
+/** Follow the OS until the user picks light or dark in Settings. */
+export const DEFAULT_THEME_PREFERENCE: ThemePreference = 'system';
 
 export function parsePreference(raw: unknown): ThemePreference | null {
   return raw === 'system' || raw === 'light' || raw === 'dark' ? raw : null;

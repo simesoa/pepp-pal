@@ -734,5 +734,10 @@
       "flagA11y": "{{status}} safety flag, {{date}}. {{excerpt}}",
       "filterA11y": "Filter safety flags"
     }
+  },
+  "appError": {
+    "title": "Something went wrong",
+    "body": "Sorry about that. Your messages are safe. Please try again.",
+    "retry": "Try again"
   }
 }
