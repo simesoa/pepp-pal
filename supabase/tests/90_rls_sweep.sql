@@ -55,7 +55,10 @@ insert into sweep_map values
  ('rate_limit_events',   'false'),
  ('report_evidence',     'false'),
  ('safety_flags',        'false'),
- ('user_warnings',       'user_id = {u}');
+ ('user_warnings',       'user_id = {u}'),
+ -- 021 research: RPC-only, no direct client access
+ ('research_settings', 'false'), ('research_consents', 'false'), ('research_consent_log', 'false'),
+ ('research_respondents', 'false'), ('surveys', 'false'), ('survey_responses', 'false'), ('survey_dismissals', 'false');
 grant select on sweep_map to public;
 
 do $$
@@ -112,7 +115,8 @@ declare
    'get_push_prefs','set_push_prefs','touch_push_presence','get_reveal_status','request_reveal','withdraw_reveal','confirm_reveal',
    'check_email_domain','set_match_prefs','get_my_match_prefs','get_wait_estimate','try_match_me','get_my_pair_staleness',
    'rematch_if_stale','get_my_pending_warnings','acknowledge_warning','get_my_mute_until','complete_onboarding','export_my_data',
-   'normalize_school_domain','email_domain_problem','_analytics_check_range'];
+   'normalize_school_domain','email_domain_problem','_analytics_check_range',
+   'get_my_research_consent','set_my_consent','get_my_due_checkin','submit_checkin','dismiss_checkin','get_my_survey_responses','delete_my_survey_responses'];
   v_allowed_anon text[] := array['check_email_domain','normalize_school_domain','email_domain_problem','detect_crisis_text','identity_filter_blocked'];
   v_bad_auth text; v_bad_anon text;
 begin

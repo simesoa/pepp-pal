@@ -44,7 +44,7 @@ export const PRIVACY_SECTIONS: PolicySection[] = [
   {
     // [LEGAL REVIEW REQUIRED] user rights, jurisdictions (CCPA/GDPR/state laws), response times.
     heading: '6. Your choices and rights',
-    body: `You can download a copy of your own data (your profile, the messages you sent, and your settings) from Settings; it does not include your partner's messages or identity. You can turn notifications off in your device settings or in the app, and you can delete your account in Settings. Depending on where you live, you may have additional rights such as to access, correct, delete, or object to the use of your information. To exercise any right or to ask a question, email ${SUPPORT_EMAIL}; we will respond within a reasonable time.`,
+    body: `You can download a copy of your own data (your profile, the messages you sent, and your settings) from Settings; it does not include your partner's messages or identity. You can turn notifications off in your device settings or in the app, and you can delete your account in Settings. Depending on where you live, you may have additional rights such as to access, correct, delete, or object to the use of your information. To exercise any right or to ask a question, email ${SUPPORT_EMAIL}; we will respond within a reasonable time. Product analytics and optional research participation (surveys and anonymized statistics) are separate choices you can change at any time under Settings > Research & data; research participation is off unless you turn it on.`,
   },
   {
     // [LEGAL REVIEW REQUIRED] processor list, international transfers, security claims, Sentry config.
@@ -154,5 +154,27 @@ export const GUIDELINES_SECTIONS: PolicySection[] = [
     // [LEGAL REVIEW REQUIRED] enforcement and disclosure to authorities; appeals process is not described in-app yet.
     heading: 'Enforcement',
     body: 'We review reported conversations and messages flagged by our system, and reserve the right to warn or mute you, remove content, ban accounts, or involve authorities if necessary. We aim to be fair and consistent.',
+  },
+];
+
+// [LEGAL REVIEW REQUIRED] Research & data disclosure shown on the Research & data
+// screen (app/(app)/research-consent.tsx). Consent versions live in
+// supabase/migrations/021_research_surveys.sql (research_current_versions) and
+// lib/surveys.ts CONSENT_VERSIONS: BUMP BOTH whenever this wording changes so users are asked again.
+// Counsel/IRB must confirm: the lawful basis for analytics (opt-out vs opt-in, especially for EU/UK users),
+// the statements about anonymity/k-anonymity, retention (730-day default for survey responses),
+// that no data is sold or shared, and whether publication needs IRB approval/exemption (docs/research-data.md).
+export const RESEARCH_DISCLOSURE: PolicySection[] = [
+  {
+    heading: 'Product analytics',
+    body: 'Anonymous in-app events such as "signup completed" or "message sent" help us see whether Penn Pal works. They never contain message text or your email. They are linked to an internal account identifier so that we can delete them if you ask. Analytics is on by default and you can turn it off at any time; turning it off stops new events and, if you choose, deletes the ones already recorded. Events are otherwise kept for up to 400 days.',
+  },
+  {
+    heading: 'Research participation',
+    body: 'Research participation is off unless you turn it on. If you do, we may show you short check-in questions (for example about loneliness and connection, whether your Pal helped you feel less alone, and how likely you are to recommend Penn Pal). Your answers are stored with a random research code instead of your name or email, and the code is deleted if you turn research participation off. Administrators only see combined results, and any group with fewer than 10 people is hidden. Free-text answers are never included in combined results. We never read your messages for research, never share who you are with your Pal, and never sell or share your answers with advertisers. Survey answers are deleted after 730 days at the latest (our default; this period may change and we will update this text).',
+  },
+  {
+    heading: 'Your choices',
+    body: 'You can turn either choice off at any time. When you turn research participation off you decide whether to delete the survey answers you already gave; either way they stop being used for research immediately. You can also delete your survey answers without turning it off. Deleting your account removes your survey answers and consent records. Check-ins are not a crisis service: if you need support right now, see Resources in the app.',
   },
 ];

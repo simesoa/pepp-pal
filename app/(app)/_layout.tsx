@@ -24,6 +24,8 @@ export default function AppLayout() {
       <Stack.Screen name="settings" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="onboarding" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="banned" />
+      <Stack.Screen name="checkin" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="research-consent" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="policy/privacy" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="policy/terms" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="policy/guidelines" options={{ animation: 'slide_from_right' }} />
