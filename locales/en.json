@@ -140,6 +140,11 @@
       }
     }
   },
+  "age": {
+    "confirmLabel": "I am {{age}} or older",
+    "confirmHint": "Required. Penn Pal is for adults who are current college students.",
+    "required": "Please confirm you are {{age}} or older to create an account."
+  },
   "auth": {
     "welcome": {
       "title": "Penn Pal",
@@ -274,6 +279,11 @@
       "submit": "Submit report",
       "reportError": "We could not submit your report right now. Please try again or contact %{email}.",
       "reportReceived": "Thank you. Our team will review this conversation within 24 hours."
+    },
+    "crisis": {
+      "title": "Thinking of you",
+      "body": "It sounds like things may feel really heavy right now. You're not alone, and support is available any time. Only you can see this note.",
+      "action": "See support options"
     },
     "support": {
       "title": "Need support?",
@@ -551,7 +561,7 @@
       "removedHeading": "What is removed",
       "removedBody": "Your login credentials and your account record (email, graduation year, match status, and account flags) are permanently deleted. You will not be able to sign back in with the same account.",
       "messagesHeading": "What happens to your messages",
-      "messagesBody": "Your messages are anonymized, not deleted: they remain in your former partner's conversation but are no longer linked to you. To have them removed entirely, email {{email}} after deleting your account.",
+      "messagesBody": "Your conversation is deleted for both you and your former partner. Reports, safety flags and anonymous usage events are kept without your account identifier for the periods in our Privacy Policy. Your partner is returned to the waiting list. Email {{email}} if you have questions.",
       "noAccessHeading": "Can't access the app?",
       "noAccessBody": "Email {{email}} from the .edu address on your account and we will process the deletion manually and confirm when it is done.",
       "againHeading": "Signing up again",
@@ -596,10 +606,38 @@
       "waiting": "waiting",
       "matched": "matched"
     },
+    "alerts": {
+      "title": "Alerts & retention",
+      "saved": "Saved",
+      "flushed": "Digest sent",
+      "purged": "Retention purge finished",
+      "overdueTitle": "Waiting too long",
+      "overdueBody": "{{reports}} open report(s) and {{flags}} open safety flag(s) are older than {{hours}} hours.",
+      "webhookTitle": "Moderator alerts",
+      "webhookHelp": "New reports and safety flags post a short count-only message (no message text, no user identity) to a Slack, Discord or generic JSON webhook. Messages are digested at most once per interval.",
+      "urlSet": "Webhook set ({{host}})",
+      "urlNotSet": "No webhook set",
+      "on": "Alerts on",
+      "off": "Alerts off",
+      "urlLabel": "New webhook URL (https, write-only)",
+      "intervalLabel": "Minimum minutes between alerts",
+      "save": "Save",
+      "enable": "Turn on",
+      "disable": "Turn off",
+      "sendNow": "Send digest now",
+      "clear": "Remove webhook",
+      "retentionTitle": "Data retention",
+      "retentionBody": "Analytics events {{analytics}} days; closed reports and evidence {{evidence}} days after closing; handled safety flags {{flags}} days after handling. Open items are never purged.",
+      "lastRun": "Last purge: {{when}}",
+      "neverRun": "Purge has not been run manually or by schedule yet.",
+      "runPurge": "Run purge now"
+    },
     "dashboard": {
       "title": "Admin",
       "analytics": "Analytics",
       "analyticsA11y": "Open analytics",
+      "alerts": "Alerts",
+      "alertsA11y": "Open alert and retention settings",
       "refreshA11y": "Refresh all admin data",
       "tabs": {
         "stats": "Stats",
@@ -733,6 +771,38 @@
       "reopen": "Reopen",
       "flagA11y": "{{status}} safety flag, {{date}}. {{excerpt}}",
       "filterA11y": "Filter safety flags"
+    }
+  },
+  "appError": {
+    "title": "Something went wrong",
+    "body": "Sorry about that. Your messages are safe. Please try again.",
+    "retry": "Try again"
+  },
+  "identity": {
+    "header": {
+      "markLabel": "{{alias}}, your Penn Pal",
+      "schoolLabel": "School shared by you both: {{school}}"
+    },
+    "settings": {
+      "title": "Your Penn Pal identity",
+      "markLabel": "Your anonymous mark",
+      "aliasHint": "This is the name and mark your Penn Pal sees. It is made up for you and isn't based on your name or email.",
+      "regen": "Get a new name",
+      "regenLeft": "{{left}} of {{limit}} new names left this month",
+      "regenConfirmTitle": "Get a new name?",
+      "regenConfirmBody": "Your Penn Pal will see the new name and mark right away. You can only do this a few times a month.",
+      "regenConfirmAction": "Get a new name",
+      "regenDone": "You're now {{alias}}",
+      "regenLimit": "You've used all your new names for this month.",
+      "regenFailed": "Couldn't change your name. Please try again.",
+      "schoolTitle": "Show my school",
+      "modeOff": "Never",
+      "modeMutual": "If we both agree",
+      "modeReveal": "At reveal",
+      "schoolHintOff": "Your school is never shown to your Penn Pal.",
+      "schoolHintMutual": "Your school is shown only if your Penn Pal also agrees, and only for schools with at least {{count}} students on Penn Pal.",
+      "schoolHintReveal": "Your school is shown only after you both choose to meet at graduation, and only for schools with at least {{count}} students on Penn Pal.",
+      "schoolFailed": "Couldn't save that. Please try again."
     }
   }
 }

@@ -6,37 +6,32 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
 import { track } from '@/lib/analytics';
 import NotificationSettings from '@/components/NotificationSettings';
+import IdentitySettings from '@/components/IdentitySettings';
 import {
   validatePasswordChange, changePassword,
   validateEmailChange, requestEmailChange, downloadMyData,
 } from '@/lib/account';
 import { signOutWithCleanup } from '@/lib/notifications';
 import {
-  Banner, Button, Card, Input, ListRow, Screen, ScreenHeader, Tabs, Text, useConfirm, useToast,
+  Banner, Button, Card, Input, ListRow, Screen, ScreenHeader, Section, Tabs, Text, useConfirm, useToast,
 } from '@/components/ui';
 import { useTheme } from '@/lib/theme/ThemeContext';
 import type { ThemePreference } from '@/lib/theme/theme';
 import { t } from '@/lib/i18n';
+import { SUPPORT_EMAIL } from '@/lib/config';
 
 // Pull version info from app.json / app.config.js at build time
 const APP_VERSION    = Constants.expoConfig?.version ?? '1.0.0';
 const IOS_BUILD      = Constants.expoConfig?.ios?.buildNumber ?? '1';
 const ANDROID_BUILD  = String(Constants.expoConfig?.android?.versionCode ?? 1);
 
-const SUPPORT_EMAIL = 'support@pennpal.app';
 
 function openSupport(subject = t('settings.support.subject')) {
   Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}`);
 }
 
-// Local presentation helpers (no shared primitive exists for these yet).
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <View className="mb-5">
-      <Text variant="overline" tone="secondary" className="mb-2 ml-2">{title}</Text>
-      <Card>{children}</Card>
-    </View>
-  );
+  return <Section title={title}><Card>{children}</Card></Section>;
 }
 
 function FormPanel({ children }: { children: React.ReactNode }) {
@@ -244,6 +239,9 @@ export default function SettingsScreen() {
 
         {/* Notifications (native only; renders nothing on web) */}
         <NotificationSettings />
+
+        {/* Your Penn Pal identity (alias + school visibility) */}
+        <IdentitySettings />
 
         {/* Your data */}
         <Group title={t('settings.sections.privacy')}>
